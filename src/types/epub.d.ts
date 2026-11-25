@@ -45,6 +45,7 @@ declare module "epubjs" {
       mark(cfiRange: string, data?: unknown, cb?: (e: Event) => void): void;
       remove(cfiRange: string, type: string): void;
     };
+    getContents(): Array<{ window?: Window; document?: Document; cfiFromRange?: (r: Range) => string }>;
     destroy(): void;
   }
 

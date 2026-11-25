@@ -12,6 +12,7 @@ import {
 import { StreakHeatmap } from "@/components/history/streak-heatmap";
 import { DailyGoalRing } from "@/components/history/daily-goal-ring";
 import { formatDistanceToNow, format, subDays } from "date-fns";
+import { toast } from "@/lib/toast";
 
 interface Session {
   id: string;
@@ -144,6 +145,7 @@ export default function HistoryPage() {
         setCurrentlyReading(readingCountResult.count || 0);
       } catch (err) {
         console.error("Failed to load reading history:", err);
+        toast.error("Failed to load full reading history");
       } finally {
         if (!ignore) setLoading(false);
       }
@@ -274,6 +276,7 @@ export default function HistoryPage() {
                 {/* Book cover */}
                 <div className="w-9 h-13 rounded-md overflow-hidden bg-zinc-950 border border-zinc-800/60 flex-shrink-0">
                   {session.books?.cover_url ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
                     <img
                       src={session.books.cover_url}
                       alt={session.books.title}

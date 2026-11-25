@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -51,6 +51,12 @@ export interface HighlightData {
   created_at: string;
 }
 
+export interface SearchResultItem {
+  cfi: string;
+  excerpt: string;
+  query?: string;
+}
+
 interface ReaderToolbarProps {
   visible: boolean;
   settings: ReaderSettings;
@@ -73,11 +79,37 @@ interface ReaderToolbarProps {
   onToggleTTS: () => void;
   isReadingAloud: boolean;
   onSearch?: (query: string) => void;
-  searchResults?: { cfi: string; excerpt: string }[];
+  searchResults?: SearchResultItem[];
   isSearching?: boolean;
   sidebarOpen?: boolean;
   onSidebarOpenChange?: (open: boolean) => void;
   onClose: () => void;
+}
+
+function escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function HighlightedExcerpt({ excerpt, query }: { excerpt: string; query?: string }) {
+  const cleanQuery = query?.trim();
+  if (!cleanQuery) return <>{excerpt}</>;
+
+  const parts = excerpt.split(new RegExp(`(${escapeRegExp(cleanQuery)})`, "gi"));
+  const lowerQuery = cleanQuery.toLowerCase();
+
+  return (
+    <>
+      {parts.map((part, idx) =>
+        part.toLowerCase() === lowerQuery ? (
+          <strong key={idx} className="text-[#d7f36a]">
+            {part}
+          </strong>
+        ) : (
+          <Fragment key={idx}>{part}</Fragment>
+        )
+      )}
+    </>
+  );
 }
 
 export function ReaderToolbar({
@@ -300,6 +332,7 @@ export function ReaderToolbar({
                 type="button"
                 onClick={() => setShowSidebar(false)}
                 className="p-1.5 hover:bg-[#202a23] text-zinc-500 hover:text-zinc-200 rounded-lg cursor-pointer"
+                aria-label="Close sidebar"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -445,6 +478,7 @@ export function ReaderToolbar({
                   <button
                     type="submit"
                     className="bg-[#d7f36a] hover:bg-[#e7f4ad] text-[#17201b] p-2 rounded-xl cursor-pointer transition-colors shadow-sm"
+                    aria-label="Search in book"
                   >
                     <Search className="w-4 h-4" />
                   </button>
@@ -465,10 +499,9 @@ export function ReaderToolbar({
                         }}
                         className="w-full text-left p-3 rounded-xl bg-[#1b241e] border border-[#344137] hover:border-[#d7f36a]/40 transition-colors text-xs cursor-pointer"
                       >
-                        <p
-                          className="text-zinc-300 text-xs leading-relaxed"
-                          dangerouslySetInnerHTML={{ __html: res.excerpt }}
-                        />
+                        <p className="text-zinc-300 text-xs leading-relaxed">
+                          <HighlightedExcerpt excerpt={res.excerpt} query={res.query ?? searchQuery} />
+                        </p>
                       </button>
                     ))
                   ) : searchQuery ? (
@@ -495,13 +528,14 @@ export function ReaderToolbar({
                 type="button"
                 onClick={() => setShowTypographyDrawer(false)}
                 className="p-1 text-zinc-500 hover:text-white rounded-lg cursor-pointer"
+                aria-label="Close typography settings"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
 
             {/* Reading Theme Selector */}
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="font-mono text-xs text-zinc-400">Canvas Surface</span>
               <div className="flex gap-2">
                 {[
@@ -542,6 +576,31 @@ export function ReaderToolbar({
               </div>
             </div>
 
+            {/* Reading Mode Selector */}
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="font-mono text-xs text-zinc-400">Reading Mode</span>
+              <div className="flex gap-2">
+                {[
+                  { value: "scrolled" as const, label: "Scrolled" },
+                  { value: "paginated" as const, label: "Paginated" },
+                ].map((mode) => (
+                  <button
+                    key={mode.value}
+                    type="button"
+                    onClick={() => onSettingsChange({ readingMode: mode.value })}
+                    className={cn(
+                      "px-3 py-1.5 rounded-xl text-xs font-mono transition-all cursor-pointer border",
+                      settings.readingMode === mode.value
+                        ? "bg-[#d7f36a] border-[#d7f36a] text-[#17201b] font-bold shadow-sm"
+                        : "bg-[#1b241e] border-[#344137] text-zinc-400 hover:text-zinc-200"
+                    )}
+                  >
+                    {mode.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {/* Font Size Stepper */}
             <div className="flex items-center justify-between">
               <span className="font-mono text-xs text-zinc-400">Type Scale</span>
@@ -554,6 +613,7 @@ export function ReaderToolbar({
                     })
                   }
                   className="p-1.5 rounded-xl bg-[#1b241e] border border-[#344137] hover:bg-[#202a23] text-zinc-400 transition-colors cursor-pointer"
+                  aria-label="Decrease font size"
                 >
                   <Minus className="w-3.5 h-3.5" />
                 </button>
@@ -568,14 +628,60 @@ export function ReaderToolbar({
                     })
                   }
                   className="p-1.5 rounded-xl bg-[#1b241e] border border-[#344137] hover:bg-[#202a23] text-zinc-400 transition-colors cursor-pointer"
+                  aria-label="Increase font size"
                 >
                   <Plus className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
 
+            {/* Line Spacing & TTS Rate */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-xs text-zinc-400">Line Height</span>
+                <div className="flex gap-1.5">
+                  {[1.4, 1.65, 1.9].map((lh) => (
+                    <button
+                      key={lh}
+                      type="button"
+                      onClick={() => onSettingsChange({ lineHeight: lh })}
+                      className={cn(
+                        "px-2.5 py-1 rounded-lg text-[11px] font-mono transition-all cursor-pointer border",
+                        settings.lineHeight === lh
+                          ? "bg-[#d7f36a] border-[#d7f36a] text-[#17201b] font-bold"
+                          : "bg-[#1b241e] border-[#344137] text-zinc-400 hover:text-zinc-200"
+                      )}
+                    >
+                      {lh}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-xs text-zinc-400">TTS Rate</span>
+                <div className="flex gap-1.5">
+                  {[0.85, 1.0, 1.25, 1.5].map((rate) => (
+                    <button
+                      key={rate}
+                      type="button"
+                      onClick={() => onSettingsChange({ ttsRate: rate })}
+                      className={cn(
+                        "px-2 py-1 rounded-lg text-[11px] font-mono transition-all cursor-pointer border",
+                        settings.ttsRate === rate
+                          ? "bg-[#d7f36a] border-[#d7f36a] text-[#17201b] font-bold"
+                          : "bg-[#1b241e] border-[#344137] text-zinc-400 hover:text-zinc-200"
+                      )}
+                    >
+                      {rate}x
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
             {/* Typography Font Family */}
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="font-mono text-xs text-zinc-400">Typeface</span>
               <div className="flex gap-2">
                 {[

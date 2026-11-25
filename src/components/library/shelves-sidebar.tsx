@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { createShelf, deleteShelf } from "@/app/actions/library.actions";
 import { cn } from "@/lib/utils";
 
-interface Shelf {
+export interface Shelf {
   id: string;
   name: string;
   description: string | null;
@@ -15,9 +15,16 @@ interface Shelf {
 interface ShelvesSidebarProps {
   activeShelfId: string | null;
   onSelectShelf: (id: string | null) => void;
+  refreshKey?: number;
+  onShelvesLoaded?: (shelves: Shelf[]) => void;
 }
 
-export function ShelvesSidebar({ activeShelfId, onSelectShelf }: ShelvesSidebarProps) {
+export function ShelvesSidebar({
+  activeShelfId,
+  onSelectShelf,
+  refreshKey = 0,
+  onShelvesLoaded,
+}: ShelvesSidebarProps) {
   const [shelves, setShelves] = useState<Shelf[]>([]);
   const [loading, setLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
@@ -36,7 +43,10 @@ export function ShelvesSidebar({ activeShelfId, onSelectShelf }: ShelvesSidebarP
 
       const { data } = await supabase.from("shelves").select("*").eq("user_id", user.id).order("created_at");
       if (ignore) return;
-      if (data) setShelves(data);
+      if (data) {
+        setShelves(data);
+        onShelvesLoaded?.(data);
+      }
       setLoading(false);
     }
 
@@ -44,7 +54,7 @@ export function ShelvesSidebar({ activeShelfId, onSelectShelf }: ShelvesSidebarP
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [refreshKey, onShelvesLoaded]);
 
   const handleCreateShelf = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,7 +62,11 @@ export function ShelvesSidebar({ activeShelfId, onSelectShelf }: ShelvesSidebarP
     
     try {
       const newShelf = await createShelf(newShelfName.trim());
-      setShelves(prev => [...prev, newShelf]);
+      setShelves((prev) => {
+        const next = [...prev, newShelf];
+        onShelvesLoaded?.(next);
+        return next;
+      });
       setNewShelfName("");
       setIsCreating(false);
     } catch (e) {
@@ -65,7 +79,11 @@ export function ShelvesSidebar({ activeShelfId, onSelectShelf }: ShelvesSidebarP
     
     try {
       await deleteShelf(id);
-      setShelves(prev => prev.filter(s => s.id !== id));
+      setShelves((prev) => {
+        const next = prev.filter((s) => s.id !== id);
+        onShelvesLoaded?.(next);
+        return next;
+      });
       if (activeShelfId === id) {
         onSelectShelf(null);
       }

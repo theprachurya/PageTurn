@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { getStats, type StatsData, type StatsRange } from "@/app/actions/stats.actions";
 import { 
   BarChart, 
@@ -13,29 +13,43 @@ import {
   LineChart,
   Line
 } from "recharts";
-import { Loader2, Flame, BookOpen, Clock, Activity, CalendarDays, TrendingUp } from "lucide-react";
+import { Loader2, Flame, BookOpen, Clock, Activity, CalendarDays, TrendingUp, Gauge, AlertTriangle, RefreshCw } from "lucide-react";
 
 export default function StatsPage() {
   const [stats, setStats] = useState<StatsData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [range, setRange] = useState<StatsRange>("30");
+
+  const fetchStats = useCallback(async (selectedRange: StatsRange) => {
+    const data = await getStats(selectedRange);
+    return data;
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
 
-    async function loadStats() {
-      try {
-        const data = await getStats(range);
-        if (!cancelled) setStats(data);
-      } catch (err) {
+    fetchStats(range)
+      .then((data) => {
+        if (!cancelled) {
+          setError(null);
+          setStats(data);
+        }
+      })
+      .catch((err) => {
         console.error("Failed to load stats", err);
-      } finally {
+        if (!cancelled) {
+          setError("Unable to load reading analytics. Check your connection and try again.");
+        }
+      })
+      .finally(() => {
         if (!cancelled) setLoading(false);
-      }
-    }
-    loadStats();
-    return () => { cancelled = true; };
-  }, [range]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [range, fetchStats]);
 
   if (loading) {
     return (
@@ -46,7 +60,34 @@ export default function StatsPage() {
     );
   }
 
-  if (!stats) return null;
+  if (error || !stats) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-20 text-center text-zinc-100">
+        <div className="card rounded-2xl p-8 space-y-4">
+          <AlertTriangle className="w-8 h-8 text-amber-400 mx-auto" />
+          <h2 className="text-lg font-semibold">Analytics Unavailable</h2>
+          <p className="text-sm text-zinc-400">{error || "Could not load reading stats."}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true);
+              setError(null);
+              fetchStats(range)
+                .then((data) => setStats(data))
+                .catch((err) => {
+                  console.error("Failed to load stats", err);
+                  setError("Unable to load reading analytics. Check your connection and try again.");
+                })
+                .finally(() => setLoading(false));
+            }}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gold-500 text-zinc-950 text-sm font-semibold hover:bg-gold-400 cursor-pointer"
+          >
+            <RefreshCw className="w-4 h-4" /> Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const formatDate = (dateStr: string) => {
     const [year, month, day] = dateStr.split("-").map(Number);
@@ -75,6 +116,7 @@ export default function StatsPage() {
   }));
 
   const hasData = chartData.some(d => d.minutes > 0 || d.words > 0);
+  const avgWpm = stats.totalMinutes > 0 && stats.totalWords > 0 ? Math.round(stats.totalWords / stats.totalMinutes) : 0;
 
   return (
     <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 md:py-12 text-zinc-100 font-sans">
@@ -98,7 +140,7 @@ export default function StatsPage() {
       </header>
 
       {/* Key Metrics Grid */}
-      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
+      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-12">
         {/* Current Streak */}
         <div className="card rounded-xl p-6 flex flex-col justify-between relative overflow-hidden group border-gold-500/20">
           <div className="absolute -top-10 -right-10 w-28 h-28 bg-gold-500/[0.04] rounded-full blur-2xl group-hover:bg-gold-500/[0.08] transition-all duration-500"></div>
@@ -159,6 +201,24 @@ export default function StatsPage() {
               <span className="text-base font-normal text-zinc-500">h</span>{" "}
               {stats.totalMinutes % 60}
               <span className="text-base font-normal text-zinc-500">m</span>
+            </h3>
+          </div>
+        </div>
+
+        {/* Average Reading Speed */}
+        <div className="card rounded-xl p-6 flex flex-col justify-between relative overflow-hidden group">
+          <div className="absolute -top-10 -right-10 w-28 h-28 bg-emerald-500/[0.04] rounded-full blur-2xl group-hover:bg-emerald-500/[0.08] transition-all duration-500"></div>
+          <div className="flex items-start justify-between mb-6 relative z-10">
+            <Gauge className="text-gold-400 w-7 h-7" />
+            <span className="flex items-center text-zinc-400 text-[10px] font-mono bg-zinc-800/60 px-2 py-0.5 rounded">
+              Pace
+            </span>
+          </div>
+          <div className="relative z-10">
+            <p className="section-label mb-1">Avg Reading Speed</p>
+            <h3 className="text-3xl font-bold text-zinc-100 flex items-baseline gap-1.5">
+              {avgWpm > 0 ? avgWpm : "—"}
+              {avgWpm > 0 && <span className="text-base font-normal text-zinc-500">WPM</span>}
             </h3>
           </div>
         </div>

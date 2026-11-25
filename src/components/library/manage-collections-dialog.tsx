@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { X, Plus, Tag as TagIcon, Folder, Loader2 } from "lucide-react";
+import { X, Plus, Tag as TagIcon, Folder, Loader2, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { 
-  createTag, applyTagToBook, removeTagFromBook,
+  createTag, deleteTag, applyTagToBook, removeTagFromBook,
   createShelf, addBookToShelf, removeBookFromShelf
 } from "@/app/actions/library.actions";
+import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import type { BookTag, BookShelf } from "@/components/books/book-card";
 
@@ -33,7 +34,10 @@ export function ManageCollectionsDialog({ bookId, bookTitle, initialTags, initia
   
   const [loading, setLoading] = useState(true);
   const [newItemName, setNewItemName] = useState("");
+  const [selectedColor, setSelectedColor] = useState("#d7f36a");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const TAG_PALETTE = ["#d7f36a", "#60a5fa", "#34d399", "#f472b6", "#a78bfa", "#fbbf24"];
 
   useEffect(() => {
     let ignore = false;
@@ -114,7 +118,7 @@ export function ManageCollectionsDialog({ bookId, bookTitle, initialTags, initia
     setIsSubmitting(true);
     try {
       if (activeTab === "tags") {
-        const newTag = await createTag(newItemName.trim(), "#d4a853");
+        const newTag = await createTag(newItemName.trim(), selectedColor);
         setAllTags(prev => [...prev, newTag].sort((a, b) => a.name.localeCompare(b.name)));
         await applyTagToBook(bookId, newTag.id);
         setBookTags(prev => new Set(prev).add(newTag.id));
@@ -129,6 +133,28 @@ export function ManageCollectionsDialog({ bookId, bookTitle, initialTags, initia
       onUpdate();
     } catch (e) {
       console.error(e);
+      toast.error("Failed to create item");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteTag = async (tagId: string, tagName: string) => {
+    if (!confirm(`Delete tag "${tagName}" from all books?`)) return;
+    setIsSubmitting(true);
+    try {
+      await deleteTag(tagId);
+      setAllTags((prev) => prev.filter((t) => t.id !== tagId));
+      setBookTags((prev) => {
+        const next = new Set(prev);
+        next.delete(tagId);
+        return next;
+      });
+      onUpdate();
+      toast.success(`Deleted tag "${tagName}"`);
+    } catch (e) {
+      console.error(e);
+      toast.error("Failed to delete tag");
     } finally {
       setIsSubmitting(false);
     }
@@ -167,7 +193,7 @@ export function ManageCollectionsDialog({ bookId, bookTitle, initialTags, initia
           </div>
         </div>
 
-        <div className="p-4 bg-[#111113] border-b border-zinc-800/40">
+        <div className="p-4 bg-[#111113] border-b border-zinc-800/40 space-y-2.5">
           <form onSubmit={handleCreate} className="flex gap-2">
             <input
               type="text"
@@ -185,6 +211,26 @@ export function ManageCollectionsDialog({ bookId, bookTitle, initialTags, initia
               <Plus className="w-4 h-4" />
             </button>
           </form>
+          {activeTab === "tags" && (
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-mono text-zinc-500">Color:</span>
+              <div className="flex items-center gap-1.5">
+                {TAG_PALETTE.map((hex) => (
+                  <button
+                    key={hex}
+                    type="button"
+                    onClick={() => setSelectedColor(hex)}
+                    aria-label={`Select tag color ${hex}`}
+                    className={cn(
+                      "w-4 h-4 rounded-full border-2 transition-transform cursor-pointer",
+                      selectedColor === hex ? "scale-110 border-white" : "border-transparent opacity-70 hover:opacity-100"
+                    )}
+                    style={{ backgroundColor: hex }}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="p-4 max-h-64 overflow-y-auto">
@@ -198,18 +244,34 @@ export function ManageCollectionsDialog({ bookId, bookTitle, initialTags, initia
                 {allTags.map((tag) => {
                   const isActive = bookTags.has(tag.id);
                   return (
-                    <button
+                    <div
                       key={tag.id}
-                      onClick={() => handleToggleTag(tag.id)}
-                      disabled={isSubmitting}
                       className={cn(
-                        "px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer flex items-center gap-1.5",
+                        "inline-flex items-center rounded-full border transition-colors",
                         isActive ? "bg-gold-500/10 border-gold-500/20 text-gold-400 font-semibold" : "bg-zinc-800/60 border-zinc-700/60 text-zinc-400 hover:border-zinc-600 hover:text-zinc-200"
                       )}
                     >
-                      {isActive && <CheckIcon className="w-3 h-3 text-gold-500" />}
-                      {tag.name}
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleTag(tag.id)}
+                        disabled={isSubmitting}
+                        className="pl-3 pr-2 py-1.5 text-xs font-medium cursor-pointer flex items-center gap-1.5"
+                      >
+                        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: tag.color || "#d7f36a" }} />
+                        {isActive && <CheckIcon className="w-3 h-3 text-gold-500" />}
+                        {tag.name}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteTag(tag.id, tag.name)}
+                        disabled={isSubmitting}
+                        title={`Delete tag ${tag.name}`}
+                        aria-label={`Delete tag ${tag.name}`}
+                        className="pr-2.5 pl-1 py-1.5 text-zinc-500 hover:text-red-400 transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
                   );
                 })}
               </div>

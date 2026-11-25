@@ -28,13 +28,13 @@ PageTurn is a modern, offline-first personal EPUB e-reader, library manager, and
   - **Clean Light** (`#ffffff` paper with deep ink text)
   - **Warm Sepia Paper** (`#f4ecd8` aged paper with warm brown ink)
   - **Obsidian Dark** (`#111413` low-emission dark mode)
-- **Fluid Typography**: Dynamic type scaling (60% to 200%), font family switching (`Serif`, `Sans-Serif`, `OpenDyslexic`), and standardized publisher CSS overrides.
-- **Reading Modes**: Traditional paginated reader with side-click/arrow-key turns, plus continuous vertical scroll flow.
+- **Fluid Typography**: Dynamic type scaling (60% to 200%), line height presets (`1.4`, `1.65`, `1.9`), font family switching (`Serif`, `Sans-Serif`, `OpenDyslexic`), and standardized publisher CSS overrides.
+- **Reading Modes**: Instant switching between **Paginated** reader mode with side-click/arrow-key turns and continuous **Scrolled** document flow.
 - **Desktop Flip Controls**: Ambient floating side arrow navigation buttons (`←` / `→`) and tap-to-reveal HUD.
 
 ### 2. 🔍 In-Book Search & Text-to-Speech (TTS)
 - **Full-Text Chapter Search**: Real-time keyword scanning across all EPUB sections with highlighted excerpt previews and direct CFI navigation.
-- **Text-to-Speech (TTS / Read Aloud)**: Web Speech Synthesis API integration that streams current chapter paragraphs aloud with audio playback status indicators.
+- **Text-to-Speech (TTS / Read Aloud)**: Web Speech Synthesis API integration that streams active section paragraphs aloud with configurable playback speed (`0.85x`–`1.5x`).
 - **Distraction-Free "Zen Mode"**: Pure reading immersion mode hiding all toolbars and navigation chrome, toggled instantly via `F` or `Esc`.
 
 ### 3. 🖍️ Annotations, Bookmarks & Instant Dictionary
@@ -71,7 +71,7 @@ PageTurn is a modern, offline-first personal EPUB e-reader, library manager, and
 - **Interactive Recharts Visualizations**:
   - **Daily Reading Time**: Bar chart with configurable date filters (`Last 30 Days`, `Last 90 Days`, `This Year`, `All Time`).
   - **Reading Velocity**: Line chart tracking daily word output.
-- **Full Data Portability**: One-click JSON data export (`pageturn-export-YYYY-MM-DD.json`) bundling all profiles, books, sessions, bookmarks, highlights, tags, and shelves.
+- **Full Data Portability & Offline Telemetry**: One-click JSON backup (`pageturn-export-YYYY-MM-DD.json`), clean Markdown export of highlights, notes, and bookmarks (`pageturn-notes-YYYY-MM-DD.md`), plus live IndexedDB cache & pending sync controls in Settings.
 
 ### 7. ☁️ Offline-First Architecture & Realtime Sync
 - **Local EPUB Caching**: EPUB files are cached as ArrayBuffers in IndexedDB via `localforage` (`epub_cache`) using an **LRU (Least Recently Used) eviction policy** (capped at 10 cached books) with magic-byte validation (`PK\x03\x04`).
@@ -309,7 +309,7 @@ PageTurn features a zero-dependency, automated offline synchronization test suit
 # Run ESLint across entire codebase
 npm run lint
 
-# Run automated offline synchronization test suite (38 tests across 8 suites)
+# Run automated offline synchronization & export test suite (41 tests across 10 suites)
 npm test
 
 # Run offline latency and synchronization performance benchmarks

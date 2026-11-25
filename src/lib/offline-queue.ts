@@ -229,13 +229,6 @@ export async function clearQueue(): Promise<void> {
   await queueStore.setItem(QUEUE_KEY, []);
 }
 
-/**
- * Explicitly triggers recovery of corrupted queue storage.
- */
-export async function recoverCorruptedQueue(): Promise<QueueEntry[]> {
-  return await getQueue();
-}
-
 // ─── Deduplication & Coalescing ────────────────────────────────
 
 /**
@@ -496,10 +489,6 @@ export function setActionExecutor(executor: ActionExecutor | null): void {
   customExecutor = executor;
 }
 
-export function getActionExecutor(): ActionExecutor | null {
-  return customExecutor;
-}
-
 // Serialize queue read/modify/write operations so a concurrent enqueue cannot
 // be overwritten by a flush that is saving its remaining entries.
 let queueOperation = Promise.resolve();
@@ -597,7 +586,7 @@ export async function enqueue(
   action: QueueAction,
   options?: { customId?: string; skipOnlineCheck?: boolean }
 ): Promise<QueueEntry> {
-  const queuedAction: QueueAction = action.type === "addBookmark"
+  let queuedAction: QueueAction = action.type === "addBookmark"
     ? {
         ...action,
         args: {
@@ -635,6 +624,15 @@ export async function enqueue(
         createdAt: queuedAction.args.createdAt!,
       });
     } else if (queuedAction.type === "removeBookmark") {
+      if (!queuedAction.args.bookId) {
+        const existing = await bookmarksStore.getItem<LocalBookmark>(queuedAction.args.id);
+        if (existing?.bookId) {
+          queuedAction = {
+            ...queuedAction,
+            args: { ...queuedAction.args, bookId: existing.bookId },
+          };
+        }
+      }
       await removeLocalBookmark(queuedAction.args.id);
     } else if (queuedAction.type === "addHighlight") {
       const highlightId = queuedAction.args.id!;
@@ -648,12 +646,27 @@ export async function enqueue(
         createdAt: queuedAction.args.createdAt!,
       });
     } else if (queuedAction.type === "updateHighlight") {
-      await updateLocalHighlight(queuedAction.args.id, {
+      const updated = await updateLocalHighlight(queuedAction.args.id, {
         color: queuedAction.args.color,
         note: queuedAction.args.note,
         updatedAt: queuedAction.args.updatedAt,
       });
+      if (!queuedAction.args.bookId && updated?.bookId) {
+        queuedAction = {
+          ...queuedAction,
+          args: { ...queuedAction.args, bookId: updated.bookId },
+        };
+      }
     } else if (queuedAction.type === "deleteHighlight") {
+      if (!queuedAction.args.bookId) {
+        const existing = await highlightsStore.getItem<LocalHighlight>(queuedAction.args.id);
+        if (existing?.bookId) {
+          queuedAction = {
+            ...queuedAction,
+            args: { ...queuedAction.args, bookId: existing.bookId },
+          };
+        }
+      }
       await removeLocalHighlight(queuedAction.args.id);
     }
   } catch (err) {
@@ -840,21 +853,37 @@ export function initOfflineSync(): void {
  * for a deleted book so stale offline mutations never resurrect deleted book records.
  */
 export async function purgeBookOfflineData(bookId: string): Promise<void> {
+  const [localBookmarks, localHighlights] = await Promise.all([
+    getLocalBookmarks(bookId),
+    getLocalHighlights(bookId),
+  ]);
+  const bookmarkIds = new Set(localBookmarks.map((b) => b.id));
+  const highlightIds = new Set(localHighlights.map((h) => h.id));
+
   await withQueueLock(async () => {
     const queue = await getQueue();
     const filtered = queue.filter((entry) => {
-      const args = entry.action.args as { bookId?: string };
-      return args.bookId !== bookId;
+      const args = entry.action.args as { bookId?: string; id?: string };
+      if (args.bookId === bookId) return false;
+      if (entry.action.type === "removeBookmark" && args.id && bookmarkIds.has(args.id)) {
+        return false;
+      }
+      if (
+        (entry.action.type === "updateHighlight" || entry.action.type === "deleteHighlight") &&
+        args.id &&
+        highlightIds.has(args.id)
+      ) {
+        return false;
+      }
+      return true;
     });
     await setQueue(filtered);
   });
 
   await clearLocalReadingPosition(bookId);
-
-  const localBookmarks = await getLocalBookmarks(bookId);
-  await Promise.all(localBookmarks.map((b) => removeLocalBookmark(b.id)));
-
-  const localHighlights = await getLocalHighlights(bookId);
-  await Promise.all(localHighlights.map((h) => removeLocalHighlight(h.id)));
+  await Promise.all([
+    ...localBookmarks.map((b) => removeLocalBookmark(b.id)),
+    ...localHighlights.map((h) => removeLocalHighlight(h.id)),
+  ]);
 }
 

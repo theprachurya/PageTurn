@@ -3,6 +3,9 @@ export interface ReaderSettings {
   fontSize: number;
   fontFamily: "serif" | "sans-serif" | "dyslexic";
   disablePublisherCSS: boolean;
+  readingMode: "scrolled" | "paginated";
+  lineHeight: number;
+  ttsRate: number;
 }
 
 const STORAGE_KEY = "pageturn-reader-settings";
@@ -12,6 +15,9 @@ const defaults: ReaderSettings = {
   fontSize: 100,
   fontFamily: "serif",
   disablePublisherCSS: false,
+  readingMode: "scrolled",
+  lineHeight: 1.65,
+  ttsRate: 1.0,
 };
 
 export function getReaderSettings(): ReaderSettings {

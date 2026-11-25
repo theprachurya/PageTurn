@@ -22,6 +22,7 @@ import {
   getLocalHighlights,
   updateLocalHighlight,
   removeLocalHighlight,
+  purgeBookOfflineData,
   setActionExecutor,
   queueStore,
   appliedStore,
@@ -1013,5 +1014,67 @@ describe("Scenario 8: Offline highlight creation, color update, and deletion syn
       "updateHighlight",
       "deleteHighlight",
     ]);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────
+// SCENARIO 9: Book Offline Data Purge (Cascading Local Cleanup)
+// ─────────────────────────────────────────────────────────────
+describe("Scenario 9: Book deletion offline cleanup", () => {
+  test("9.1 should purge book positions, annotations, and queued mutations including id-linked actions", async () => {
+    await saveLocalReadingPosition("book-del", "epubcfi(/6/2!/4/2)", 42);
+    await saveLocalBookmark({
+      id: "bm-del-1",
+      bookId: "book-del",
+      cfi: "epubcfi(/6/2!/4/2)",
+      label: "Ch 1",
+      createdAt: "2026-10-16T10:00:00Z",
+    });
+    await saveLocalHighlight({
+      id: "hl-del-1",
+      bookId: "book-del",
+      cfiRange: "epubcfi(/6/2!/4/2,/1:0,/1:5)",
+      color: "yellow",
+      createdAt: "2026-10-16T10:05:00Z",
+    });
+
+    await enqueue(
+      {
+        type: "syncProgress",
+        args: { bookId: "book-del", cfi: "epubcfi(/6/2!/4/2)", progressPercentage: 42 },
+      },
+      { customId: "del-prog", skipOnlineCheck: true }
+    );
+    await enqueue(
+      {
+        type: "removeBookmark",
+        args: { id: "bm-del-1" },
+      },
+      { customId: "del-bm", skipOnlineCheck: true }
+    );
+    await enqueue(
+      {
+        type: "updateHighlight",
+        args: { id: "hl-del-1", color: "green" },
+      },
+      { customId: "del-hl", skipOnlineCheck: true }
+    );
+    await enqueue(
+      {
+        type: "syncProgress",
+        args: { bookId: "book-keep", cfi: "epubcfi(/6/4!/4/2)", progressPercentage: 10 },
+      },
+      { customId: "keep-prog", skipOnlineCheck: true }
+    );
+
+    await purgeBookOfflineData("book-del");
+
+    assert.strictEqual(await getLocalReadingPosition("book-del"), null);
+    assert.strictEqual((await getLocalBookmarks("book-del")).length, 0);
+    assert.strictEqual((await getLocalHighlights("book-del")).length, 0);
+
+    const remainingQueue = await getQueue();
+    assert.strictEqual(remainingQueue.length, 1);
+    assert.strictEqual(remainingQueue[0].id, "keep-prog");
   });
 });

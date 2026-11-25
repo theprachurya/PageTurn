@@ -17,9 +17,15 @@ import {
   saveLocalBookmark,
 } from "@/lib/offline-queue";
 import { getBookmarks } from "@/app/actions/reader.actions";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { updateReadingStatus } from "@/app/actions/library.actions";
+import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ReaderToolbar, type NavItem, type BookmarkData } from "./reader-toolbar";
+import {
+  ReaderToolbar,
+  type NavItem,
+  type BookmarkData,
+  type SearchResultItem,
+} from "./reader-toolbar";
 import { DictionaryPopover } from "./dictionary-popover";
 import {
   HighlightPopover,
@@ -39,19 +45,6 @@ interface EpubReaderProps {
 
 function resolveHighlightHex(color: string): string {
   return HIGHLIGHT_COLORS[color as HighlightColor] || color || HIGHLIGHT_COLORS.yellow;
-}
-
-function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-function escapeRegExp(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 export function EpubReader({
@@ -86,6 +79,23 @@ export function EpubReader({
   const [toc, setToc] = useState<NavItem[]>([]);
   const [settings, setSettings] = useState<ReaderSettings>(getReaderSettings());
   const [estimatedTimeRemaining, setEstimatedTimeRemaining] = useState<number | null>(null);
+  const [renditionVersion, setRenditionVersion] = useState(0);
+  const [showFinishPrompt, setShowFinishPrompt] = useState(false);
+  const [finishPromptDismissed, setFinishPromptDismissed] = useState(initialProgress >= 100);
+  const [markingFinished, setMarkingFinished] = useState(false);
+
+  const settingsRef = useRef(settings);
+  useEffect(() => {
+    settingsRef.current = settings;
+  }, [settings]);
+
+  const progressRef = useRef(progress);
+  useEffect(() => {
+    progressRef.current = progress;
+  }, [progress]);
+
+  const lastLocalSyncRef = useRef<{ cfi: string; at: number } | null>(null);
+  const appliedAnnotationsRef = useRef<Map<string, { cfiRange: string; color: string }>>(new Map());
 
   const turnPage = useCallback((dir: "next" | "prev") => {
     if (!renditionRef.current) return;
@@ -107,7 +117,7 @@ export function EpubReader({
   }, [turnPage]);
 
   const [bookmarks, setBookmarks] = useState<BookmarkData[]>([]);
-  const [searchResults, setSearchResults] = useState<{ cfi: string; excerpt: string }[]>([]);
+  const [searchResults, setSearchResults] = useState<SearchResultItem[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const searchAbortRef = useRef<AbortController | null>(null);
 
@@ -129,7 +139,17 @@ export function EpubReader({
     x: number;
     y: number;
   } | null>(null);
+  const selectionRef = useRef(selection);
+  useEffect(() => {
+    selectionRef.current = selection;
+  }, [selection]);
+
   const [activeHighlightId, setActiveHighlightId] = useState<string | null>(null);
+  const activeHighlightIdRef = useRef(activeHighlightId);
+  useEffect(() => {
+    activeHighlightIdRef.current = activeHighlightId;
+  }, [activeHighlightId]);
+
   const [activeHighlightPos, setActiveHighlightPos] = useState<{ x: number; y: number } | null>(
     null
   );
@@ -143,6 +163,10 @@ export function EpubReader({
     x: number;
     y: number;
   } | null>(null);
+  const dictionaryWordRef = useRef(dictionaryWord);
+  useEffect(() => {
+    dictionaryWordRef.current = dictionaryWord;
+  }, [dictionaryWord]);
   const [syncPrompt, setSyncPrompt] = useState<{ cfi: string; date: string } | null>(null);
 
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -257,7 +281,16 @@ export function EpubReader({
             newData.current_cfi !== currentCfiRef.current &&
             newData.last_read_at
           ) {
-            const timeDiff = new Date().getTime() - new Date(newData.last_read_at).getTime();
+            // Ignore echoes of our own recent progress saves
+            const lastLocal = lastLocalSyncRef.current;
+            const remoteAt = new Date(newData.last_read_at).getTime();
+            if (
+              lastLocal &&
+              (newData.current_cfi === lastLocal.cfi || remoteAt <= lastLocal.at + 2000)
+            ) {
+              return;
+            }
+            const timeDiff = Date.now() - remoteAt;
             if (timeDiff < 10000) {
               setSyncPrompt({ cfi: newData.current_cfi, date: newData.last_read_at });
             }
@@ -307,8 +340,8 @@ export function EpubReader({
     };
 
     const fontFamilies = {
-      serif: "Georgia, 'Times New Roman', serif",
-      "sans-serif": "'Geist', system-ui, sans-serif",
+      serif: "'Source Serif 4', Georgia, 'Times New Roman', serif",
+      "sans-serif": "'DM Sans', system-ui, -apple-system, sans-serif",
       dyslexic: "OpenDyslexic, 'Comic Sans MS', sans-serif",
     };
 
@@ -321,13 +354,12 @@ export function EpubReader({
 
     rendition.themes.override("background", themes[s.theme].body.background);
     rendition.themes.override("color", themes[s.theme].body.color);
+    rendition.themes.override("line-height", String(s.lineHeight || 1.65));
 
     if (s.disablePublisherCSS) {
-      rendition.themes.override("line-height", "1.6");
       rendition.themes.override("text-align", "left");
       rendition.themes.override("padding", "2rem 5%");
     } else {
-      rendition.themes.override("line-height", "inherit");
       rendition.themes.override("text-align", "inherit");
       rendition.themes.override("padding", "inherit");
     }
@@ -337,14 +369,17 @@ export function EpubReader({
   const saveProgress = useCallback(
     (cfi: string, pct: number) => {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      const clampedPct = Number.isFinite(pct) ? Math.max(0, Math.min(pct, 100)) : 0;
+      const nowIso = new Date().toISOString();
       const progressPayload = {
         cfi,
-        progressPercentage: Math.min(pct, 100),
-        clientUpdatedAt: new Date().toISOString(),
+        progressPercentage: clampedPct,
+        clientUpdatedAt: nowIso,
       };
       pendingProgressRef.current = progressPayload;
       saveTimerRef.current = setTimeout(async () => {
         pendingProgressRef.current = null;
+        lastLocalSyncRef.current = { cfi, at: Date.now() };
         await enqueue({
           type: "syncProgress",
           args: { bookId, ...progressPayload },
@@ -355,35 +390,80 @@ export function EpubReader({
   );
 
   // Flush active reading session (>= 30s active time)
-  const logSession = useCallback(async () => {
-    accumulateReadingTime();
-    const durationMs = activeReadingMsRef.current;
-    const startTimeIso = (sessionStartRef.current ?? new Date()).toISOString();
+  const logSession = useCallback(
+    async (skipOnlineCheck = false) => {
+      accumulateReadingTime();
+      const durationMs = activeReadingMsRef.current;
+      const startTimeIso = (sessionStartRef.current ?? new Date()).toISOString();
 
-    // Reset immediately so visibilitychange + unmount never double-log the same session
-    activeReadingMsRef.current = 0;
-    const wordsReadSnapshot = sessionWordsReadRef.current;
-    sessionWordsReadRef.current = 0;
-    sessionStartRef.current = new Date();
-    lastTickRef.current = Date.now();
+      // Reset immediately so visibilitychange + unmount never double-log the same session
+      activeReadingMsRef.current = 0;
+      const wordsReadSnapshot = sessionWordsReadRef.current;
+      sessionWordsReadRef.current = 0;
+      sessionStartRef.current = new Date();
+      lastTickRef.current = Date.now();
 
-    if (durationMs < 30000) return;
+      if (durationMs < 30000) return;
 
-    const endTime = new Date();
-    const durationMinutes = Math.max(1, Math.round(durationMs / 60000));
+      const endTime = new Date();
+      const durationMinutes = Math.max(1, Math.round(durationMs / 60000));
 
-    await enqueue({
-      type: "logSession",
-      args: {
-        bookId,
-        startTime: startTimeIso,
-        endTime: endTime.toISOString(),
-        durationMinutes,
-        chapterName: chapterRef.current || null,
-        wordsRead: wordsReadSnapshot,
-      },
-    });
-  }, [accumulateReadingTime, bookId]);
+      await enqueue(
+        {
+          type: "logSession",
+          args: {
+            bookId,
+            startTime: startTimeIso,
+            endTime: endTime.toISOString(),
+            durationMinutes,
+            chapterName: chapterRef.current || null,
+            wordsRead: wordsReadSnapshot,
+          },
+        },
+        skipOnlineCheck ? { skipOnlineCheck: true } : undefined
+      );
+    },
+    [accumulateReadingTime, bookId]
+  );
+
+  // Sync highlights to epub.js annotations without duplicating SVG overlays on relocation
+  useEffect(() => {
+    const rendition = renditionRef.current;
+    if (!rendition || renditionVersion === 0) return;
+
+    const applied = appliedAnnotationsRef.current;
+    const nextMap = new Map(highlights.map((h) => [h.id, h]));
+
+    // Remove deleted or modified highlights
+    for (const [id, prev] of applied.entries()) {
+      const next = nextMap.get(id);
+      if (!next || next.cfi_range !== prev.cfiRange || next.color !== prev.color) {
+        try {
+          rendition.annotations.remove(prev.cfiRange, "highlight");
+        } catch {
+          /* ignore */
+        }
+        applied.delete(id);
+      }
+    }
+
+    // Add newly created or modified highlights
+    for (const hl of highlights) {
+      if (applied.has(hl.id)) continue;
+      try {
+        rendition.annotations.highlight(
+          hl.cfi_range,
+          { id: hl.id },
+          () => {},
+          "epub-highlight",
+          { fill: resolveHighlightHex(hl.color) }
+        );
+        applied.set(hl.id, { cfiRange: hl.cfi_range, color: hl.color });
+      } catch {
+        /* ignore — CFI may be malformed or not yet parsed */
+      }
+    }
+  }, [highlights, renditionVersion]);
 
   // Initialize epub.js
   useEffect(() => {
@@ -395,21 +475,24 @@ export function EpubReader({
     lastActivityRef.current = Date.now();
     sessionWordsReadRef.current = 0;
     lastProgressPctRef.current = null;
+    const appliedAnnotations = appliedAnnotationsRef.current;
+    appliedAnnotations.clear();
 
     const book = ePub(epubUrl);
     bookRef.current = book;
 
+    const isPaginated = settingsRef.current.readingMode === "paginated";
     const rendition = book.renderTo(viewerRef.current, {
       width: "100%",
       height: "100%",
-      flow: "scrolled-doc",
+      flow: isPaginated ? "paginated" : "scrolled-doc",
       spread: "none",
-      manager: "continuous",
+      manager: isPaginated ? "default" : "continuous",
     });
 
     renditionRef.current = rendition;
-
-    applySettings(rendition, settings);
+    applySettings(rendition, settingsRef.current);
+    setRenditionVersion((v) => v + 1);
 
     (
       rendition as unknown as {
@@ -428,10 +511,9 @@ export function EpubReader({
       contents.document.head.appendChild(style);
     });
 
-    if (currentCfi) {
-      rendition.display(currentCfi);
-    } else if (initialCfi) {
-      rendition.display(initialCfi);
+    const startTarget = currentCfiRef.current || initialCfi;
+    if (startTarget) {
+      rendition.display(startTarget);
     } else {
       rendition.display();
     }
@@ -442,53 +524,15 @@ export function EpubReader({
       }
     });
 
-    rendition.on("relocated", (...args: unknown[]) => {
-      accumulateReadingTime();
-      lastActivityRef.current = Date.now();
+    const updateProgressMetrics = (cfi: string, currentFraction: number, atEnd: boolean) => {
+      const pct = Math.max(0, Math.min(100, currentFraction * 100));
+      setProgress(pct);
+      saveProgress(cfi, pct);
 
-      const location = args[0] as {
-        start: { cfi: string; displayed: { page: number; total: number } };
-        atEnd: boolean;
-      };
-      const cfi = location.start.cfi;
-      setCurrentCfi(cfi);
-      setSelection(null);
-      setDictionaryWord(null);
-
-      let currentFraction = progress / 100;
-      if (book.locations.length() > 0) {
-        currentFraction = book.locations.percentageFromCfi(cfi);
-        const pct = currentFraction * 100;
-        setProgress(pct);
-        saveProgress(cfi, pct);
+      if ((atEnd || pct >= 98) && !finishPromptDismissed) {
+        setShowFinishPrompt(true);
       }
 
-      if (location.start && location.start.displayed) {
-        const currentP = location.start.displayed.page;
-        const totalP = location.start.displayed.total;
-        if (totalP > 0) {
-          setChapterProgress((currentP / totalP) * 100);
-        }
-      }
-
-      // Re-apply highlights with proper hex colors
-      setTimeout(() => {
-        highlightsRef.current.forEach((hl) => {
-          try {
-            rendition.annotations.highlight(
-              hl.cfi_range,
-              {},
-              () => {},
-              "epub-highlight",
-              { fill: resolveHighlightHex(hl.color) }
-            );
-          } catch {
-            /* ignore — CFI may not be in current view */
-          }
-        });
-      }, 100);
-
-      // Accurate delta-based word count estimation (avoids re-counting whole chapter on scroll)
       try {
         const estimatedTotalWords = totalWordsRef.current > 0 ? totalWordsRef.current : 80000;
         if (lastProgressPctRef.current !== null) {
@@ -512,6 +556,37 @@ export function EpubReader({
         setEstimatedTimeRemaining(Math.round(remainingWords / wpmRef.current));
       } catch (e) {
         console.warn("Failed to calculate words", e);
+      }
+    };
+
+    rendition.on("relocated", (...args: unknown[]) => {
+      accumulateReadingTime();
+      lastActivityRef.current = Date.now();
+
+      const location = args[0] as {
+        start: { cfi: string; displayed: { page: number; total: number } };
+        atEnd: boolean;
+      };
+      const cfi = location.start.cfi;
+      setCurrentCfi(cfi);
+      setSelection(null);
+      setDictionaryWord(null);
+
+      let currentFraction = progressRef.current / 100;
+      if (book.locations.length() > 0) {
+        const rawFraction = book.locations.percentageFromCfi(cfi);
+        if (Number.isFinite(rawFraction)) {
+          currentFraction = rawFraction;
+          updateProgressMetrics(cfi, currentFraction, location.atEnd);
+        }
+      }
+
+      if (location.start && location.start.displayed) {
+        const currentP = location.start.displayed.page;
+        const totalP = location.start.displayed.total;
+        if (totalP > 0) {
+          setChapterProgress((currentP / totalP) * 100);
+        }
       }
     });
 
@@ -538,7 +613,9 @@ export function EpubReader({
       const text = sel.toString().trim();
       if (!text) return;
 
-      const iframe = viewerRef.current?.querySelector("iframe");
+      const iframe =
+        (contents.window.frameElement as HTMLElement | null) ||
+        viewerRef.current?.querySelector("iframe");
       const iframeRect = iframe?.getBoundingClientRect();
       const x = (iframeRect ? iframeRect.left : 0) + rect.left + rect.width / 2;
       const y = (iframeRect ? iframeRect.top : 0) + rect.top;
@@ -558,7 +635,7 @@ export function EpubReader({
     // Existing Highlight Click
     rendition.on("markClicked", (...args: unknown[]) => {
       const cfiRange = args[0] as string;
-      const contents = args[2] as { document: Document };
+      const contents = args[2] as { document: Document; window?: Window };
       const highlight = highlightsRef.current.find((h) => h.cfi_range === cfiRange);
       if (highlight) {
         setActiveHighlightId(highlight.id);
@@ -570,7 +647,10 @@ export function EpubReader({
             ? range.getBoundingClientRect()
             : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0, height: 0 };
 
-          const iframe = viewerRef.current?.querySelector("iframe");
+          const iframe =
+            (contents.window?.frameElement as HTMLElement | null) ||
+            (contents.document?.defaultView?.frameElement as HTMLElement | null) ||
+            viewerRef.current?.querySelector("iframe");
           if (iframe && range) {
             const iframeRect = iframe.getBoundingClientRect();
             setActiveHighlightPos({
@@ -590,10 +670,17 @@ export function EpubReader({
       const e = args[0] as MouseEvent | undefined;
       if (e && e.button !== undefined && e.button !== 0) return;
 
-      const iframe = viewerRef.current?.querySelector("iframe");
-      if (iframe?.contentWindow) {
-        const sel = iframe.contentWindow.getSelection();
+      const contentsList = typeof rendition.getContents === "function" ? rendition.getContents() : [];
+      for (const c of contentsList) {
+        const sel = c.window?.getSelection();
         if (sel && sel.toString().length > 0) return;
+      }
+
+      if (selectionRef.current || dictionaryWordRef.current || activeHighlightIdRef.current) {
+        setSelection(null);
+        setDictionaryWord(null);
+        setActiveHighlightId(null);
+        return;
       }
 
       setShowToolbar((prev) => !prev);
@@ -604,6 +691,13 @@ export function EpubReader({
       .then(() => {
         const totalLocations = book.locations.length();
         totalWordsRef.current = Math.round(totalLocations * (1600 / 6));
+        const activeCfi = currentCfiRef.current || initialCfi;
+        if (activeCfi && totalLocations > 0) {
+          const frac = book.locations.percentageFromCfi(activeCfi);
+          if (Number.isFinite(frac)) {
+            updateProgressMetrics(activeCfi, frac, false);
+          }
+        }
       });
 
     const isInputFocused = (e: KeyboardEvent) => {
@@ -647,6 +741,7 @@ export function EpubReader({
         setShowSidebar(false);
         setDictionaryWord(null);
         setSelection(null);
+        setActiveHighlightId(null);
       }
     };
 
@@ -668,14 +763,27 @@ export function EpubReader({
     };
 
     const handlePageHide = () => {
-      void logSession();
+      void logSession(true);
+      const pendingProgress = pendingProgressRef.current;
+      pendingProgressRef.current = null;
+      if (pendingProgress) {
+        if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+        void enqueue(
+          {
+            type: "syncProgress",
+            args: { bookId, ...pendingProgress },
+          },
+          { skipOnlineCheck: true }
+        );
+      }
     };
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
     window.addEventListener("pagehide", handlePageHide);
 
     return () => {
-      void logSession();
+      void logSession(true);
       document.removeEventListener("keyup", keyupHandler);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("pagehide", handlePageHide);
@@ -684,16 +792,20 @@ export function EpubReader({
       const pendingProgress = pendingProgressRef.current;
       pendingProgressRef.current = null;
       if (pendingProgress) {
-        void enqueue({
-          type: "syncProgress",
-          args: { bookId, ...pendingProgress },
-        });
+        void enqueue(
+          {
+            type: "syncProgress",
+            args: { bookId, ...pendingProgress },
+          },
+          { skipOnlineCheck: true }
+        );
       }
+      appliedAnnotations.clear();
       rendition.destroy();
       book.destroy();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- Book initialization only runs when epubUrl changes
-  }, [epubUrl]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Book rendition re-initializes only on epubUrl or readingMode change
+  }, [epubUrl, settings.readingMode]);
 
   const updateSettings = useCallback(
     (newSettings: Partial<ReaderSettings>) => {
@@ -829,69 +941,37 @@ export function EpubReader({
     if (!selection) return;
 
     try {
-      const newHighlight = await addHighlight({
+      await addHighlight({
         book_id: bookId,
         cfi_range: selection.cfiRange,
         color,
         note,
         text: selection.text,
       });
-
-      if (newHighlight && renditionRef.current) {
-        try {
-          renditionRef.current.annotations.highlight(
-            selection.cfiRange,
-            {},
-            () => {},
-            "epub-highlight",
-            { fill: resolveHighlightHex(color) }
-          );
-        } catch (e) {
-          console.error("Failed to apply highlight in rendition", e);
-        }
-      }
     } catch (err) {
       console.error("Highlight save failed", err);
     }
 
     setSelection(null);
     setDictionaryWord(null);
-    if (viewerRef.current) {
-      const iframe = viewerRef.current.querySelector("iframe");
-      if (iframe?.contentWindow) {
-        iframe.contentWindow.getSelection()?.removeAllRanges();
-      }
+    const contentsList =
+      renditionRef.current && typeof renditionRef.current.getContents === "function"
+        ? renditionRef.current.getContents()
+        : [];
+    for (const c of contentsList) {
+      c.window?.getSelection()?.removeAllRanges();
     }
   };
 
   const handleUpdateExistingHighlight = async (color: HighlightColor, note?: string) => {
     if (activeHighlightId) {
-      const existing = highlights.find((h) => h.id === activeHighlightId);
       await updateHighlight(activeHighlightId, { color, note });
-      if (existing && renditionRef.current) {
-        try {
-          renditionRef.current.annotations.remove(existing.cfi_range, "highlight");
-          renditionRef.current.annotations.highlight(
-            existing.cfi_range,
-            {},
-            () => {},
-            "epub-highlight",
-            { fill: resolveHighlightHex(color) }
-          );
-        } catch {
-          /* ignore */
-        }
-      }
     }
     setActiveHighlightId(null);
   };
 
   const handleDeleteHighlight = async () => {
     if (activeHighlightId) {
-      const highlight = highlights.find((h) => h.id === activeHighlightId);
-      if (highlight && renditionRef.current) {
-        renditionRef.current.annotations.remove(highlight.cfi_range, "highlight");
-      }
       await removeHighlight(activeHighlightId);
     }
     setActiveHighlightId(null);
@@ -910,8 +990,7 @@ export function EpubReader({
 
     try {
       const book = bookRef.current;
-      const results: { cfi: string; excerpt: string }[] = [];
-      const safeRegex = new RegExp(escapeRegExp(trimmed), "gi");
+      const results: SearchResultItem[] = [];
 
       const bookWithSpine = book as unknown as {
         spine?: {
@@ -928,17 +1007,16 @@ export function EpubReader({
       for (const item of bookWithSpine.spine?.spineItems || []) {
         if (controller.signal.aborted) return;
 
+        const wasLoaded = Boolean(item.document);
         try {
-          await item.load(book.load.bind(book));
+          if (!wasLoaded) {
+            await item.load(book.load.bind(book));
+          }
 
           if (typeof item.find === "function") {
             const matches = item.find(trimmed);
             for (const m of matches) {
-              const escapedExcerpt = escapeHtml(m.excerpt || "").replace(
-                safeRegex,
-                (match: string) => `<strong class="text-[#d7f36a]">${match}</strong>`
-              );
-              results.push({ cfi: m.cfi, excerpt: `...${escapedExcerpt}...` });
+              results.push({ cfi: m.cfi, excerpt: `...${m.excerpt || ""}...`, query: trimmed });
               if (results.length >= 50) break;
             }
           } else if (item.document?.body) {
@@ -950,18 +1028,16 @@ export function EpubReader({
               const start = Math.max(0, idx - 40);
               const end = Math.min(rawText.length, idx + q.length + 40);
               const rawExcerpt = rawText.substring(start, end);
-              const escapedExcerpt = escapeHtml(rawExcerpt).replace(
-                safeRegex,
-                (match: string) => `<strong class="text-[#d7f36a]">${match}</strong>`
-              );
               const cfi = item.cfiFromElement(item.document.body);
-              results.push({ cfi, excerpt: `...${escapedExcerpt}...` });
+              results.push({ cfi, excerpt: `...${rawExcerpt}...`, query: trimmed });
               idx = lowerText.indexOf(q, idx + q.length);
               if (results.length >= 50) break;
             }
           }
         } finally {
-          item.unload();
+          if (!wasLoaded) {
+            item.unload();
+          }
         }
 
         if (results.length >= 50) break;
@@ -1000,19 +1076,42 @@ export function EpubReader({
       const location = (
         renditionRef.current as unknown as { location?: { start?: { cfi?: string } } }
       )?.location;
-      if (!location || !bookRef.current) return;
+      if (!location || !bookRef.current || !renditionRef.current) return;
 
-      const iframe = viewerRef.current?.querySelector("iframe");
       let text = "";
-      if (iframe?.contentDocument) {
-        text = iframe.contentDocument.body.innerText;
-      } else if (location.start?.cfi) {
+      const viewerRect = viewerRef.current?.getBoundingClientRect();
+      const contentsList =
+        typeof renditionRef.current.getContents === "function"
+          ? renditionRef.current.getContents()
+          : [];
+
+      // Pick the currently visible iframe inside viewerRef instead of always grabbing the first iframe
+      for (const c of contentsList) {
+        const frame = c.window?.frameElement as HTMLElement | null;
+        if (!c.document?.body) continue;
+        if (frame && viewerRect) {
+          const r = frame.getBoundingClientRect();
+          if (r.bottom > viewerRect.top && r.top < viewerRect.bottom) {
+            text = c.document.body.innerText;
+            break;
+          }
+        }
+      }
+
+      if (!text && location.start?.cfi) {
         const bookWithSpine = bookRef.current as unknown as {
           spine?: { get: (cfi: string) => { document?: Document } | null };
         };
         const spineItem = bookWithSpine.spine?.get(location.start.cfi);
-        if (spineItem?.document) {
+        if (spineItem?.document?.body) {
           text = spineItem.document.body.innerText;
+        }
+      }
+
+      if (!text) {
+        const iframe = viewerRef.current?.querySelector("iframe");
+        if (iframe?.contentDocument?.body) {
+          text = iframe.contentDocument.body.innerText;
         }
       }
 
@@ -1036,7 +1135,7 @@ export function EpubReader({
           return;
         }
         const utterance = new SpeechSynthesisUtterance(chunks[index]);
-        utterance.rate = 1.0;
+        utterance.rate = settingsRef.current.ttsRate || 1.0;
         utterance.onend = () => {
           if (!ttsPlayingRef.current) return;
           index += 1;
@@ -1093,10 +1192,53 @@ export function EpubReader({
   };
   const isBookmarked = bookmarks.some((b) => b.cfi === currentCfi);
 
+  const handleMarkFinished = async () => {
+    setMarkingFinished(true);
+    try {
+      await updateReadingStatus(bookId, "completed");
+      setShowFinishPrompt(false);
+      setFinishPromptDismissed(true);
+      toast.success("Book marked as completed!");
+    } catch (err) {
+      console.error("Failed to mark book completed:", err);
+      toast.error("Could not mark book as completed");
+    } finally {
+      setMarkingFinished(false);
+    }
+  };
+
   return (
     <div
       className={`fixed inset-0 ${bgColors[settings.theme]} flex flex-col select-none md:select-auto`}
     >
+      {/* End-of-Book Completion Prompt */}
+      {showFinishPrompt && !finishPromptDismissed && (
+        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#1b241e] text-zinc-100 border border-[#d7f36a]/40 px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-4 animate-in slide-in-from-bottom-5">
+          <CheckCircle2 className="w-4 h-4 text-[#d7f36a] shrink-0" />
+          <span className="text-xs font-mono">You&apos;ve reached the end of this book.</span>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={markingFinished}
+              onClick={() => void handleMarkFinished()}
+              className="px-3 py-1 bg-[#d7f36a] text-[#17201b] font-mono text-xs font-bold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {markingFinished ? "Saving..." : "Mark Finished"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowFinishPrompt(false);
+                setFinishPromptDismissed(true);
+              }}
+              className="px-3 py-1 hover:bg-[#202a23] text-zinc-400 font-mono text-xs rounded-lg transition-colors cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Real-time Sync Prompt */}
       {syncPrompt && (
         <div className="absolute top-20 left-1/2 -translate-x-1/2 z-50 bg-[#1b241e] text-zinc-100 border border-[#d7f36a]/40 px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-4 animate-in slide-in-from-top-5">

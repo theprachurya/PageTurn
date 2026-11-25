@@ -29,9 +29,14 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  let user = null;
+  try {
+    const { data } = await supabase.auth.getUser();
+    user = data.user;
+  } catch {
+    // Allow request to proceed cleanly if Supabase auth endpoint is transiently unreachable
+    return supabaseResponse;
+  }
 
   // Protected routes - redirect to landing if not authenticated
   const protectedPaths = ["/shelf", "/library", "/read", "/history", "/stats", "/settings"];

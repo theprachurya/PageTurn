@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   BookOpen,
@@ -79,11 +79,30 @@ export function BookCard({
   onManageTags,
 }: BookCardProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (cardRef.current && !cardRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [menuOpen]);
 
   const toggleMenu = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setMenuOpen(!menuOpen);
+    setMenuOpen((prev) => !prev);
   };
 
   const handleStatusChange = (e: React.MouseEvent, status: BookStatus) => {
@@ -114,8 +133,6 @@ export function BookCard({
     onManageTags?.(book.book_id);
   };
 
-  const closeMenu = () => setMenuOpen(false);
-
   const handleCardPointerMove = (event: React.PointerEvent<HTMLElement>) => {
     if (event.pointerType !== "mouse" || window.matchMedia("(prefers-reduced-motion: reduce)").matches)
       return;
@@ -130,7 +147,6 @@ export function BookCard({
   };
 
   const handleCardPointerLeave = (event: React.PointerEvent<HTMLElement>) => {
-    closeMenu();
     event.currentTarget.style.setProperty("--card-pointer-x", "50%");
     event.currentTarget.style.setProperty("--card-pointer-y", "35%");
     event.currentTarget.style.setProperty("--card-tilt-x", "0deg");
@@ -143,7 +159,7 @@ export function BookCard({
   const menu = (
     <div
       role="menu"
-      className="absolute bottom-10 right-2 w-48 bg-[#181c22] border border-white/10 shadow-2xl shadow-black/80 rounded-xl py-1.5 z-50 animate-in fade-in zoom-in-95 pointer-events-auto text-zinc-200"
+      className="absolute top-10 right-2 w-48 bg-[#181c22] border border-white/10 shadow-2xl shadow-black/80 rounded-xl py-1.5 z-50 animate-in fade-in zoom-in-95 pointer-events-auto text-zinc-200"
     >
       <div className="px-3 py-1 text-[9px] font-mono font-semibold text-zinc-500 uppercase tracking-widest border-b border-white/5 mb-1">
         Status
@@ -218,6 +234,7 @@ export function BookCard({
   if (variant === "list") {
     return (
       <div
+        ref={cardRef}
         onPointerMove={handleCardPointerMove}
         onPointerLeave={handleCardPointerLeave}
         className="book-card group relative flex items-center gap-4 p-3.5 rounded-2xl bg-[#14171b] border border-white/[0.08] hover:border-gold-500/30 hover:bg-[#181c22] transition-all duration-300"
@@ -306,9 +323,10 @@ export function BookCard({
   // Grid Variant
   return (
     <div
+      ref={cardRef}
       onPointerMove={handleCardPointerMove}
       onPointerLeave={handleCardPointerLeave}
-      className="book-card group relative flex flex-col rounded-2xl bg-[#14171b] border border-white/[0.08] hover:border-gold-500/35 overflow-hidden transition-all duration-300"
+      className="book-card group relative flex flex-col rounded-2xl bg-[#14171b] border border-white/[0.08] hover:border-gold-500/35 overflow-visible transition-all duration-300"
     >
       <Link
         href={`/read/${book.book_id}`}
@@ -367,7 +385,7 @@ export function BookCard({
       </div>
 
       {/* Information Area */}
-      <div className="p-3.5 flex-1 flex flex-col relative z-10 pointer-events-none bg-[#14171b]">
+      <div className="p-3.5 flex-1 flex flex-col relative z-10 pointer-events-none bg-[#14171b] rounded-b-2xl">
         <h3 className="font-bold text-xs leading-snug text-zinc-100 group-hover:text-gold-400 transition-colors line-clamp-2 mb-1">
           {book.title}
         </h3>

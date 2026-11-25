@@ -40,10 +40,12 @@ export function HighlightPopover({
   const [isEditingNote, setIsEditingNote] = useState(!!initialNote);
 
   // Keep it within screen bounds
+  const viewportWidth = typeof window !== "undefined" ? window.innerWidth : 1024;
+  const viewportHeight = typeof window !== "undefined" ? window.innerHeight : 768;
   const style: React.CSSProperties = {
-    position: "absolute",
-    left: `${Math.max(10, Math.min(x, window.innerWidth - 300))}px`,
-    top: `${Math.max(10, y)}px`,
+    position: "fixed",
+    left: `${Math.max(10, Math.min(x - 128, viewportWidth - 270))}px`,
+    top: `${Math.max(10, Math.min(y + 8, viewportHeight - 230))}px`,
     zIndex: 1000,
   };
 

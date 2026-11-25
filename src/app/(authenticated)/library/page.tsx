@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -19,7 +19,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { BookCard, type BookData, type BookTag, type BookShelf } from "@/components/books/book-card";
-import { ShelvesSidebar } from "@/components/library/shelves-sidebar";
+import { ShelvesSidebar, type Shelf } from "@/components/library/shelves-sidebar";
 import { ManageCollectionsDialog } from "@/components/library/manage-collections-dialog";
 import { EditBookMetadataDialog } from "@/components/library/edit-book-metadata-dialog";
 import { updateReadingStatus, deleteBook, type BookStatus } from "@/app/actions/library.actions";
@@ -59,8 +59,11 @@ export default function LibraryPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<SortMode>("recent");
   const [activeShelfId, setActiveShelfId] = useState<string | null>(null);
+  const [shelves, setShelves] = useState<Shelf[]>([]);
+  const [shelvesRefreshKey, setShelvesRefreshKey] = useState(0);
   const [activeTagId, setActiveTagId] = useState<string | null>(null);
   const [allUserTags, setAllUserTags] = useState<{ id: string; name: string }[]>([]);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [managingCollectionsForBook, setManagingCollectionsForBook] = useState<{
     id: string;
     title: string;
@@ -151,6 +154,22 @@ export default function LibraryPage() {
       ignore = true;
     };
   }, [fetchLibraryData]);
+
+  // Focus library search when pressing "/" outside input fields
+  useEffect(() => {
+    const handleSlashShortcut = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select" || target?.isContentEditable) {
+        return;
+      }
+      event.preventDefault();
+      searchInputRef.current?.focus();
+    };
+    window.addEventListener("keydown", handleSlashShortcut);
+    return () => window.removeEventListener("keydown", handleSlashShortcut);
+  }, []);
 
   const handleDelete = async (bookId: string) => {
     if (!confirm("Are you sure you want to remove this book from your library?")) return;
@@ -462,7 +481,12 @@ export default function LibraryPage() {
 
           {/* Shelves Sidebar */}
           <div>
-            <ShelvesSidebar activeShelfId={activeShelfId} onSelectShelf={setActiveShelfId} />
+            <ShelvesSidebar
+              activeShelfId={activeShelfId}
+              onSelectShelf={setActiveShelfId}
+              refreshKey={shelvesRefreshKey}
+              onShelvesLoaded={setShelves}
+            />
           </div>
         </div>
       </aside>
@@ -482,7 +506,7 @@ export default function LibraryPage() {
             </div>
             <h1 className="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight">
               {activeShelfId
-                ? "Shelf View"
+                ? shelves.find((s) => s.id === activeShelfId)?.name || "Shelf View"
                 : statusFilter === "all"
                 ? "Library Collection"
                 : statusFilter === "reading"
@@ -507,6 +531,7 @@ export default function LibraryPage() {
           <div className="relative flex-1 group">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 group-focus-within:text-[#d7f36a] transition-colors" />
             <input
+              ref={searchInputRef}
               type="text"
               placeholder="Search by title, author, or keyword... (/)"
               value={searchQuery}
@@ -658,7 +683,10 @@ export default function LibraryPage() {
             initialTags={managingCollectionsForBook.tags}
             initialShelves={managingCollectionsForBook.shelves}
             onClose={() => setManagingCollectionsForBook(null)}
-            onUpdate={fetchLibraryData}
+            onUpdate={() => {
+              setShelvesRefreshKey((k) => k + 1);
+              void fetchLibraryData();
+            }}
           />
         )}
 

@@ -53,4 +53,3 @@ export const appEvents = {
 };
 
 export const triggerUploadModal = () => appEvents.openUploader();
-export const openCommandPalette = () => appEvents.openCommandPalette();
