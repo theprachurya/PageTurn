@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, Library, History, Activity, Search } from "lucide-react";
+import { BookOpen, Library, History, Activity, Search, Highlighter } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { appEvents } from "@/lib/app-events";
 
 const navItems = [
   { href: "/shelf", label: "Shelf", icon: BookOpen },
   { href: "/library", label: "Library", icon: Library },
+  { href: "/highlights", label: "Notes", icon: Highlighter },
   { href: "/history", label: "History", icon: History },
   { href: "/stats", label: "Stats", icon: Activity },
 ];

@@ -1,9 +1,12 @@
+import type { ReaderTheme } from "./reader-settings";
+
 export interface ReaderCommandHandlers {
-  onToggleTheme: (theme: "light" | "dark" | "sepia") => void;
+  onToggleTheme: (theme: ReaderTheme) => void;
   onToggleTTS: () => void;
   onToggleBookmark: () => void;
   onToggleSidebar: () => void;
   onToggleDistractionFree: () => void;
+  onToggleReadingRuler?: () => void;
   toc?: Array<{ id: string; label: string; href: string }>;
   onNavigateChapter?: (href: string) => void;
 }

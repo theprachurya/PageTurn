@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Check, X, MessageSquare } from "lucide-react";
+import { Check, X, MessageSquare, Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatQuoteCitation } from "@/lib/export-markdown";
+import { toast } from "@/lib/toast";
 
 export type HighlightColor = "yellow" | "green" | "blue" | "purple" | "red";
 
@@ -17,6 +19,10 @@ export const HIGHLIGHT_COLORS: Record<HighlightColor, string> = {
 interface HighlightPopoverProps {
   x: number;
   y: number;
+  selectedText?: string;
+  bookTitle?: string;
+  bookAuthor?: string | null;
+  chapter?: string;
   initialColor?: HighlightColor;
   initialNote?: string;
   onSave: (color: HighlightColor, note?: string) => void;
@@ -28,6 +34,10 @@ interface HighlightPopoverProps {
 export function HighlightPopover({
   x,
   y,
+  selectedText,
+  bookTitle,
+  bookAuthor,
+  chapter,
   initialColor = "yellow",
   initialNote = "",
   onSave,
@@ -38,6 +48,26 @@ export function HighlightPopover({
   const [color, setColor] = useState<HighlightColor>(initialColor);
   const [note, setNote] = useState(initialNote);
   const [isEditingNote, setIsEditingNote] = useState(!!initialNote);
+  const [copied, setCopied] = useState(false);
+
+  const handleCopyQuote = async () => {
+    if (!selectedText?.trim()) return;
+    const citation = formatQuoteCitation({
+      text: selectedText,
+      note,
+      title: bookTitle,
+      author: bookAuthor,
+      chapter,
+    });
+    try {
+      await navigator.clipboard.writeText(citation);
+      setCopied(true);
+      toast.success("Quote & citation copied");
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      toast.error("Clipboard access unavailable");
+    }
+  };
 
   // Keep it within screen bounds
   const viewportWidth = typeof window !== "undefined" ? window.innerWidth : 1024;
@@ -97,15 +127,27 @@ export function HighlightPopover({
       <div className="flex items-center gap-2 mt-2">
         <button
           onClick={() => onSave(color, note)}
-          className="flex-1 flex items-center justify-center gap-2 bg-gold-500 hover:bg-gold-400 text-zinc-950 py-1.5 rounded-lg text-sm font-semibold transition-colors"
+          className="flex-1 flex items-center justify-center gap-2 bg-gold-500 hover:bg-gold-400 text-zinc-950 py-1.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer"
         >
           <Check className="w-4 h-4" />
           {isExisting ? "Update" : "Save"}
         </button>
+        {selectedText?.trim() && (
+          <button
+            type="button"
+            onClick={() => void handleCopyQuote()}
+            title="Copy quote with citation"
+            aria-label="Copy quote with citation"
+            className="px-2.5 py-1.5 rounded-lg bg-zinc-800/70 hover:bg-zinc-700 text-zinc-200 text-xs font-mono transition-colors cursor-pointer flex items-center gap-1"
+          >
+            <Copy className="w-3.5 h-3.5" />
+            <span>{copied ? "Copied" : "Cite"}</span>
+          </button>
+        )}
         {isExisting && onDelete && (
           <button
             onClick={onDelete}
-            className="px-3 py-1.5 text-sm font-medium text-red-400/80 hover:bg-red-950/20 rounded-lg transition-colors"
+            className="px-3 py-1.5 text-sm font-medium text-red-400/80 hover:bg-red-950/20 rounded-lg transition-colors cursor-pointer"
           >
             Delete
           </button>

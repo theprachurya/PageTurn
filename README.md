@@ -24,21 +24,24 @@ PageTurn is a modern, offline-first personal EPUB e-reader, library manager, and
 
 ### 1. 📖 Tactile EPUB Reader Engine
 - **Physical Book Canvas**: Centered document stage with realistic paper deckle edge, spine crease ambient shading, and smooth 3D page curl flip transitions (`page-turn-flip-next` / `page-turn-flip-prev`).
-- **Reading Themes**: Instant toggle between 3 paper canvas surfaces:
+- **Reading Themes**: Instant toggle between 4 paper canvas surfaces:
   - **Clean Light** (`#ffffff` paper with deep ink text)
   - **Warm Sepia Paper** (`#f4ecd8` aged paper with warm brown ink)
+  - **E-Ink Contrast** (`#f6f7f5` matte high-contrast paper for long sessions)
   - **Obsidian Dark** (`#111413` low-emission dark mode)
+- **Spread Layout & Focus Guides**: Toggle between **Single Page** and **2-Page Spread** (`spread: "auto"`) with realistic center spine gutter shading, adjustable column width (`Narrow`, `Balanced`, `Wide`), and an interactive **Focus Reading Ruler** (`R` key) tracking pointer and arrow navigation.
 - **Fluid Typography**: Dynamic type scaling (60% to 200%), line height presets (`1.4`, `1.65`, `1.9`), font family switching (`Serif`, `Sans-Serif`, `OpenDyslexic`), and standardized publisher CSS overrides.
 - **Reading Modes**: Instant switching between **Paginated** reader mode with side-click/arrow-key turns and continuous **Scrolled** document flow.
 - **Desktop Flip Controls**: Ambient floating side arrow navigation buttons (`←` / `→`) and tap-to-reveal HUD.
 
 ### 2. 🔍 In-Book Search & Text-to-Speech (TTS)
-- **Full-Text Chapter Search**: Real-time keyword scanning across all EPUB sections with highlighted excerpt previews and direct CFI navigation.
-- **Text-to-Speech (TTS / Read Aloud)**: Web Speech Synthesis API integration that streams active section paragraphs aloud with configurable playback speed (`0.85x`–`1.5x`).
+- **Full-Text Chapter Search**: Real-time keyword scanning across all EPUB sections with highlighted excerpt previews, match counts, and direct CFI navigation.
+- **Text-to-Speech (TTS / Read Aloud)**: Web Speech Synthesis API integration with a floating playback HUD (chunk counter, Pause/Resume/Stop controls) and configurable playback speed (`0.85x`–`1.5x`).
 - **Distraction-Free "Zen Mode"**: Pure reading immersion mode hiding all toolbars and navigation chrome, toggled instantly via `F` or `Esc`.
 
-### 3. 🖍️ Annotations, Bookmarks & Instant Dictionary
-- **Multi-Color Highlighting**: Highlight text in 5 distinct colors (Yellow, Green, Blue, Pink, Purple) with exact CFI range tracking and inline annotation notes.
+### 3. 🖍️ Annotations Hub, Citations & Instant Dictionary
+- **Cross-Book Highlights & Notes Hub (`/highlights`)**: Global searchable notebook across your entire library (`G N` shortcut) with book/color filtering, quote citation copy, deletion, and filtered Markdown export.
+- **Multi-Color Highlighting & Quote Citations**: Highlight text in 5 distinct colors (Yellow, Green, Blue, Pink, Purple) with exact CFI range tracking, inline annotation notes, one-click formatted quote citations (`Cite`), and per-book **Export Book Notes (.md)** directly from the reader drawer.
 - **Bookmark Management**: One-click bookmarking of current reading positions with timestamped index navigation and deletion.
 - **Multi-Tab Sidebar Drawer**: Slide-out drawer with dedicated segmented tabs for **Table of Contents (TOC)**, **Bookmarks**, **Highlights & Notes**, and **Search**.
 - **Instant Dictionary Popover**: Double-click or select any word for inline phonetic transcriptions, part-of-speech tags, definitions, and usage examples via DictionaryAPI with in-memory caching.
@@ -46,8 +49,8 @@ PageTurn is a modern, offline-first personal EPUB e-reader, library manager, and
 ### 4. ⚡ Spotlight Command Palette (`Cmd+K` / `Ctrl+K`)
 - **Global Action Launcher**: Keyboard-driven command center accessible from anywhere in the application.
 - **Instant Book Search**: Search your library and jump directly into any book without navigating to the library page.
-- **Quick Page Navigation**: Jump to Shelf (`G S`), Library (`G L`), Stats (`G T`), History (`G H`), or Settings (`G ,`).
-- **Contextual Reader Actions**: Switch canvas themes, toggle Read Aloud (`T`), toggle Bookmarks (`B`), open Table of Contents (`M`), toggle Zen Mode (`F`), or import new EPUBs (`U`).
+- **Quick Page Navigation**: Jump to Shelf (`G S`), Library (`G L`), Notes Hub (`G N`), Stats (`G T`), History (`G H`), or Settings (`G ,`).
+- **Contextual Reader Actions**: Switch canvas themes (including E-Ink), toggle Focus Reading Ruler (`R`), toggle Read Aloud (`T`), toggle Bookmarks (`B`), open Table of Contents (`M`), toggle Zen Mode (`F`), or import new EPUBs (`U`).
 
 ### 5. 📚 Library & Shelf Organization
 - **Dynamic Shelf Dashboard**:
@@ -66,7 +69,7 @@ PageTurn is a modern, offline-first personal EPUB e-reader, library manager, and
 ### 6. 📊 Reading Analytics, Streaks & Habit Tracking
 - **Automatic Session Tracking**: Reading sessions over 30 seconds are logged automatically with start/end timestamps, duration, chapter name, and calculated words read.
 - **Streak Contribution Heatmap**: GitHub-style 20-week calendar heatmap visualizing daily reading consistency with intensity shading and tooltips.
-- **Daily Reading Goals**: User-configurable daily goal target in minutes (stored in user profile) with animated SVG progress rings.
+- **Daily Reading Goals & Habit Consistency**: User-configurable daily goal target in minutes with animated SVG progress rings plus goal compliance rate, active-day average, and peak reading day analytics.
 - **Velocity Metrics**: Total reading time, lifetime books completed, total words read, and average reading speed (WPM).
 - **Interactive Recharts Visualizations**:
   - **Daily Reading Time**: Bar chart with configurable date filters (`Last 30 Days`, `Last 90 Days`, `This Year`, `All Time`).
@@ -309,7 +312,7 @@ PageTurn features a zero-dependency, automated offline synchronization test suit
 # Run ESLint across entire codebase
 npm run lint
 
-# Run automated offline synchronization & export test suite (41 tests across 10 suites)
+# Run automated offline synchronization, settings, citation, & analytics test suite (47 tests across 13 suites)
 npm test
 
 # Run offline latency and synchronization performance benchmarks

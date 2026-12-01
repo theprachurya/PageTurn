@@ -39,7 +39,7 @@ export async function updateSession(request: NextRequest) {
   }
 
   // Protected routes - redirect to landing if not authenticated
-  const protectedPaths = ["/shelf", "/library", "/read", "/history", "/stats", "/settings"];
+  const protectedPaths = ["/shelf", "/library", "/highlights", "/read", "/history", "/stats", "/settings"];
   const isProtectedRoute = protectedPaths.some((path) =>
     request.nextUrl.pathname.startsWith(path)
   );

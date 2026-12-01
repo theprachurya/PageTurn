@@ -9,8 +9,9 @@ import { appEvents } from "@/lib/app-events";
 const navItems = [
   { href: "/shelf", label: "Shelf", code: "01" },
   { href: "/library", label: "Library", code: "02" },
-  { href: "/history", label: "History", code: "03" },
-  { href: "/stats", label: "Stats", code: "04" },
+  { href: "/highlights", label: "Notes", code: "03" },
+  { href: "/history", label: "History", code: "04" },
+  { href: "/stats", label: "Stats", code: "05" },
 ];
 
 export function TopNav() {

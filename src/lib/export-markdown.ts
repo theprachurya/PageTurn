@@ -26,6 +26,31 @@ export interface ExportPayload {
   bookmarks?: ExportableBookmark[] | null;
 }
 
+export function formatQuoteCitation(input: {
+  text: string;
+  note?: string | null;
+  title?: string | null;
+  author?: string | null;
+  chapter?: string | null;
+}): string {
+  const cleanText = input.text.trim().replace(/\s+/g, " ");
+  if (!cleanText) return "";
+
+  const parts: string[] = [`> "${cleanText}"`];
+  const attribution: string[] = [];
+  if (input.author?.trim()) attribution.push(input.author.trim());
+  if (input.title?.trim()) attribution.push(`*${input.title.trim()}*`);
+  if (input.chapter?.trim()) attribution.push(input.chapter.trim());
+
+  if (attribution.length > 0) {
+    parts.push(`— ${attribution.join(", ")}`);
+  }
+  if (input.note?.trim()) {
+    parts.push(`Note: ${input.note.trim()}`);
+  }
+  return parts.join("\n");
+}
+
 /**
  * Formats a user's exported highlights and bookmarks into a clean Markdown document
  * suitable for Obsidian, Notion, or plain-text archiving.

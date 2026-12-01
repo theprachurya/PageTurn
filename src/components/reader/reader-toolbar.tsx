@@ -23,6 +23,10 @@ import {
   Maximize2,
   Minimize2,
   Sliders,
+  Eye,
+  Download,
+  Columns2,
+  ScanLine,
 } from "lucide-react";
 import type { ReaderSettings } from "@/lib/reader-settings";
 import { cn } from "@/lib/utils";
@@ -59,6 +63,7 @@ export interface SearchResultItem {
 
 interface ReaderToolbarProps {
   visible: boolean;
+  bookTitle?: string;
   settings: ReaderSettings;
   onSettingsChange: (settings: Partial<ReaderSettings>) => void;
   chapter: string;
@@ -76,9 +81,11 @@ interface ReaderToolbarProps {
   onPrevChapter?: () => void;
   onToggleBookmark: () => void;
   onDeleteBookmark: (bookmarkId: string) => void;
+  onExportBookNotes?: () => void;
   onToggleTTS: () => void;
   isReadingAloud: boolean;
   onSearch?: (query: string) => void;
+  onClearSearch?: () => void;
   searchResults?: SearchResultItem[];
   isSearching?: boolean;
   sidebarOpen?: boolean;
@@ -114,6 +121,7 @@ function HighlightedExcerpt({ excerpt, query }: { excerpt: string; query?: strin
 
 export function ReaderToolbar({
   visible,
+  bookTitle,
   settings,
   onSettingsChange,
   chapter,
@@ -131,9 +139,11 @@ export function ReaderToolbar({
   onPrevChapter,
   onToggleBookmark,
   onDeleteBookmark,
+  onExportBookNotes,
   onToggleTTS,
   isReadingAloud,
   onSearch,
+  onClearSearch,
   searchResults = [],
   isSearching = false,
   sidebarOpen,
@@ -193,7 +203,7 @@ export function ReaderToolbar({
           {/* Center Instrument Telemetry: Chapter & Position */}
           <div className="flex-1 mx-2 sm:mx-4 text-center min-w-0">
             <p className="font-display font-medium text-xs sm:text-sm text-zinc-200 truncate">
-              {chapter || "Chapter"}
+              {bookTitle ? `${bookTitle} · ` : ""}{chapter || "Chapter"}
             </p>
             <div className="flex items-center justify-center gap-2 mt-0.5">
               {onPrevChapter && (
@@ -424,39 +434,52 @@ export function ReaderToolbar({
               ))}
 
             {/* Highlights */}
-            {activeTab === "highlights" &&
-              (highlights.length > 0 ? (
-                highlights.map((hl) => (
+            {activeTab === "highlights" && (
+              <div className="space-y-3">
+                {onExportBookNotes && (highlights.length > 0 || bookmarks.length > 0) && (
                   <button
-                    key={hl.id}
                     type="button"
-                    onClick={() => {
-                      onNavigate(hl.cfi_range);
-                      setShowSidebar(false);
-                      onClose();
-                    }}
-                    className="w-full text-left p-3 rounded-xl bg-[#1b241e] hover:bg-[#202a23] border border-[#344137] transition-colors text-xs cursor-pointer space-y-1.5"
-                    style={{
-                      borderLeft: `3px solid ${
-                        HIGHLIGHT_COLORS[hl.color as HighlightColor] || hl.color || "#d7f36a"
-                      }`,
-                    }}
+                    onClick={onExportBookNotes}
+                    className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-[#202a23] hover:bg-[#263229] border border-[#344137] hover:border-[#d7f36a]/40 text-xs font-mono text-[#d7f36a] transition-colors cursor-pointer"
                   >
-                    {hl.text && <p className="italic text-zinc-300 line-clamp-2">&ldquo;{hl.text}&rdquo;</p>}
-                    {hl.note && (
-                      <div className="flex items-start gap-1.5 bg-[#121a15] p-2 rounded-lg border border-[#344137]">
-                        <MessageSquare className="w-3 h-3 text-[#d7f36a] mt-0.5 shrink-0" />
-                        <p className="text-[11px] text-zinc-300">{hl.note}</p>
-                      </div>
-                    )}
-                    <p className="text-[10px] text-zinc-500 font-mono">
-                      {new Date(hl.created_at).toLocaleDateString()}
-                    </p>
+                    <Download className="w-3.5 h-3.5" />
+                    Export Book Notes (.md)
                   </button>
-                ))
-              ) : (
-                <p className="text-zinc-500 text-xs font-mono text-center mt-10">No highlights created</p>
-              ))}
+                )}
+                {highlights.length > 0 ? (
+                  highlights.map((hl) => (
+                    <button
+                      key={hl.id}
+                      type="button"
+                      onClick={() => {
+                        onNavigate(hl.cfi_range);
+                        setShowSidebar(false);
+                        onClose();
+                      }}
+                      className="w-full text-left p-3 rounded-xl bg-[#1b241e] hover:bg-[#202a23] border border-[#344137] transition-colors text-xs cursor-pointer space-y-1.5"
+                      style={{
+                        borderLeft: `3px solid ${
+                          HIGHLIGHT_COLORS[hl.color as HighlightColor] || hl.color || "#d7f36a"
+                        }`,
+                      }}
+                    >
+                      {hl.text && <p className="italic text-zinc-300 line-clamp-2">&ldquo;{hl.text}&rdquo;</p>}
+                      {hl.note && (
+                        <div className="flex items-start gap-1.5 bg-[#121a15] p-2 rounded-lg border border-[#344137]">
+                          <MessageSquare className="w-3 h-3 text-[#d7f36a] mt-0.5 shrink-0" />
+                          <p className="text-[11px] text-zinc-300">{hl.note}</p>
+                        </div>
+                      )}
+                      <p className="text-[10px] text-zinc-500 font-mono">
+                        {new Date(hl.created_at).toLocaleDateString()}
+                      </p>
+                    </button>
+                  ))
+                ) : (
+                  <p className="text-zinc-500 text-xs font-mono text-center mt-10">No highlights created</p>
+                )}
+              </div>
+            )}
 
             {/* In-Book Search */}
             {activeTab === "search" && (
@@ -468,13 +491,28 @@ export function ReaderToolbar({
                   }}
                   className="flex gap-2"
                 >
-                  <input
-                    type="text"
-                    placeholder="Search in book..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="flex-1 bg-[#121a15] border border-[#344137] rounded-xl px-3 py-2 text-xs font-mono text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-[#d7f36a]/60"
-                  />
+                  <div className="relative flex-1">
+                    <input
+                      type="text"
+                      placeholder="Search in book..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="w-full bg-[#121a15] border border-[#344137] rounded-xl pl-3 pr-8 py-2 text-xs font-mono text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-[#d7f36a]/60"
+                    />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchQuery("");
+                          onClearSearch?.();
+                        }}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-zinc-500 hover:text-zinc-200 cursor-pointer"
+                        aria-label="Clear book search"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
                   <button
                     type="submit"
                     className="bg-[#d7f36a] hover:bg-[#e7f4ad] text-[#17201b] p-2 rounded-xl cursor-pointer transition-colors shadow-sm"
@@ -484,7 +522,13 @@ export function ReaderToolbar({
                   </button>
                 </form>
 
-                <div className="space-y-2 mt-4">
+                {!isSearching && searchResults.length > 0 && (
+                  <p className="text-[11px] font-mono text-zinc-400">
+                    {searchResults.length}{searchResults.length >= 50 ? "+" : ""} matches found
+                  </p>
+                )}
+
+                <div className="space-y-2 mt-2">
                   {isSearching ? (
                     <p className="text-zinc-500 text-xs font-mono text-center mt-10">Searching document...</p>
                   ) : searchResults.length > 0 ? (
@@ -557,6 +601,12 @@ export function ReaderToolbar({
                     icon: BookOpen,
                     bg: "bg-[#f4ecd8] text-[#5b4636]",
                   },
+                  {
+                    value: "eink" as const,
+                    label: "E-Ink",
+                    icon: Eye,
+                    bg: "bg-[#f7f7f5] text-zinc-950 border border-zinc-400",
+                  },
                 ].map((theme) => (
                   <button
                     key={theme.value}
@@ -576,10 +626,10 @@ export function ReaderToolbar({
               </div>
             </div>
 
-            {/* Reading Mode Selector */}
+            {/* Reading Mode & Spread Selector */}
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="font-mono text-xs text-zinc-400">Reading Mode</span>
-              <div className="flex gap-2">
+              <span className="font-mono text-xs text-zinc-400">Layout</span>
+              <div className="flex flex-wrap gap-2">
                 {[
                   { value: "scrolled" as const, label: "Scrolled" },
                   { value: "paginated" as const, label: "Paginated" },
@@ -598,6 +648,73 @@ export function ReaderToolbar({
                     {mode.label}
                   </button>
                 ))}
+                {settings.readingMode === "paginated" && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onSettingsChange({
+                        spreadMode: settings.spreadMode === "spread" ? "single" : "spread",
+                      })
+                    }
+                    className={cn(
+                      "hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono transition-all cursor-pointer border",
+                      settings.spreadMode === "spread"
+                        ? "bg-[#d7f36a] border-[#d7f36a] text-[#17201b] font-bold shadow-sm"
+                        : "bg-[#1b241e] border-[#344137] text-zinc-400 hover:text-zinc-200"
+                    )}
+                    title="Two-page open book spread on wide screens"
+                  >
+                    <Columns2 className="w-3.5 h-3.5" />
+                    2-Page Spread
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Measure / Column Width & Focus Ruler */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-xs text-zinc-400">Page Width</span>
+                <div className="flex gap-1.5">
+                  {(
+                    [
+                      { value: "narrow", label: "Compact" },
+                      { value: "balanced", label: "Medium" },
+                      { value: "wide", label: "Wide" },
+                    ] as const
+                  ).map((w) => (
+                    <button
+                      key={w.value}
+                      type="button"
+                      onClick={() => onSettingsChange({ pageWidth: w.value })}
+                      className={cn(
+                        "px-2 py-1 rounded-lg text-[11px] font-mono transition-all cursor-pointer border",
+                        settings.pageWidth === w.value
+                          ? "bg-[#d7f36a] border-[#d7f36a] text-[#17201b] font-bold"
+                          : "bg-[#1b241e] border-[#344137] text-zinc-400 hover:text-zinc-200"
+                      )}
+                    >
+                      {w.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-xs text-zinc-400">Focus Ruler (R)</span>
+                <button
+                  type="button"
+                  onClick={() => onSettingsChange({ readingRuler: !settings.readingRuler })}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-mono transition-all cursor-pointer border",
+                    settings.readingRuler
+                      ? "bg-[#d7f36a] border-[#d7f36a] text-[#17201b] font-bold"
+                      : "bg-[#1b241e] border-[#344137] text-zinc-400 hover:text-zinc-200"
+                  )}
+                >
+                  <ScanLine className="w-3 h-3" />
+                  {settings.readingRuler ? "Active" : "Off"}
+                </button>
               </div>
             </div>
 

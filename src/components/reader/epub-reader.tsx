@@ -18,8 +18,9 @@ import {
 } from "@/lib/offline-queue";
 import { getBookmarks } from "@/app/actions/reader.actions";
 import { updateReadingStatus } from "@/app/actions/library.actions";
-import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Pause, Play, Square, Volume2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatAnnotationsMarkdown } from "@/lib/export-markdown";
 import {
   ReaderToolbar,
   type NavItem,
@@ -38,6 +39,8 @@ import { toast } from "@/lib/toast";
 
 interface EpubReaderProps {
   bookId: string;
+  bookTitle?: string;
+  bookAuthor?: string | null;
   epubUrl: string | ArrayBuffer;
   initialCfi?: string | null;
   initialProgress?: number;
@@ -49,6 +52,8 @@ function resolveHighlightHex(color: string): string {
 
 export function EpubReader({
   bookId,
+  bookTitle = "",
+  bookAuthor = null,
   epubUrl,
   initialCfi,
   initialProgress = 0,
@@ -155,6 +160,9 @@ export function EpubReader({
   );
 
   const [isReadingAloud, setIsReadingAloud] = useState(false);
+  const [ttsPaused, setTtsPaused] = useState(false);
+  const [ttsProgress, setTtsProgress] = useState<{ current: number; total: number } | null>(null);
+  const [rulerY, setRulerY] = useState<number>(42);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const ttsPlayingRef = useRef(false);
 
@@ -337,6 +345,17 @@ export function EpubReader({
         img: { "max-width": "100% !important", height: "auto !important" },
         svg: { "max-width": "100% !important", height: "auto !important" },
       },
+      eink: {
+        body: {
+          background: "#f7f7f5",
+          color: "#09090b",
+          padding: "2rem 6% !important",
+          "overflow-x": "hidden !important",
+          "-webkit-font-smoothing": "antialiased",
+        },
+        img: { "max-width": "100% !important", height: "auto !important", filter: "contrast(1.05)" },
+        svg: { "max-width": "100% !important", height: "auto !important" },
+      },
     };
 
     const fontFamilies = {
@@ -482,11 +501,12 @@ export function EpubReader({
     bookRef.current = book;
 
     const isPaginated = settingsRef.current.readingMode === "paginated";
+    const useSpread = isPaginated && settingsRef.current.spreadMode === "spread";
     const rendition = book.renderTo(viewerRef.current, {
       width: "100%",
       height: "100%",
       flow: isPaginated ? "paginated" : "scrolled-doc",
-      spread: "none",
+      spread: useSpread ? "auto" : "none",
       manager: isPaginated ? "default" : "continuous",
     });
 
@@ -735,6 +755,19 @@ export function EpubReader({
       if (e.key === "f" || e.key === "F") {
         setDistractionFree((prev) => !prev);
       }
+      if (e.key === "r" || e.key === "R") {
+        setSettings((prev) => {
+          const next = { ...prev, readingRuler: !prev.readingRuler };
+          saveReaderSettings({ readingRuler: next.readingRuler });
+          return next;
+        });
+      }
+      if (e.key === "ArrowUp" && settingsRef.current.readingRuler) {
+        setRulerY((y) => Math.max(12, y - 5));
+      }
+      if (e.key === "ArrowDown" && settingsRef.current.readingRuler) {
+        setRulerY((y) => Math.min(88, y + 5));
+      }
       if (e.key === "Escape") {
         setDistractionFree(false);
         setShowToolbar(false);
@@ -804,8 +837,8 @@ export function EpubReader({
       rendition.destroy();
       book.destroy();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- Book rendition re-initializes only on epubUrl or readingMode change
-  }, [epubUrl, settings.readingMode]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Book rendition re-initializes only on epubUrl, readingMode, or spreadMode change
+  }, [epubUrl, settings.readingMode, settings.spreadMode]);
 
   const updateSettings = useCallback(
     (newSettings: Partial<ReaderSettings>) => {
@@ -1064,11 +1097,29 @@ export function EpubReader({
       window.speechSynthesis.cancel();
     }
     setIsReadingAloud(false);
+    setTtsPaused(false);
+    setTtsProgress(null);
   }, []);
+
+  const handlePauseResumeTTS = useCallback(() => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window) || !isReadingAloud) return;
+    if (ttsPaused) {
+      window.speechSynthesis.resume();
+      setTtsPaused(false);
+    } else {
+      window.speechSynthesis.pause();
+      setTtsPaused(true);
+    }
+  }, [isReadingAloud, ttsPaused]);
 
   const handleToggleTTS = useCallback(async () => {
     if (isReadingAloud) {
       stopTTS();
+      return;
+    }
+
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      toast.error("Read Aloud is not supported in this browser.");
       return;
     }
 
@@ -1127,6 +1178,8 @@ export function EpubReader({
 
       ttsPlayingRef.current = true;
       setIsReadingAloud(true);
+      setTtsPaused(false);
+      setTtsProgress({ current: 1, total: chunks.length });
 
       let index = 0;
       const speakNext = () => {
@@ -1134,6 +1187,7 @@ export function EpubReader({
           stopTTS();
           return;
         }
+        setTtsProgress({ current: index + 1, total: chunks.length });
         const utterance = new SpeechSynthesisUtterance(chunks[index]);
         utterance.rate = settingsRef.current.ttsRate || 1.0;
         utterance.onend = () => {
@@ -1158,6 +1212,41 @@ export function EpubReader({
     }
   }, [isReadingAloud, stopTTS]);
 
+  const handleExportBookNotes = useCallback(() => {
+    const markdown = formatAnnotationsMarkdown({
+      exportedAt: new Date().toISOString(),
+      books: [{ id: bookId, title: bookTitle || "Untitled Book", author: bookAuthor }],
+      highlights: highlights.map((h) => ({
+        book_id: bookId,
+        text: h.text,
+        note: h.note,
+        color: h.color,
+        created_at: h.created_at,
+      })),
+      bookmarks: bookmarks.map((b) => ({
+        book_id: bookId,
+        label: b.label,
+        cfi: b.cfi,
+        created_at: b.created_at,
+      })),
+    });
+
+    const slug = (bookTitle || "book-notes")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+    const blob = new Blob([markdown], { type: "text/markdown" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${slug || "pageturn"}-notes.md`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast.success("Exported book annotations as Markdown");
+  }, [bookAuthor, bookId, bookTitle, bookmarks, highlights]);
+
   useEffect(() => {
     return () => {
       stopTTS();
@@ -1177,6 +1266,7 @@ export function EpubReader({
         setShowSidebar((prev) => !prev);
       },
       onToggleDistractionFree: () => setDistractionFree((prev) => !prev),
+      onToggleReadingRuler: () => updateSettings({ readingRuler: !settingsRef.current.readingRuler }),
       toc,
       onNavigateChapter: navigateTo,
     });
@@ -1189,7 +1279,15 @@ export function EpubReader({
     light: "bg-[#f5f2eb]",
     dark: "bg-[#101317]",
     sepia: "bg-[#ede8db]",
+    eink: "bg-[#ecece8]",
   };
+  const widthClasses = {
+    narrow: "max-w-2xl",
+    balanced: "max-w-4xl",
+    wide: "max-w-6xl",
+  };
+  const isSpreadActive = settings.readingMode === "paginated" && settings.spreadMode === "spread";
+  const canvasWidthClass = isSpreadActive ? "max-w-6xl" : widthClasses[settings.pageWidth];
   const isBookmarked = bookmarks.some((b) => b.cfi === currentCfi);
 
   const handleMarkFinished = async () => {
@@ -1270,6 +1368,10 @@ export function EpubReader({
         <HighlightPopover
           x={selection.x}
           y={selection.y}
+          selectedText={selection.text}
+          bookTitle={bookTitle}
+          bookAuthor={bookAuthor}
+          chapter={chapter}
           onSave={handleSaveHighlight}
           onClose={() => setSelection(null)}
         />
@@ -1280,6 +1382,10 @@ export function EpubReader({
           x={activeHighlightPos.x}
           y={activeHighlightPos.y}
           isExisting={true}
+          selectedText={highlights.find((h) => h.id === activeHighlightId)?.text || ""}
+          bookTitle={bookTitle}
+          bookAuthor={bookAuthor}
+          chapter={chapter}
           initialColor={
             (highlights.find((h) => h.id === activeHighlightId)?.color as HighlightColor) ||
             "yellow"
@@ -1340,9 +1446,41 @@ export function EpubReader({
         <ArrowRight className="w-4 h-4" />
       </button>
 
+      {/* Floating Read Aloud (TTS) Control Pill */}
+      {isReadingAloud && ttsProgress && (
+        <aside
+          aria-label="Read aloud playback"
+          className="fixed bottom-5 left-4 z-40 flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-[#17201b]/95 backdrop-blur-md border border-[#d7f36a]/40 text-xs font-mono text-zinc-200 shadow-2xl"
+        >
+          <Volume2 className="w-3.5 h-3.5 text-[#d7f36a] animate-pulse" />
+          <span className="text-[11px]">
+            {ttsProgress.current}/{ttsProgress.total} · {settings.ttsRate}x
+          </span>
+          <button
+            type="button"
+            onClick={handlePauseResumeTTS}
+            className="p-1 rounded-full hover:bg-[#263229] text-[#d7f36a] cursor-pointer"
+            title={ttsPaused ? "Resume Read Aloud" : "Pause Read Aloud"}
+            aria-label={ttsPaused ? "Resume Read Aloud" : "Pause Read Aloud"}
+          >
+            {ttsPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+          </button>
+          <button
+            type="button"
+            onClick={stopTTS}
+            className="p-1 rounded-full hover:bg-red-950/40 text-zinc-400 hover:text-red-300 cursor-pointer"
+            title="Stop Read Aloud"
+            aria-label="Stop Read Aloud"
+          >
+            <Square className="w-3 h-3" />
+          </button>
+        </aside>
+      )}
+
       {/* Reader Floating Instrument Toolbar */}
       <ReaderToolbar
         visible={showToolbar && !distractionFree}
+        bookTitle={bookTitle}
         sidebarOpen={showSidebar}
         onSidebarOpenChange={setShowSidebar}
         chapter={chapter || "Unknown Chapter"}
@@ -1362,30 +1500,62 @@ export function EpubReader({
         onPrevChapter={goPrevChapter}
         onToggleBookmark={handleToggleBookmark}
         onDeleteBookmark={handleDeleteBookmark}
+        onExportBookNotes={handleExportBookNotes}
         onToggleTTS={handleToggleTTS}
         isReadingAloud={isReadingAloud}
         onSearch={handleSearch}
+        onClearSearch={() => setSearchResults([])}
         searchResults={searchResults}
         isSearching={isSearching}
         onClose={() => setShowToolbar(false)}
       />
 
       {/* Centered Physical Document Canvas */}
-      <div className="reader-canvas-wrapper flex-1 overflow-hidden flex justify-center items-center w-full px-2 sm:px-6 py-2 sm:py-5">
+      <div
+        className="reader-canvas-wrapper flex-1 overflow-hidden flex justify-center items-center w-full px-2 sm:px-6 py-2 sm:py-5"
+        onMouseMove={(e) => {
+          if (!settings.readingRuler) return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          const pct = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 100;
+          setRulerY(Math.max(10, Math.min(90, pct)));
+        }}
+      >
         <div
           data-reader-theme={settings.theme}
           className={cn(
-            "reader-book-canvas relative w-full max-w-4xl h-full flex flex-col overflow-hidden",
-            flipDirection === "next" && "page-turn-anim-next",
-            flipDirection === "prev" && "page-turn-anim-prev"
+            "reader-book-canvas relative w-full h-full flex flex-col overflow-hidden",
+            canvasWidthClass,
+            settings.theme !== "eink" && flipDirection === "next" && "page-turn-anim-next",
+            settings.theme !== "eink" && flipDirection === "prev" && "page-turn-anim-prev"
           )}
         >
           {/* Realistic Paper Page Deckle Edge */}
           <div className="reader-page-edge pointer-events-none" />
 
+          {/* Open-Book Two-Page Center Gutter */}
+          {isSpreadActive && <div className="reader-spread-spine hidden md:block" />}
+
+          {/* Focus Reading Ruler Guide */}
+          {settings.readingRuler && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 z-20 transition-[top] duration-75"
+              style={{ top: `${rulerY}%`, transform: "translateY(-50%)" }}
+            >
+              <div
+                className={cn(
+                  "h-10 border-y",
+                  settings.theme === "dark"
+                    ? "bg-[#d7f36a]/[0.08] border-[#d7f36a]/30"
+                    : "bg-amber-300/20 border-amber-500/35"
+                )}
+              />
+            </div>
+          )}
+
           {/* 3D Paper Curl Shadow Sweep on Turn */}
-          {flipDirection === "next" && <div className="paper-shadow-sweep-next" />}
-          {flipDirection === "prev" && <div className="paper-shadow-sweep-prev" />}
+          {settings.theme !== "eink" && flipDirection === "next" && <div className="paper-shadow-sweep-next" />}
+          {settings.theme !== "eink" && flipDirection === "prev" && <div className="paper-shadow-sweep-prev" />}
 
           {/* EPUB Viewer Surface */}
           <div ref={viewerRef} onClick={handleCenterTap} className="w-full h-full flex-1" />

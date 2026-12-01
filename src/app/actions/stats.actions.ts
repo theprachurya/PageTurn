@@ -15,6 +15,7 @@ export interface StatsData {
   booksCompleted: number;
   currentStreak: number;
   longestStreak: number;
+  dailyGoalMinutes: number;
   dailyStats: DailyStats[]; // Selected chart range
 }
 
@@ -43,12 +44,19 @@ export async function getStats(range: StatsRange = "30"): Promise<StatsData> {
     .eq("user_id", user.id)
     .order("session_date", { ascending: true });
 
-  // 2. Fetch completed books count
-  const { count: booksCompleted } = await supabase
-    .from("user_books")
-    .select("*", { count: "exact", head: true })
-    .eq("user_id", user.id)
-    .eq("status", "completed");
+  // 2. Fetch completed books count & daily goal
+  const [{ count: booksCompleted }, { data: profile }] = await Promise.all([
+    supabase
+      .from("user_books")
+      .select("*", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .eq("status", "completed"),
+    supabase
+      .from("profiles")
+      .select("daily_goal_minutes")
+      .eq("id", user.id)
+      .maybeSingle(),
+  ]);
 
   const stats: StatsData = {
     totalMinutes: 0,
@@ -56,6 +64,7 @@ export async function getStats(range: StatsRange = "30"): Promise<StatsData> {
     booksCompleted: booksCompleted || 0,
     currentStreak: 0,
     longestStreak: 0,
+    dailyGoalMinutes: profile?.daily_goal_minutes || 60,
     dailyStats: []
   };
 

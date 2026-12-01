@@ -123,6 +123,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         const routes: Record<string, string> = {
           s: "/shelf",
           l: "/library",
+          n: "/highlights",
           t: "/stats",
           h: "/history",
           ",": "/settings",

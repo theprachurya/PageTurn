@@ -13,7 +13,8 @@ import {
   LineChart,
   Line
 } from "recharts";
-import { Loader2, Flame, BookOpen, Clock, Activity, CalendarDays, TrendingUp, Gauge, AlertTriangle, RefreshCw } from "lucide-react";
+import { Loader2, Flame, BookOpen, Clock, Activity, CalendarDays, TrendingUp, Gauge, AlertTriangle, RefreshCw, Target, Award } from "lucide-react";
+import { computeGoalSummary } from "@/lib/reading-analytics";
 
 export default function StatsPage() {
   const [stats, setStats] = useState<StatsData | null>(null);
@@ -117,6 +118,7 @@ export default function StatsPage() {
 
   const hasData = chartData.some(d => d.minutes > 0 || d.words > 0);
   const avgWpm = stats.totalMinutes > 0 && stats.totalWords > 0 ? Math.round(stats.totalWords / stats.totalMinutes) : 0;
+  const goalSummary = computeGoalSummary(stats.dailyStats, stats.dailyGoalMinutes);
 
   return (
     <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 md:py-12 text-zinc-100 font-sans">
@@ -225,7 +227,7 @@ export default function StatsPage() {
       </section>
 
       {/* Data Visualizations */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-12">
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
         {/* Reading Time Chart */}
         <div className="card rounded-xl p-6 relative overflow-hidden">
           <div className="flex justify-between items-center mb-8">
@@ -334,6 +336,42 @@ export default function StatsPage() {
               </div>
             )}
           </div>
+        </div>
+      </section>
+
+      {/* Habit Consistency & Peak Performance Strip */}
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-12">
+        <div className="card rounded-xl p-5 flex items-center justify-between gap-4">
+          <div>
+            <p className="section-label mb-1">Daily Goal Compliance</p>
+            <h3 className="text-2xl font-bold text-zinc-100">{goalSummary.compliancePct}%</h3>
+            <p className="text-xs text-zinc-500 mt-1 font-mono">
+              {goalSummary.goalMetDays} / {goalSummary.activeDays} active days ≥ {stats.dailyGoalMinutes}m
+            </p>
+          </div>
+          <Target className="w-7 h-7 text-gold-500 shrink-0" />
+        </div>
+        <div className="card rounded-xl p-5 flex items-center justify-between gap-4">
+          <div>
+            <p className="section-label mb-1">Avg Active Session Day</p>
+            <h3 className="text-2xl font-bold text-zinc-100">{goalSummary.avgMinutesPerActiveDay} min</h3>
+            <p className="text-xs text-zinc-500 mt-1 font-mono">
+              Across {goalSummary.activeDays} active days in range
+            </p>
+          </div>
+          <Activity className="w-7 h-7 text-emerald-400 shrink-0" />
+        </div>
+        <div className="card rounded-xl p-5 flex items-center justify-between gap-4">
+          <div>
+            <p className="section-label mb-1">Peak Reading Day</p>
+            <h3 className="text-2xl font-bold text-zinc-100">
+              {goalSummary.bestDay ? `${goalSummary.bestDay.minutes} min` : "—"}
+            </h3>
+            <p className="text-xs text-zinc-500 mt-1 font-mono">
+              {goalSummary.bestDay ? formatDate(goalSummary.bestDay.date) : "No sessions in range"}
+            </p>
+          </div>
+          <Award className="w-7 h-7 text-blue-400 shrink-0" />
         </div>
       </section>
     </div>

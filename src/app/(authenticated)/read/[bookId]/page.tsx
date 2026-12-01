@@ -17,6 +17,8 @@ export default function ReadPage() {
 function ReadBook({ bookId }: { bookId: string }) {
   const router = useRouter();
   const [epubUrl, setEpubUrl] = useState<string | ArrayBuffer | null>(null);
+  const [bookTitle, setBookTitle] = useState("");
+  const [bookAuthor, setBookAuthor] = useState<string | null>(null);
   const [initialCfi, setInitialCfi] = useState<string | null>(null);
   const [initialProgress, setInitialProgress] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -87,12 +89,28 @@ function ReadBook({ bookId }: { bookId: string }) {
       if (cached) {
         setLoadingStatus("Loading from cache...");
         arrayBuffer = cached;
+        // Best-effort metadata fetch for citations & HUD header
+        try {
+          const { data: meta } = await supabase
+            .from("books")
+            .select("title, author")
+            .eq("id", bookId)
+            .eq("user_id", user.id)
+            .abortSignal(signal)
+            .maybeSingle();
+          if (meta && !signal.aborted) {
+            setBookTitle(meta.title || "");
+            setBookAuthor(meta.author || null);
+          }
+        } catch {
+          // Offline — proceed with cached binary cleanly
+        }
       } else {
         // 2. Fetch book record from Supabase
         setLoadingStatus("Fetching book info...");
         const { data: book, error: bookError } = await supabase
           .from("books")
-          .select("epub_path")
+          .select("epub_path, title, author")
           .eq("id", bookId)
           .eq("user_id", user.id)
           .abortSignal(signal)
@@ -104,6 +122,8 @@ function ReadBook({ bookId }: { bookId: string }) {
           setLoading(false);
           return;
         }
+        setBookTitle(book.title || "");
+        setBookAuthor(book.author || null);
 
         // 3. Download EPUB from Supabase Storage
         setLoadingStatus("Downloading book...");
@@ -180,6 +200,8 @@ function ReadBook({ bookId }: { bookId: string }) {
   return (
     <EpubReader
       bookId={bookId}
+      bookTitle={bookTitle}
+      bookAuthor={bookAuthor}
       epubUrl={epubUrl}
       initialCfi={initialCfi}
       initialProgress={initialProgress}

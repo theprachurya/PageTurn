@@ -18,8 +18,12 @@ import {
   Search,
   Upload,
   ArrowRight,
+  Highlighter,
+  Eye,
+  ScanLine,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { ReaderTheme } from "@/lib/reader-settings";
 
 export interface CommandAction {
   id: string;
@@ -35,11 +39,12 @@ interface CommandPaletteProps {
   isOpen: boolean;
   onClose: () => void;
   readerActions?: {
-    onToggleTheme?: (theme: "light" | "dark" | "sepia") => void;
+    onToggleTheme?: (theme: ReaderTheme) => void;
     onToggleTTS?: () => void;
     onToggleBookmark?: () => void;
     onToggleSidebar?: () => void;
     onToggleDistractionFree?: () => void;
+    onToggleReadingRuler?: () => void;
     toc?: Array<{ id: string; label: string; href: string }>;
     onNavigateChapter?: (href: string) => void;
   };
@@ -104,6 +109,18 @@ export function CommandPalette({
         shortcut: "G L",
         perform: () => {
           router.push("/library");
+          onClose();
+        },
+      },
+      {
+        id: "nav-highlights",
+        title: "Go to Highlights & Notes",
+        subtitle: "Search annotations across all books and export Markdown",
+        icon: Highlighter,
+        category: "Navigation",
+        shortcut: "G N",
+        perform: () => {
+          router.push("/highlights");
           onClose();
         },
       },
@@ -196,8 +213,34 @@ export function CommandPalette({
               readerActions.onToggleTheme?.("light");
               onClose();
             },
+          },
+          {
+            id: "reader-theme-eink",
+            title: "Theme: E-Ink High Contrast",
+            subtitle: "Switch reader canvas to matte high-contrast e-ink mode",
+            icon: Eye,
+            category: "Reader",
+            perform: () => {
+              readerActions.onToggleTheme?.("eink");
+              onClose();
+            },
           }
         );
+      }
+
+      if (readerActions.onToggleReadingRuler) {
+        list.push({
+          id: "reader-ruler",
+          title: "Toggle Focus Reading Ruler",
+          subtitle: "Highlight active reading line band",
+          icon: ScanLine,
+          category: "Reader",
+          shortcut: "R",
+          perform: () => {
+            readerActions.onToggleReadingRuler?.();
+            onClose();
+          },
+        });
       }
 
       if (readerActions.onToggleTTS) {

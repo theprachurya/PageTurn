@@ -353,6 +353,43 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display), sans-serif; }
     inset 0 0 0 1px rgba(255, 255, 255, 0.05);
 }
 
+[data-reader-theme="eink"] .reader-book-canvas {
+  background: #f7f7f5;
+  box-shadow:
+    0 8px 28px -10px rgba(0, 0, 0, 0.2),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+}
+
+.reader-spread-spine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 28px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 6;
+  background: linear-gradient(
+    to right,
+    transparent,
+    rgba(0, 0, 0, 0.07) 45%,
+    rgba(0, 0, 0, 0.14) 50%,
+    rgba(0, 0, 0, 0.07) 55%,
+    transparent
+  );
+}
+
+[data-reader-theme="dark"] .reader-spread-spine {
+  background: linear-gradient(
+    to right,
+    transparent,
+    rgba(0, 0, 0, 0.35) 45%,
+    rgba(0, 0, 0, 0.6) 50%,
+    rgba(0, 0, 0, 0.35) 55%,
+    transparent
+  );
+}
+
 .reader-page-edge {
   position: absolute;
   top: 6px;
