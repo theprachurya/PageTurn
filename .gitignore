@@ -49,3 +49,6 @@ next-env.d.ts
 *.webp
 !img/**
 !public/*.png
+
+# local design docs
+/DESIGN_VISION.md

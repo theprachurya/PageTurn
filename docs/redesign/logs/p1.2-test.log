@@ -1,0 +1,15 @@
+npm notice run reader@0.1.0 test
+npm notice run node --import tsx --test 'tests/**/*.test.ts'
+✔ tests/anchor.test.ts (98.254777ms)
+✔ tests/export-markdown.test.ts (114.285805ms)
+✔ tests/offline-sync.test.ts (172.583556ms)
+✔ tests/reader-enhancements.test.ts (133.647416ms)
+✔ tests/whisper-store.test.ts (2480.842068ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2502.590641
