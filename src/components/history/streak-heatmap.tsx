@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { format, subDays } from "date-fns";
 
 interface StreakHeatmapProps {
-  sessionsByDate: Record<string, number>; // date string -> total minutes
+  sessionsByDate: Record<string, number>;
 }
 
 function parseLocalDate(dateStr: string): Date {
@@ -18,10 +18,9 @@ export function StreakHeatmap({ sessionsByDate }: StreakHeatmapProps) {
     const numWeeks = 20;
     const cells: { date: string; minutes: number; level: number }[][] = [];
 
-    // Generate grid: 20 weeks x 7 days
-    for (let w = numWeeks - 1; w >= 0; w--) {
+    for (let w = numWeeks - 1; w >= 0; w -= 1) {
       const week: { date: string; minutes: number; level: number }[] = [];
-      for (let d = 0; d < 7; d++) {
+      for (let d = 0; d < 7; d += 1) {
         const date = subDays(today, w * 7 + (6 - d));
         const dateStr = format(date, "yyyy-MM-dd");
         const minutes = sessionsByDate[dateStr] || 0;
@@ -37,7 +36,6 @@ export function StreakHeatmap({ sessionsByDate }: StreakHeatmapProps) {
       cells.push(week);
     }
 
-    // Extract month labels using local date parsing and prevent label collision
     const monthLabels: { label: string; col: number }[] = [];
     let lastMonth = -1;
     let lastCol = -10;
@@ -59,39 +57,36 @@ export function StreakHeatmap({ sessionsByDate }: StreakHeatmapProps) {
     return { weeks: cells, months: monthLabels };
   }, [sessionsByDate]);
 
-  const levelColors = [
-    "bg-zinc-900/80 border border-zinc-800/60",
-    "bg-gold-900/50 border border-gold-900/40",
-    "bg-gold-700/60",
-    "bg-gold-500/80",
-    "bg-gold-400 shadow-sm shadow-gold-500/30",
+  const levelStyles = [
+    "bg-[var(--pt-surface-raised)] border border-[var(--pt-border)]",
+    "bg-[color-mix(in_srgb,var(--pt-accent)_22%,var(--pt-surface-raised))]",
+    "bg-[color-mix(in_srgb,var(--pt-accent)_45%,var(--pt-surface-raised))]",
+    "bg-[color-mix(in_srgb,var(--pt-accent)_72%,var(--pt-surface-raised))]",
+    "bg-[var(--pt-accent)]",
   ];
 
   const dayLabels = ["", "Mon", "", "Wed", "", "Fri", ""];
 
   return (
     <div className="overflow-x-auto">
-      <div className="flex gap-1">
-        {/* Day labels */}
+      <div className="flex gap-1.5 min-w-max">
         <div className="flex flex-col gap-1 mr-1 pt-5">
           {dayLabels.map((label, i) => (
             <div
               key={i}
-              className="h-3 flex items-center text-[9px] font-mono text-zinc-600"
+              className="h-3 flex items-center text-[10px] font-mono text-[var(--pt-ink-subtle)]"
             >
               {label}
             </div>
           ))}
         </div>
 
-        {/* Grid */}
         <div>
-          {/* Month labels positioned directly over their 16px column (12px cell + 4px gap) */}
           <div className="relative h-4 mb-1">
             {months.map((m, i) => (
               <div
                 key={i}
-                className="absolute top-0 text-[9px] font-mono text-zinc-500 whitespace-nowrap"
+                className="absolute top-0 text-[10px] font-mono text-[var(--pt-ink-muted)] whitespace-nowrap"
                 style={{ left: `${m.col * 16}px` }}
               >
                 {m.label}
@@ -105,7 +100,7 @@ export function StreakHeatmap({ sessionsByDate }: StreakHeatmapProps) {
                 {week.map((day, di) => (
                   <div
                     key={`${wi}-${di}`}
-                    className={`w-3 h-3 rounded-sm ${levelColors[day.level]} transition-all hover:scale-125 hover:z-10`}
+                    className={`w-3 h-3 rounded-[3px] ${levelStyles[day.level]} transition-transform hover:scale-125`}
                     title={`${day.date}: ${day.minutes} min`}
                   />
                 ))}
@@ -115,11 +110,10 @@ export function StreakHeatmap({ sessionsByDate }: StreakHeatmapProps) {
         </div>
       </div>
 
-      {/* Legend */}
-      <div className="flex items-center gap-1.5 mt-4 justify-end text-[10px] text-zinc-500 font-mono">
+      <div className="flex items-center gap-1.5 mt-4 justify-end text-[10px] text-[var(--pt-ink-subtle)] font-mono">
         <span>Less</span>
-        {levelColors.map((color, i) => (
-          <div key={i} className={`w-3 h-3 rounded-sm ${color}`} />
+        {levelStyles.map((style, i) => (
+          <div key={i} className={`w-3 h-3 rounded-[3px] ${style}`} />
         ))}
         <span>More</span>
       </div>

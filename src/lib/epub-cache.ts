@@ -24,12 +24,16 @@ export const accessLog = localforage.createInstance({
   storeName: "epub_cache_access",
 });
 
+let lastAccessTimestamp = 0;
+
 /**
- * Record an access timestamp for LRU tracking.
+ * Record a strictly monotonic access timestamp for deterministic LRU tracking.
  */
 async function touchAccess(bookId: string): Promise<void> {
   try {
-    await accessLog.setItem(bookId, Date.now());
+    const now = Date.now();
+    lastAccessTimestamp = now > lastAccessTimestamp ? now : lastAccessTimestamp + 1;
+    await accessLog.setItem(bookId, lastAccessTimestamp);
   } catch { /* non-critical */ }
 }
 

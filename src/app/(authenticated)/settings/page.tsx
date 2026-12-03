@@ -14,6 +14,10 @@ import {
   HardDrive,
   RefreshCw,
   Trash2,
+  Sun,
+  Moon,
+  Monitor,
+  Check,
 } from "lucide-react";
 import { exportAllUserData } from "@/app/actions/stats.actions";
 import { clearEpubCache, getCacheStats } from "@/lib/epub-cache";
@@ -27,7 +31,15 @@ import {
   appliedStore,
 } from "@/lib/offline-queue";
 import { formatAnnotationsMarkdown, type ExportPayload } from "@/lib/export-markdown";
+import {
+  applyColorScheme,
+  getResolvedColorScheme,
+  getStoredColorScheme,
+  subscribeColorScheme,
+  type ColorSchemePreference,
+} from "@/lib/theme";
 import { toast } from "@/lib/toast";
+import { cn } from "@/lib/utils";
 
 function triggerDownload(filename: string, content: string, mimeType: string) {
   const blob = new Blob([content], { type: mimeType });
@@ -53,6 +65,8 @@ export default function SettingsPage() {
   const [cachedBooksCount, setCachedBooksCount] = useState(0);
   const [maxCacheCapacity, setMaxCacheCapacity] = useState(10);
   const [queuedActionsCount, setQueuedActionsCount] = useState(0);
+  const [colorSchemePref, setColorSchemePref] = useState<ColorSchemePreference>("system");
+  const [systemSchemeLabel, setSystemSchemeLabel] = useState<"Light" | "Dark">("Light");
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
@@ -61,6 +75,15 @@ export default function SettingsPage() {
     setCachedBooksCount(cacheStats.cachedCount);
     setMaxCacheCapacity(cacheStats.maxCapacity);
     setQueuedActionsCount(pending);
+  }, []);
+
+  useEffect(() => {
+    const syncScheme = () => {
+      setColorSchemePref(getStoredColorScheme());
+      setSystemSchemeLabel(getResolvedColorScheme("system") === "dark" ? "Dark" : "Light");
+    };
+    syncScheme();
+    return subscribeColorScheme(syncScheme);
   }, []);
 
   useEffect(() => {
@@ -79,11 +102,7 @@ export default function SettingsPage() {
       setEmail(user.email || "");
 
       const [{ data: profile }] = await Promise.all([
-        supabase
-          .from("profiles")
-          .select("daily_goal_minutes")
-          .eq("id", user.id)
-          .single(),
+        supabase.from("profiles").select("daily_goal_minutes").eq("id", user.id).single(),
         refreshOfflineTelemetry(),
       ]);
 
@@ -97,6 +116,12 @@ export default function SettingsPage() {
       ignore = true;
     };
   }, [refreshOfflineTelemetry]);
+
+  const handleSelectAppearance = (pref: ColorSchemePreference) => {
+    applyColorScheme(pref);
+    setColorSchemePref(pref);
+    setSystemSchemeLabel(getResolvedColorScheme("system") === "dark" ? "Dark" : "Light");
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -148,7 +173,7 @@ export default function SettingsPage() {
         JSON.stringify(data, null, 2),
         "application/json"
       );
-      toast.success("Data exported successfully");
+      toast.success("Backup exported as JSON");
     } catch (err) {
       console.error("Failed to export data:", err);
       toast.error("Failed to export data. Please try again.");
@@ -195,7 +220,11 @@ export default function SettingsPage() {
   };
 
   const handleClearCache = async () => {
-    if (!confirm("Remove all locally cached EPUB files? Books remain safely stored in your cloud library.")) {
+    if (
+      !confirm(
+        "Remove all locally cached EPUB files? Books remain safely stored in your cloud library."
+      )
+    ) {
       return;
     }
     setClearingCache(true);
@@ -212,180 +241,268 @@ export default function SettingsPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="w-7 h-7 border-2 border-zinc-800 border-t-gold-500 rounded-full animate-spin" />
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <Loader2 className="w-6 h-6 animate-spin text-[var(--pt-accent)]" />
       </div>
     );
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 md:px-8 py-8 text-zinc-100">
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-zinc-100 mb-1">Settings</h1>
-        <p className="text-zinc-500 text-sm">Customize your reading experience & account</p>
+    <div className="max-w-3xl mx-auto px-5 sm:px-8 py-7 sm:py-10 space-y-6">
+      <div>
+        <h1 className="font-editorial text-3xl sm:text-4xl font-medium tracking-tight text-[var(--pt-ink)]">
+          Preferences
+        </h1>
+        <p className="text-sm text-[var(--pt-ink-muted)] mt-1">
+          Appearance, reading goal, offline vault, and data portability.
+        </p>
       </div>
 
-      {/* Account Section */}
-      <div className="card rounded-xl p-6 mb-4">
-        <div className="flex items-center gap-2 mb-4">
-          <UserIcon className="w-4 h-4 text-gold-500" />
-          <h2 className="text-base font-semibold text-zinc-100">Account</h2>
+      {/* Appearance Override (System / Light / Dark) */}
+      <section className="pt-surface rounded-2xl p-6 space-y-4">
+        <div>
+          <h2 className="font-editorial text-xl font-medium text-[var(--pt-ink)]">
+            Studio Appearance
+          </h2>
+          <p className="text-xs text-[var(--pt-ink-muted)] mt-0.5">
+            Follow your system preference or lock Daylight Linen or Nocturnal Ink.
+          </p>
         </div>
-        <div className="space-y-4">
-          <div>
-            <label className="text-[11px] text-zinc-500 font-mono mb-1.5 block uppercase tracking-wider">
-              Email Address
-            </label>
-            <div className="px-4 py-2.5 rounded-lg bg-[#08080a] border border-[#1f1f23] text-zinc-300 text-sm font-mono">
-              {email}
-            </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {(
+            [
+              {
+                id: "system" as const,
+                label: `System (${systemSchemeLabel})`,
+                icon: Monitor,
+              },
+              { id: "light" as const, label: "Daylight Linen", icon: Sun },
+              { id: "dark" as const, label: "Nocturnal Ink", icon: Moon },
+            ] as const
+          ).map((option) => {
+            const Icon = option.icon;
+            const active = colorSchemePref === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                onClick={() => handleSelectAppearance(option.id)}
+                aria-pressed={active}
+                className={cn(
+                  "flex items-center gap-2.5 px-4 py-3 rounded-xl border text-xs font-medium transition-colors cursor-pointer",
+                  active
+                    ? "bg-[var(--pt-accent-soft)] border-[var(--pt-accent)] text-[var(--pt-accent)] font-semibold"
+                    : "bg-[var(--pt-bg)] border-[var(--pt-border)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
+                )}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span className="truncate">{option.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Account */}
+      <section className="pt-surface rounded-2xl p-6 space-y-3">
+        <div className="flex items-center gap-2">
+          <UserIcon className="w-4 h-4 text-[var(--pt-accent)]" />
+          <h2 className="font-editorial text-xl font-medium text-[var(--pt-ink)]">Account</h2>
+        </div>
+        <div>
+          <p className="text-xs font-mono uppercase tracking-wider text-[var(--pt-ink-subtle)] mb-1.5">
+            Signed in as
+          </p>
+          <div className="px-4 py-2.5 rounded-xl bg-[var(--pt-bg)] border border-[var(--pt-border)] text-sm font-mono text-[var(--pt-ink)]">
+            {email || "Unavailable offline"}
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Reading Goal Section */}
-      <div className="card rounded-xl p-6 mb-4">
-        <div className="flex items-center gap-2 mb-4">
-          <Target className="w-4 h-4 text-gold-500" />
-          <h2 className="text-base font-semibold text-zinc-100">Daily Reading Goal</h2>
+      {/* Daily Goal */}
+      <section className="pt-surface rounded-2xl p-6 space-y-4">
+        <div className="flex items-center gap-2">
+          <Target className="w-4 h-4 text-[var(--pt-accent)]" />
+          <h2 className="font-editorial text-xl font-medium text-[var(--pt-ink)]">
+            Daily Reading Goal
+          </h2>
         </div>
-        <div className="space-y-4">
-          <div>
-            <label className="text-[11px] text-zinc-500 font-mono mb-2 block uppercase tracking-wider">
-              Target Minutes per Day
-            </label>
-            <div className="flex items-center gap-4">
-              <input
-                type="range"
-                min={5}
-                max={180}
-                step={5}
-                value={dailyGoal}
-                onChange={(e) => setDailyGoal(Number(e.target.value))}
-                className="flex-1 accent-gold-500 cursor-pointer"
-              />
-              <div className="w-14 text-center px-3 py-1.5 rounded-lg bg-gold-500/8 border border-gold-500/15 text-gold-400 font-semibold text-sm font-mono">
-                {dailyGoal}m
-              </div>
+
+        <div className="space-y-3">
+          <div className="flex items-center gap-4">
+            <input
+              type="range"
+              min={5}
+              max={180}
+              step={5}
+              aria-label="Daily reading goal in minutes"
+              value={dailyGoal}
+              onChange={(e) => setDailyGoal(Number(e.target.value))}
+              className="flex-1 cursor-pointer"
+            />
+            <div className="w-16 text-center px-3 py-1.5 rounded-full bg-[var(--pt-accent-soft)] text-[var(--pt-accent)] font-semibold text-xs font-mono tabular-nums">
+              {dailyGoal}m
             </div>
-            <div className="flex justify-between text-[11px] text-zinc-600 font-mono mt-1.5">
-              <span>5 min</span>
-              <span>3 hrs</span>
-            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {[15, 30, 45, 60, 90].map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => setDailyGoal(preset)}
+                className={cn(
+                  "px-3 py-1 rounded-full text-xs font-mono border transition-colors cursor-pointer",
+                  dailyGoal === preset
+                    ? "bg-[var(--pt-ink)] text-[var(--pt-bg)] border-transparent font-medium"
+                    : "bg-[var(--pt-bg)] border-[var(--pt-border)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
+                )}
+              >
+                {preset}m
+              </button>
+            ))}
           </div>
 
           <button
+            type="button"
             onClick={handleSave}
             disabled={saving}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-gold-500 hover:bg-gold-400 text-zinc-950 font-semibold text-sm transition-all disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--pt-accent)] hover:bg-[var(--pt-accent-hover)] text-[var(--pt-accent-ink)] font-semibold text-xs transition-colors disabled:opacity-50 cursor-pointer"
           >
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            {saved ? "Saved ✓" : "Save Changes"}
+            {saving ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : saved ? (
+              <Check className="w-3.5 h-3.5" />
+            ) : (
+              <Save className="w-3.5 h-3.5" />
+            )}
+            <span>{saved ? "Saved" : "Save Goal"}</span>
           </button>
         </div>
-      </div>
+      </section>
 
-      {/* Offline Storage & Sync Section */}
-      <div className="card rounded-xl p-6 mb-4">
-        <div className="flex items-center gap-2 mb-4">
-          <HardDrive className="w-4 h-4 text-gold-500" />
-          <h2 className="text-base font-semibold text-zinc-100">Offline Storage & Sync</h2>
+      {/* Offline Vault & Sync */}
+      <section className="pt-surface rounded-2xl p-6 space-y-4">
+        <div className="flex items-center gap-2">
+          <HardDrive className="w-4 h-4 text-[var(--pt-accent)]" />
+          <h2 className="font-editorial text-xl font-medium text-[var(--pt-ink)]">
+            Offline Vault &amp; Sync
+          </h2>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 mb-4">
-          <div className="p-3.5 rounded-lg bg-[#08080a] border border-[#1f1f23]">
-            <p className="text-[11px] font-mono text-zinc-500 uppercase">Cached EPUBs</p>
-            <p className="text-lg font-bold font-mono text-zinc-100 mt-1">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="p-3.5 rounded-xl bg-[var(--pt-bg)] border border-[var(--pt-border)]">
+            <p className="text-[11px] font-mono uppercase text-[var(--pt-ink-subtle)]">
+              Cached EPUBs
+            </p>
+            <p className="text-xl font-editorial font-medium text-[var(--pt-ink)] mt-1 tabular-nums">
               {cachedBooksCount}{" "}
-              <span className="text-xs font-normal text-zinc-500">/ {maxCacheCapacity} LRU</span>
+              <span className="text-xs font-mono text-[var(--pt-ink-muted)]">
+                / {maxCacheCapacity} LRU
+              </span>
             </p>
           </div>
-          <div className="p-3.5 rounded-lg bg-[#08080a] border border-[#1f1f23]">
-            <p className="text-[11px] font-mono text-zinc-500 uppercase">Pending Sync Queue</p>
-            <p className="text-lg font-bold font-mono text-gold-400 mt-1">
+          <div className="p-3.5 rounded-xl bg-[var(--pt-bg)] border border-[var(--pt-border)]">
+            <p className="text-[11px] font-mono uppercase text-[var(--pt-ink-subtle)]">
+              Pending Queue
+            </p>
+            <p className="text-xl font-editorial font-medium text-[var(--pt-accent)] mt-1 tabular-nums">
               {queuedActionsCount}{" "}
-              <span className="text-xs font-normal text-zinc-500">queued</span>
+              <span className="text-xs font-mono text-[var(--pt-ink-muted)]">actions</span>
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-2.5">
           <button
             type="button"
             onClick={handleSyncNow}
             disabled={syncingNow}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-zinc-800/60 border border-zinc-700/60 text-zinc-200 font-medium text-sm hover:bg-zinc-700/60 transition-colors disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--pt-surface-raised)] border border-[var(--pt-border)] hover:border-[var(--pt-border-strong)] text-xs font-medium text-[var(--pt-ink)] transition-colors disabled:opacity-50 cursor-pointer"
           >
-            {syncingNow ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-            {syncingNow ? "Syncing..." : "Sync Pending Now"}
+            {syncingNow ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <RefreshCw className="w-3.5 h-3.5" />
+            )}
+            <span>{syncingNow ? "Syncing..." : "Sync Pending Now"}</span>
           </button>
 
           <button
             type="button"
             onClick={handleClearCache}
             disabled={clearingCache || cachedBooksCount === 0}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-zinc-800/60 border border-zinc-700/60 text-zinc-300 font-medium text-sm hover:bg-zinc-700/60 transition-colors disabled:opacity-40 cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--pt-surface-raised)] border border-[var(--pt-border)] hover:border-[var(--pt-border-strong)] text-xs font-medium text-[var(--pt-ink-muted)] transition-colors disabled:opacity-40 cursor-pointer"
           >
-            {clearingCache ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-            Clear EPUB Cache
+            {clearingCache ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Trash2 className="w-3.5 h-3.5" />
+            )}
+            <span>Clear Local Cache</span>
           </button>
         </div>
-      </div>
+      </section>
 
-      {/* Data Section */}
-      <div className="card rounded-xl p-6 mb-4">
-        <div className="flex items-center gap-2 mb-4">
-          <Download className="w-4 h-4 text-gold-500" />
-          <h2 className="text-base font-semibold text-zinc-100">Export Data</h2>
+      {/* Export Data */}
+      <section className="pt-surface rounded-2xl p-6 space-y-4">
+        <div className="flex items-center gap-2">
+          <Download className="w-4 h-4 text-[var(--pt-accent)]" />
+          <h2 className="font-editorial text-xl font-medium text-[var(--pt-ink)]">
+            Export Library Data
+          </h2>
         </div>
-        <div className="space-y-4">
-          <div>
-            <p className="text-xs text-zinc-500 leading-relaxed mb-4">
-              Download a complete JSON backup of your account data, or export your highlights, notes,
-              and bookmarks as clean Markdown for Obsidian or Notion.
-            </p>
-          </div>
+        <p className="text-xs text-[var(--pt-ink-muted)] leading-relaxed">
+          Download a complete JSON archive of your reading history or export highlights and bookmarks as Markdown.
+        </p>
 
-          <div className="flex flex-wrap gap-3">
-            <button
-              onClick={handleExportData}
-              disabled={exporting}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-zinc-800/60 border border-zinc-700/60 text-zinc-200 font-medium text-sm hover:bg-zinc-700/60 transition-colors disabled:opacity-50 cursor-pointer"
-            >
-              {exporting ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Download className="w-4 h-4" />
-              )}
-              {exporting ? "Exporting..." : "Export to JSON"}
-            </button>
+        <div className="flex flex-wrap gap-2.5">
+          <button
+            type="button"
+            onClick={handleExportData}
+            disabled={exporting}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--pt-surface-raised)] border border-[var(--pt-border)] hover:border-[var(--pt-border-strong)] text-xs font-medium text-[var(--pt-ink)] transition-colors disabled:opacity-50 cursor-pointer"
+          >
+            {exporting ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Download className="w-3.5 h-3.5" />
+            )}
+            <span>{exporting ? "Exporting..." : "Export JSON Backup"}</span>
+          </button>
 
-            <button
-              type="button"
-              onClick={handleExportMarkdown}
-              disabled={exportingMarkdown}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-zinc-800/60 border border-zinc-700/60 text-zinc-200 font-medium text-sm hover:bg-zinc-700/60 transition-colors disabled:opacity-50 cursor-pointer"
-            >
-              {exportingMarkdown ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <FileText className="w-4 h-4" />
-              )}
-              {exportingMarkdown ? "Exporting..." : "Export Notes (Markdown)"}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleExportMarkdown}
+            disabled={exportingMarkdown}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--pt-surface-raised)] border border-[var(--pt-border)] hover:border-[var(--pt-border-strong)] text-xs font-medium text-[var(--pt-ink)] transition-colors disabled:opacity-50 cursor-pointer"
+          >
+            {exportingMarkdown ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <FileText className="w-3.5 h-3.5" />
+            )}
+            <span>{exportingMarkdown ? "Exporting..." : "Export Notes (Markdown)"}</span>
+          </button>
         </div>
-      </div>
+      </section>
 
       {/* Sign Out */}
-      <div className="card rounded-xl border-red-950/40 p-6">
+      <div className="pt-surface rounded-2xl p-6 flex items-center justify-between gap-4">
+        <div>
+          <p className="text-sm font-medium text-[var(--pt-ink)]">Session</p>
+          <p className="text-xs text-[var(--pt-ink-muted)]">
+            Clears local offline storage on this browser when signing out.
+          </p>
+        </div>
         <button
+          type="button"
           onClick={handleSignOut}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-red-950/30 border border-red-900/40 text-red-400/80 font-medium text-sm hover:bg-red-900/30 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-red-500/35 bg-red-500/10 text-[var(--pt-danger)] text-xs font-medium hover:bg-red-500/20 transition-colors cursor-pointer shrink-0"
         >
-          <LogOut className="w-4 h-4" />
-          Sign Out
+          <LogOut className="w-3.5 h-3.5" />
+          <span>Sign Out</span>
         </button>
       </div>
     </div>

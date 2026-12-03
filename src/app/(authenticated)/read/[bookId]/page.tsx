@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { BookOpen, ArrowLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getCachedEpub, cacheEpub } from "@/lib/epub-cache";
 import { getLocalReadingPosition, resolveConflict } from "@/lib/offline-queue";
@@ -22,140 +23,137 @@ function ReadBook({ bookId }: { bookId: string }) {
   const [initialCfi, setInitialCfi] = useState<string | null>(null);
   const [initialProgress, setInitialProgress] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [loadingStatus, setLoadingStatus] = useState("Loading your book...");
+  const [loadingStatus, setLoadingStatus] = useState("Opening book...");
   const [error, setError] = useState<string | null>(null);
 
-  const loadBook = useCallback(async (signal: AbortSignal) => {
-    try {
-      const supabase = createClient();
-      let {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-        user = session?.user ?? null;
-      }
-      if (signal.aborted) return;
-      if (!user) {
-        router.replace("/");
-        return;
-      }
+  const loadBook = useCallback(
+    async (signal: AbortSignal) => {
+      try {
+        const supabase = createClient();
+        let {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (!user) {
+          const {
+            data: { session },
+          } = await supabase.auth.getSession();
+          user = session?.user ?? null;
+        }
+        if (signal.aborted) return;
+        if (!user) {
+          router.replace("/");
+          return;
+        }
 
-      // Cache lookup and reading position are independent after authentication.
-      if (!signal.aborted) setLoadingStatus("Checking local cache...");
-      const [cached, localPosition, userBookRes] = await Promise.all([
-        getCachedEpub(bookId),
-        getLocalReadingPosition(bookId),
-        supabase
-          .from("user_books")
-          .select("current_cfi, progress_percentage, last_read_at")
-          .eq("user_id", user.id)
-          .eq("book_id", bookId)
-          .abortSignal(signal)
-          .single(),
-      ]);
-      if (signal.aborted) return;
+        if (!signal.aborted) setLoadingStatus("Checking offline cache...");
+        const [cached, localPosition, userBookRes] = await Promise.all([
+          getCachedEpub(bookId),
+          getLocalReadingPosition(bookId),
+          supabase
+            .from("user_books")
+            .select("current_cfi, progress_percentage, last_read_at")
+            .eq("user_id", user.id)
+            .eq("book_id", bookId)
+            .abortSignal(signal)
+            .single(),
+        ]);
+        if (signal.aborted) return;
 
-      const userBook = userBookRes?.data;
+        const userBook = userBookRes?.data;
 
-      if (userBook && localPosition) {
-        // Resolve between local and remote using Last-Write-Wins
-        const resolved = resolveConflict(
-          {
-            cfi: localPosition.cfi,
-            progressPercentage: localPosition.progressPercentage,
-            timestamp: localPosition.timestamp,
-          },
-          {
-            cfi: userBook.current_cfi,
-            progressPercentage: Number(userBook.progress_percentage) || 0,
-            timestamp: userBook.last_read_at || "",
+        if (userBook && localPosition) {
+          const resolved = resolveConflict(
+            {
+              cfi: localPosition.cfi,
+              progressPercentage: localPosition.progressPercentage,
+              timestamp: localPosition.timestamp,
+            },
+            {
+              cfi: userBook.current_cfi,
+              progressPercentage: Number(userBook.progress_percentage) || 0,
+              timestamp: userBook.last_read_at || "",
+            }
+          );
+          setInitialCfi(resolved.resolved.cfi);
+          setInitialProgress(resolved.resolved.progressPercentage);
+        } else if (localPosition) {
+          setInitialCfi(localPosition.cfi);
+          setInitialProgress(localPosition.progressPercentage);
+        } else if (userBook) {
+          setInitialCfi(userBook.current_cfi);
+          setInitialProgress(Number(userBook.progress_percentage) || 0);
+        }
+
+        let arrayBuffer: ArrayBuffer;
+
+        if (cached) {
+          setLoadingStatus("Loading cached edition...");
+          arrayBuffer = cached;
+          try {
+            const { data: meta } = await supabase
+              .from("books")
+              .select("title, author")
+              .eq("id", bookId)
+              .eq("user_id", user.id)
+              .abortSignal(signal)
+              .maybeSingle();
+            if (meta && !signal.aborted) {
+              setBookTitle(meta.title || "");
+              setBookAuthor(meta.author || null);
+            }
+          } catch {
+            // Offline: proceed with cached binary cleanly
           }
-        );
-        setInitialCfi(resolved.resolved.cfi);
-        setInitialProgress(resolved.resolved.progressPercentage);
-      } else if (localPosition) {
-        setInitialCfi(localPosition.cfi);
-        setInitialProgress(localPosition.progressPercentage);
-      } else if (userBook) {
-        setInitialCfi(userBook.current_cfi);
-        setInitialProgress(Number(userBook.progress_percentage) || 0);
-      }
-
-      let arrayBuffer: ArrayBuffer;
-
-      if (cached) {
-        setLoadingStatus("Loading from cache...");
-        arrayBuffer = cached;
-        // Best-effort metadata fetch for citations & HUD header
-        try {
-          const { data: meta } = await supabase
+        } else {
+          setLoadingStatus("Fetching book metadata...");
+          const { data: book, error: bookError } = await supabase
             .from("books")
-            .select("title, author")
+            .select("epub_path, title, author")
             .eq("id", bookId)
             .eq("user_id", user.id)
             .abortSignal(signal)
-            .maybeSingle();
-          if (meta && !signal.aborted) {
-            setBookTitle(meta.title || "");
-            setBookAuthor(meta.author || null);
+            .single();
+
+          if (signal.aborted) return;
+          if (bookError || !book) {
+            setError("Book not found");
+            setLoading(false);
+            return;
           }
-        } catch {
-          // Offline — proceed with cached binary cleanly
-        }
-      } else {
-        // 2. Fetch book record from Supabase
-        setLoadingStatus("Fetching book info...");
-        const { data: book, error: bookError } = await supabase
-          .from("books")
-          .select("epub_path, title, author")
-          .eq("id", bookId)
-          .eq("user_id", user.id)
-          .abortSignal(signal)
-          .single();
+          setBookTitle(book.title || "");
+          setBookAuthor(book.author || null);
 
-        if (signal.aborted) return;
-        if (bookError || !book) {
-          setError("Book not found");
-          setLoading(false);
-          return;
-        }
-        setBookTitle(book.title || "");
-        setBookAuthor(book.author || null);
+          setLoadingStatus("Downloading EPUB...");
+          const { data: blob, error: downloadError } = await supabase.storage
+            .from("epubs")
+            .download(book.epub_path);
 
-        // 3. Download EPUB from Supabase Storage
-        setLoadingStatus("Downloading book...");
-        const { data: blob, error: downloadError } = await supabase.storage
-          .from("epubs")
-          .download(book.epub_path);
+          if (signal.aborted) return;
+          if (downloadError || !blob) {
+            setError("Could not download EPUB file");
+            setLoading(false);
+            return;
+          }
 
-        if (signal.aborted) return;
-        if (downloadError || !blob) {
-          setError("Could not download EPUB file");
-          setLoading(false);
-          return;
+          arrayBuffer = await blob.arrayBuffer();
+          if (signal.aborted) return;
+
+          setLoadingStatus("Caching locally for offline reading...");
+          await cacheEpub(bookId, arrayBuffer);
         }
 
-        arrayBuffer = await blob.arrayBuffer();
         if (signal.aborted) return;
-
-        // 4. Cache in IndexedDB for offline use
-        setLoadingStatus("Caching for offline...");
-        await cacheEpub(bookId, arrayBuffer);
-      }
-
-      if (signal.aborted) return;
-      setEpubUrl(arrayBuffer);
-      setLoading(false);
-    } catch {
-      if (!signal.aborted) {
-        setError("Failed to load book");
+        setEpubUrl(arrayBuffer);
         setLoading(false);
+      } catch {
+        if (!signal.aborted) {
+          setError("Failed to load book");
+          setLoading(false);
+        }
       }
-    }
-  }, [bookId, router]);
+    },
+    [bookId, router]
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -170,10 +168,15 @@ function ReadBook({ bookId }: { bookId: string }) {
 
   if (loading) {
     return (
-      <div className="fixed inset-0 flex items-center justify-center bg-[#08080a]">
-        <div className="text-center">
-          <div className="w-8 h-8 border-2 border-zinc-800 border-t-gold-500 rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-sm text-zinc-500">{loadingStatus}</p>
+      <div className="fixed inset-0 flex items-center justify-center bg-[var(--pt-bg)] text-[var(--pt-ink)] p-6">
+        <div className="pt-surface rounded-3xl px-8 py-7 text-center space-y-4 max-w-xs w-full">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--pt-accent-soft)] text-[var(--pt-accent)] animate-pulse">
+            <BookOpen className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="font-editorial text-lg font-medium">Preparing Page</p>
+            <p className="text-xs text-[var(--pt-ink-muted)] mt-1">{loadingStatus}</p>
+          </div>
         </div>
       </div>
     );
@@ -181,14 +184,17 @@ function ReadBook({ bookId }: { bookId: string }) {
 
   if (error) {
     return (
-      <div className="fixed inset-0 flex items-center justify-center bg-[#08080a]">
-        <div className="text-center">
-          <p className="text-lg text-red-400 mb-4">{error}</p>
+      <div className="fixed inset-0 flex items-center justify-center bg-[var(--pt-bg)] text-[var(--pt-ink)] p-6">
+        <div className="pt-surface rounded-3xl p-8 text-center max-w-sm w-full space-y-4">
+          <h1 className="font-editorial text-2xl font-medium">Unable to open book</h1>
+          <p className="text-sm text-[var(--pt-ink-muted)]">{error}</p>
           <button
+            type="button"
             onClick={() => router.push("/shelf")}
-            className="px-5 py-2.5 rounded-lg bg-gold-500/10 text-gold-400 text-sm font-medium hover:bg-gold-500/15 transition-colors cursor-pointer border border-gold-500/20"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--pt-accent)] hover:bg-[var(--pt-accent-hover)] text-[var(--pt-accent-ink)] text-xs font-semibold transition-colors cursor-pointer"
           >
-            Back to Shelf
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to Shelf</span>
           </button>
         </div>
       </div>

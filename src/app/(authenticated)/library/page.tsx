@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import {
   LayoutGrid,
   List,
+  GalleryHorizontalEnd,
   Filter,
   Library,
   Clock,
@@ -16,24 +17,28 @@ import {
   ArrowDownAZ,
   Tag,
   X,
-  Sparkles,
+  SlidersHorizontal,
 } from "lucide-react";
 import { BookCard, type BookData, type BookTag, type BookShelf } from "@/components/books/book-card";
+import { BookCarousel, type CarouselSlideItem } from "@/components/books/book-carousel";
 import { ShelvesSidebar, type Shelf } from "@/components/library/shelves-sidebar";
 import { ManageCollectionsDialog } from "@/components/library/manage-collections-dialog";
 import { EditBookMetadataDialog } from "@/components/library/edit-book-metadata-dialog";
+import { ModalDialog } from "@/components/ui/modal-dialog";
 import { updateReadingStatus, deleteBook, type BookStatus } from "@/app/actions/library.actions";
 import { removeCachedEpub } from "@/lib/epub-cache";
 import { purgeBookOfflineData } from "@/lib/offline-queue";
+import { appEvents } from "@/lib/app-events";
 import { toast } from "@/lib/toast";
 
 const BookUploader = dynamic(
   () => import("@/components/upload/book-uploader").then((module) => module.BookUploader),
-  { ssr: false },
+  { ssr: false }
 );
 
 type FilterStatus = "all" | BookStatus;
 type SortMode = "recent" | "title" | "progress";
+type LibraryViewMode = "carousel" | "grid" | "list";
 
 type LibraryBookRow = {
   id: string;
@@ -54,7 +59,7 @@ type LibraryBookRow = {
 export default function LibraryPage() {
   const [books, setBooks] = useState<BookData[]>([]);
   const [loading, setLoading] = useState(true);
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [viewMode, setViewMode] = useState<LibraryViewMode>("carousel");
   const [statusFilter, setStatusFilter] = useState<FilterStatus>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<SortMode>("recent");
@@ -63,7 +68,9 @@ export default function LibraryPage() {
   const [shelvesRefreshKey, setShelvesRefreshKey] = useState(0);
   const [activeTagId, setActiveTagId] = useState<string | null>(null);
   const [allUserTags, setAllUserTags] = useState<{ id: string; name: string }[]>([]);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
+
   const [managingCollectionsForBook, setManagingCollectionsForBook] = useState<{
     id: string;
     title: string;
@@ -82,23 +89,19 @@ export default function LibraryPage() {
       return;
     }
 
-    const [
-      { data: ubData },
-      { data: tagsData },
-      { data: userTagsData },
-      { data: shelvesData },
-    ] = await Promise.all([
-      supabase
-        .from("user_books")
-        .select(
-          `id, book_id, status, current_cfi, progress_percentage, last_read_at, books (id, title, author, description, cover_url)`
-        )
-        .eq("user_id", user.id)
-        .order("last_read_at", { ascending: false }),
-      supabase.from("book_tags").select(`book_id, tags (id, name, color)`).eq("user_id", user.id),
-      supabase.from("tags").select("id, name").eq("user_id", user.id).order("name"),
-      supabase.from("shelf_books").select(`book_id, shelves (id, name)`).eq("user_id", user.id),
-    ]);
+    const [{ data: ubData }, { data: tagsData }, { data: userTagsData }, { data: shelvesData }] =
+      await Promise.all([
+        supabase
+          .from("user_books")
+          .select(
+            `id, book_id, status, current_cfi, progress_percentage, last_read_at, books (id, title, author, description, cover_url)`
+          )
+          .eq("user_id", user.id)
+          .order("last_read_at", { ascending: false }),
+        supabase.from("book_tags").select(`book_id, tags (id, name, color)`).eq("user_id", user.id),
+        supabase.from("tags").select("id, name").eq("user_id", user.id).order("name"),
+        supabase.from("shelf_books").select(`book_id, shelves (id, name)`).eq("user_id", user.id),
+      ]);
 
     setAllUserTags(userTagsData || []);
 
@@ -150,12 +153,15 @@ export default function LibraryPage() {
       if (!ignore) await fetchLibraryData();
     }
     void load();
+    const unsubUpload = appEvents.onBookUploaded(() => {
+      void fetchLibraryData();
+    });
     return () => {
       ignore = true;
+      unsubUpload();
     };
   }, [fetchLibraryData]);
 
-  // Focus library search when pressing "/" outside input fields
   useEffect(() => {
     const handleSlashShortcut = (event: KeyboardEvent) => {
       if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
@@ -177,12 +183,12 @@ export default function LibraryPage() {
       await deleteBook(bookId);
       await removeCachedEpub(bookId);
       await purgeBookOfflineData(bookId);
-      toast.success("Document removed");
-      fetchLibraryData();
+      toast.success("Book removed");
+      void fetchLibraryData();
     } catch (err) {
       console.error("Failed to delete book", err);
-      toast.error("Failed to delete document");
-      fetchLibraryData();
+      toast.error("Failed to delete book");
+      void fetchLibraryData();
     }
   };
 
@@ -208,7 +214,7 @@ export default function LibraryPage() {
       toast.success(
         `Moved to ${
           newStatus === "completed"
-            ? "Completed"
+            ? "Finished"
             : newStatus === "plan_to_read"
             ? "Want to Read"
             : "Currently Reading"
@@ -217,7 +223,7 @@ export default function LibraryPage() {
     } catch (err) {
       console.error("Failed to update status", err);
       toast.error("Failed to update status");
-      fetchLibraryData();
+      void fetchLibraryData();
     }
   };
 
@@ -238,7 +244,7 @@ export default function LibraryPage() {
           : book
       )
     );
-    toast.success("Metadata updated");
+    toast.success("Details updated");
   };
 
   const filteredBooks = useMemo(() => {
@@ -253,22 +259,25 @@ export default function LibraryPage() {
     return books
       .filter((book) => {
         if (statusFilter !== "all" && book.status !== statusFilter) return false;
-        if (activeShelfId && !book.shelves?.some((shelf) => shelf.id === activeShelfId))
+        if (activeShelfId && !book.shelves?.some((shelf) => shelf.id === activeShelfId)) {
           return false;
+        }
         if (activeTagId && !book.tags?.some((tag) => tag.id === activeTagId)) return false;
         if (
           query &&
           !book.title.toLowerCase().includes(query) &&
           !(book.author && book.author.toLowerCase().includes(query))
-        )
+        ) {
           return false;
+        }
         return true;
       })
       .sort((a, b) => {
         if (sortBy === "title") return a.title.localeCompare(b.title);
         if (sortBy === "progress") return b.progress_percentage - a.progress_percentage;
-        if (sortBy === "recent")
+        if (sortBy === "recent") {
           return (recentAt.get(b.book_id) || 0) - (recentAt.get(a.book_id) || 0);
+        }
         return 0;
       });
   }, [books, statusFilter, activeShelfId, activeTagId, searchQuery, sortBy]);
@@ -276,9 +285,9 @@ export default function LibraryPage() {
   const bookCounts = useMemo(() => {
     const counts: Record<BookStatus, number> = { reading: 0, plan_to_read: 0, completed: 0 };
     for (const book of books) {
-      if (book.status === "reading") counts.reading++;
-      else if (book.status === "plan_to_read") counts.plan_to_read++;
-      else if (book.status === "completed") counts.completed++;
+      if (book.status === "reading") counts.reading += 1;
+      else if (book.status === "plan_to_read") counts.plan_to_read += 1;
+      else if (book.status === "completed") counts.completed += 1;
     }
     return counts;
   }, [books]);
@@ -296,253 +305,299 @@ export default function LibraryPage() {
     setSearchQuery("");
   };
 
+  const renderBookCard = useCallback(
+    (book: BookData, variant: "carousel" | "grid" | "list") => (
+      <BookCard
+        key={book.id}
+        book={book}
+        variant={variant}
+        onDelete={handleDelete}
+        onUpdateStatus={handleUpdateStatus}
+        onEditMetadata={(id) => {
+          const selected = books.find((b) => b.book_id === id);
+          if (selected) setEditingBook(selected);
+        }}
+        onManageTags={(id) => {
+          const selected = books.find((b) => b.book_id === id);
+          if (selected) {
+            setManagingCollectionsForBook({
+              id: selected.book_id,
+              title: selected.title,
+              tags: selected.tags || [],
+              shelves: selected.shelves || [],
+            });
+          }
+        }}
+      />
+    ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- handlers derive from books
+    [books]
+  );
+
+  const carouselGroups = useMemo(() => {
+    const toSlides = (list: BookData[]): CarouselSlideItem[] =>
+      list.map((book) => ({
+        id: book.id,
+        label: book.title,
+        content: renderBookCard(book, "carousel"),
+      }));
+
+    if (statusFilter !== "all" || activeShelfId || activeTagId || searchQuery) {
+      return [
+        {
+          id: "filtered",
+          title: "Matching Editions",
+          items: toSlides(filteredBooks),
+          variant: "shelf" as const,
+        },
+      ];
+    }
+
+    const reading = filteredBooks.filter((b) => b.status === "reading");
+    const queued = filteredBooks.filter((b) => b.status === "plan_to_read");
+    const completed = filteredBooks.filter((b) => b.status === "completed");
+
+    const groups: Array<{
+      id: string;
+      title: string;
+      items: CarouselSlideItem[];
+      variant: "spotlight" | "shelf";
+    }> = [];
+    if (reading.length > 0) {
+      groups.push({
+        id: "reading",
+        title: "Currently Reading",
+        items: toSlides(reading),
+        variant: "shelf",
+      });
+    }
+    if (queued.length > 0) {
+      groups.push({
+        id: "queued",
+        title: "Want to Read",
+        items: toSlides(queued),
+        variant: "shelf",
+      });
+    }
+    if (completed.length > 0) {
+      groups.push({
+        id: "completed",
+        title: "Finished",
+        items: toSlides(completed),
+        variant: "shelf",
+      });
+    }
+    return groups;
+  }, [activeShelfId, activeTagId, filteredBooks, renderBookCard, searchQuery, statusFilter]);
+
+  const filterRailContent = (
+    <div className="space-y-7">
+      <div>
+        <div className="flex items-center justify-between mb-2.5 px-2">
+          <p className="text-xs font-mono uppercase tracking-[0.12em] text-[var(--pt-ink-subtle)]">
+            Views
+          </p>
+          {activeFiltersCount > 0 && (
+            <button
+              type="button"
+              onClick={resetAllFilters}
+              className="text-xs font-medium text-[var(--pt-accent)] hover:underline cursor-pointer"
+            >
+              Reset
+            </button>
+          )}
+        </div>
+
+        <div className="space-y-1">
+          {[
+            { id: "all" as const, label: "All Volumes", icon: Library, count: books.length },
+            { id: "reading" as const, label: "Reading", icon: Book, count: bookCounts.reading },
+            {
+              id: "plan_to_read" as const,
+              label: "Want to Read",
+              icon: Clock,
+              count: bookCounts.plan_to_read,
+            },
+            {
+              id: "completed" as const,
+              label: "Finished",
+              icon: CheckCircle,
+              count: bookCounts.completed,
+            },
+          ].map((item) => {
+            const Icon = item.icon;
+            const active = statusFilter === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setStatusFilter(item.id);
+                  setMobileFiltersOpen(false);
+                }}
+                className={cn(
+                  "w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer",
+                  active
+                    ? "bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]"
+                    : "text-[var(--pt-ink-muted)] hover:bg-[var(--pt-surface-raised)] hover:text-[var(--pt-ink)]"
+                )}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{item.label}</span>
+                <span className="ml-auto font-mono text-[11px] opacity-75 tabular-nums">
+                  {item.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div>
+        <div className="flex items-center justify-between mb-2.5 px-2">
+          <p className="text-xs font-mono uppercase tracking-[0.12em] text-[var(--pt-ink-subtle)]">
+            Tags
+          </p>
+          {activeTagId && (
+            <button
+              type="button"
+              onClick={() => setActiveTagId(null)}
+              className="text-xs text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)] cursor-pointer"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+
+        {allUserTags.length > 0 ? (
+          <div className="flex flex-wrap gap-1.5 px-1">
+            {allUserTags.map((tag) => {
+              const active = activeTagId === tag.id;
+              return (
+                <button
+                  key={tag.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTagId(active ? null : tag.id);
+                    setMobileFiltersOpen(false);
+                  }}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border transition-colors cursor-pointer",
+                    active
+                      ? "bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] border-transparent font-medium"
+                      : "bg-[var(--pt-surface)] text-[var(--pt-ink-muted)] border-[var(--pt-border)] hover:text-[var(--pt-ink)]"
+                  )}
+                >
+                  <Tag className="w-3 h-3" />
+                  <span>{tag.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="text-xs text-[var(--pt-ink-subtle)] italic px-2">No tags created yet</p>
+        )}
+      </div>
+
+      <ShelvesSidebar
+        activeShelfId={activeShelfId}
+        onSelectShelf={(id) => {
+          setActiveShelfId(id);
+          setMobileFiltersOpen(false);
+        }}
+        refreshKey={shelvesRefreshKey}
+        onShelvesLoaded={setShelves}
+      />
+    </div>
+  );
+
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 flex flex-col md:flex-row gap-8">
-        <aside className="w-full md:w-60 flex-shrink-0 space-y-6">
-          <div className="h-6 w-24 bg-zinc-800/40 rounded-full animate-pulse" />
-          <div className="space-y-2">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-9 w-full bg-zinc-800/30 rounded-lg animate-pulse" />
-            ))}
-          </div>
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 py-7 sm:py-10 flex flex-col lg:flex-row gap-8">
+        <aside className="hidden lg:block w-60 shrink-0 space-y-3">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div
+              key={i}
+              className="h-9 rounded-xl bg-[var(--pt-surface-raised)] animate-pulse"
+            />
+          ))}
         </aside>
-        <main className="flex-1 space-y-6">
-          <div className="h-10 w-48 bg-zinc-800/40 rounded-lg animate-pulse" />
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="aspect-[2/3] rounded-xl bg-zinc-800/30 animate-pulse" />
-            ))}
-          </div>
-        </main>
+        <div className="flex-1 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div
+              key={i}
+              className="aspect-[2/3] rounded-2xl bg-[var(--pt-surface-raised)] animate-pulse"
+            />
+          ))}
+        </div>
       </div>
     );
   }
 
-  const renderCard = (book: BookData) => (
-    <BookCard
-      key={book.id}
-      book={book}
-      variant={viewMode}
-      onDelete={handleDelete}
-      onUpdateStatus={handleUpdateStatus}
-      onEditMetadata={(id) => {
-        const selected = books.find((b) => b.book_id === id);
-        if (selected) setEditingBook(selected);
-      }}
-      onManageTags={(id) => {
-        const selected = books.find((b) => b.book_id === id);
-        if (selected)
-          setManagingCollectionsForBook({
-            id: selected.book_id,
-            title: selected.title,
-            tags: selected.tags || [],
-            shelves: selected.shelves || [],
-          });
-      }}
-    />
-  );
-
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10 flex flex-col md:flex-row gap-8 text-zinc-100">
-      {/* =========================================================================
-                                SIDEBAR NAVIGATION
-      ========================================================================= */}
-      <aside className="w-full md:w-64 flex-shrink-0">
-        <div className="sticky top-20 space-y-8">
-          {/* Main Status Filters */}
-          <div>
-            <div className="flex items-center justify-between mb-3 px-3">
-              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
-                01 // Views
-              </p>
-              {activeFiltersCount > 0 && (
-                <button
-                  type="button"
-                  onClick={resetAllFilters}
-                  className="text-[11px] font-mono text-[#d7f36a] hover:underline cursor-pointer"
-                >
-                  Reset
-                </button>
-              )}
-            </div>
-
-            <div className="space-y-1">
-              <button
-                type="button"
-                onClick={() => setStatusFilter("all")}
-                className={cn(
-                  "w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-mono font-medium transition-colors cursor-pointer",
-                  statusFilter === "all"
-                    ? "bg-[#d7f36a]/10 text-[#d7f36a] border border-[#d7f36a]/25 shadow-sm"
-                    : "text-zinc-400 hover:bg-[#202a23] hover:text-zinc-200"
-                )}
-              >
-                <Library className="w-4 h-4 shrink-0" />
-                <span>All Documents</span>
-                <span className="ml-auto text-[11px] opacity-60 font-mono">
-                  [{books.length}]
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setStatusFilter("reading")}
-                className={cn(
-                  "w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-mono font-medium transition-colors cursor-pointer",
-                  statusFilter === "reading"
-                    ? "bg-[#d7f36a]/10 text-[#d7f36a] border border-[#d7f36a]/25 shadow-sm"
-                    : "text-zinc-400 hover:bg-[#202a23] hover:text-zinc-200"
-                )}
-              >
-                <Book className="w-4 h-4 shrink-0" />
-                <span>In Progress</span>
-                <span className="ml-auto text-[11px] opacity-60 font-mono">
-                  [{bookCounts.reading}]
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setStatusFilter("plan_to_read")}
-                className={cn(
-                  "w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-mono font-medium transition-colors cursor-pointer",
-                  statusFilter === "plan_to_read"
-                    ? "bg-[#d7f36a]/10 text-[#d7f36a] border border-[#d7f36a]/25 shadow-sm"
-                    : "text-zinc-400 hover:bg-[#202a23] hover:text-zinc-200"
-                )}
-              >
-                <Clock className="w-4 h-4 shrink-0" />
-                <span>Want to Read</span>
-                <span className="ml-auto text-[11px] opacity-60 font-mono">
-                  [{bookCounts.plan_to_read}]
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setStatusFilter("completed")}
-                className={cn(
-                  "w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-mono font-medium transition-colors cursor-pointer",
-                  statusFilter === "completed"
-                    ? "bg-[#d7f36a]/10 text-[#d7f36a] border border-[#d7f36a]/25 shadow-sm"
-                    : "text-zinc-400 hover:bg-[#202a23] hover:text-zinc-200"
-                )}
-              >
-                <CheckCircle className="w-4 h-4 shrink-0" />
-                <span>Finished</span>
-                <span className="ml-auto text-[11px] opacity-60 font-mono">
-                  [{bookCounts.completed}]
-                </span>
-              </button>
-            </div>
-          </div>
-
-          {/* Tags Filter */}
-          <div>
-            <div className="flex items-center justify-between mb-3 px-3">
-              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
-                02 // Tags
-              </p>
-              {activeTagId && (
-                <button
-                  type="button"
-                  onClick={() => setActiveTagId(null)}
-                  className="text-[11px] font-mono text-zinc-500 hover:text-zinc-300"
-                >
-                  Clear
-                </button>
-              )}
-            </div>
-
-            {allUserTags.length > 0 ? (
-              <div className="flex flex-wrap gap-1.5 px-2">
-                {allUserTags.map((tag) => (
-                  <button
-                    key={tag.id}
-                    type="button"
-                    onClick={() => setActiveTagId(activeTagId === tag.id ? null : tag.id)}
-                    className={cn(
-                      "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono transition-all cursor-pointer",
-                      activeTagId === tag.id
-                        ? "bg-[#d7f36a] text-[#17201b] font-bold shadow-sm"
-                        : "bg-[#1b241e] text-zinc-400 hover:text-zinc-200 border border-[#344137]"
-                    )}
-                  >
-                    <Tag className="w-3 h-3" />
-                    {tag.name}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <p className="text-xs font-mono text-zinc-500 italic px-3">No tags created yet</p>
-            )}
-          </div>
-
-          {/* Shelves Sidebar */}
-          <div>
-            <ShelvesSidebar
-              activeShelfId={activeShelfId}
-              onSelectShelf={setActiveShelfId}
-              refreshKey={shelvesRefreshKey}
-              onShelvesLoaded={setShelves}
-            />
-          </div>
-        </div>
+    <div className="max-w-7xl mx-auto px-5 sm:px-8 py-7 sm:py-10 flex flex-col lg:flex-row gap-8">
+      {/* Desktop Collections Rail */}
+      <aside className="hidden lg:block w-60 shrink-0">
+        <div className="sticky top-8 pt-surface rounded-2xl p-4">{filterRailContent}</div>
       </aside>
 
-      {/* =========================================================================
-                              MAIN CONTENT AREA
-      ========================================================================= */}
-      <main className="flex-1 min-w-0 md:pl-2 space-y-8">
-        {/* Editorial Section Header */}
-        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#344137]/60">
+      {/* Main Catalog Workspace */}
+      <div className="flex-1 min-w-0 space-y-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 mb-1.5">
-              <span className="w-2 h-2 rounded-full bg-[#d7f36a]" />
-              <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#d7f36a]">
-                Document Repository
-              </span>
-            </div>
-            <h1 className="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight">
+            <h1 className="font-editorial text-3xl sm:text-4xl font-medium tracking-tight text-[var(--pt-ink)]">
               {activeShelfId
-                ? shelves.find((s) => s.id === activeShelfId)?.name || "Shelf View"
+                ? shelves.find((s) => s.id === activeShelfId)?.name || "Shelf"
                 : statusFilter === "all"
-                ? "Library Collection"
+                ? "Library Catalog"
                 : statusFilter === "reading"
                 ? "Currently Reading"
                 : statusFilter === "plan_to_read"
                 ? "Want to Read"
-                : "Finished Documents"}
+                : "Finished Volumes"}
             </h1>
-            <p className="text-xs sm:text-sm text-zinc-400 font-mono mt-1">
-              {filteredBooks.length} {filteredBooks.length === 1 ? "document" : "documents"} indexed in personal workspace
+            <p className="text-xs sm:text-sm text-[var(--pt-ink-muted)] mt-1 font-mono tabular-nums">
+              {filteredBooks.length} {filteredBooks.length === 1 ? "edition" : "editions"}
             </p>
           </div>
 
-          <div className="shrink-0">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen(true)}
+              className="lg:hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-xs font-medium text-[var(--pt-ink)] cursor-pointer"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--pt-accent)]" />
+              <span>Collections</span>
+              {activeFiltersCount > 0 && (
+                <span className="rounded-full bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] px-1.5 text-[10px] font-mono">
+                  {activeFiltersCount}
+                </span>
+              )}
+            </button>
+
             <BookUploader onUploadComplete={fetchLibraryData} />
           </div>
-        </header>
+        </div>
 
-        {/* Toolbar Strip: Search, Sort, View Switcher */}
+        {/* Search, Sort & View Switcher */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          {/* Search Input with Clear Button */}
           <div className="relative flex-1 group">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 group-focus-within:text-[#d7f36a] transition-colors" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--pt-ink-subtle)] group-focus-within:text-[var(--pt-accent)] transition-colors" />
             <input
               ref={searchInputRef}
               type="text"
-              placeholder="Search by title, author, or keyword... (/)"
+              placeholder="Search title or author (/)"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-[#1b241e] border border-[#344137] focus:outline-none focus:border-[#d7f36a]/60 text-xs sm:text-sm text-zinc-100 placeholder-zinc-500 font-sans transition-colors"
+              className="w-full pl-10 pr-9 py-2.5 rounded-full bg-[var(--pt-surface)] border border-[var(--pt-border)] focus:outline-none focus:border-[var(--pt-accent)] text-sm text-[var(--pt-ink)] placeholder:text-[var(--pt-ink-subtle)] transition-colors"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-zinc-500 hover:text-zinc-200"
+                aria-label="Clear search"
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[var(--pt-ink-subtle)] hover:text-[var(--pt-ink)] cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -550,89 +605,106 @@ export default function LibraryPage() {
           </div>
 
           <div className="flex items-center gap-2.5">
-            {/* Sort Selector */}
             <div className="relative">
               <select
+                aria-label="Sort books"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortMode)}
-                className="appearance-none pl-3.5 pr-8 py-2.5 rounded-xl bg-[#1b241e] border border-[#344137] text-xs font-mono text-zinc-300 focus:outline-none focus:border-[#d7f36a]/60 cursor-pointer"
+                className="appearance-none pl-3.5 pr-8 py-2.5 rounded-full bg-[var(--pt-surface)] border border-[var(--pt-border)] text-xs font-medium text-[var(--pt-ink)] focus:outline-none focus:border-[var(--pt-accent)] cursor-pointer"
               >
-                <option value="recent">Sort: Recently Opened</option>
-                <option value="title">Sort: Title (A-Z)</option>
-                <option value="progress">Sort: Progress (%)</option>
+                <option value="recent">Recently Opened</option>
+                <option value="title">Title (A to Z)</option>
+                <option value="progress">Progress</option>
               </select>
-              <ArrowDownAZ className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-500 pointer-events-none" />
+              <ArrowDownAZ className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--pt-ink-subtle)] pointer-events-none" />
             </div>
 
-            {/* Grid / List Switcher */}
-            <div className="flex items-center bg-[#1b241e] border border-[#344137] rounded-xl p-1 shrink-0">
-              <button
-                type="button"
-                onClick={() => setViewMode("grid")}
-                className={cn(
-                  "p-1.5 rounded-lg transition-all cursor-pointer",
-                  viewMode === "grid"
-                    ? "bg-[#202a23] text-[#d7f36a] shadow-sm"
-                    : "text-zinc-500 hover:text-zinc-300"
-                )}
-                title="Grid view"
-                aria-label="Grid view"
-              >
-                <LayoutGrid className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("list")}
-                className={cn(
-                  "p-1.5 rounded-lg transition-all cursor-pointer",
-                  viewMode === "list"
-                    ? "bg-[#202a23] text-[#d7f36a] shadow-sm"
-                    : "text-zinc-500 hover:text-zinc-300"
-                )}
-                title="List view"
-                aria-label="List view"
-              >
-                <List className="w-4 h-4" />
-              </button>
+            <div
+              role="group"
+              aria-label="Library view mode"
+              className="inline-flex items-center rounded-full bg-[var(--pt-surface)] border border-[var(--pt-border)] p-1 shrink-0"
+            >
+              {(
+                [
+                  { id: "carousel" as const, label: "Carousel view", icon: GalleryHorizontalEnd },
+                  { id: "grid" as const, label: "Grid view", icon: LayoutGrid },
+                  { id: "list" as const, label: "List view", icon: List },
+                ] as const
+              ).map((mode) => {
+                const Icon = mode.icon;
+                const active = viewMode === mode.id;
+                return (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    onClick={() => setViewMode(mode.id)}
+                    aria-label={mode.label}
+                    aria-pressed={active}
+                    className={cn(
+                      "p-1.5 rounded-full transition-colors cursor-pointer",
+                      active
+                        ? "bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]"
+                        : "text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
+                    )}
+                  >
+                    <Icon className="w-4 h-4" />
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
 
-        {/* Filter Pills / Active Search Indicator */}
-        {(activeTagId || activeShelfId || statusFilter !== "all" || searchQuery) && (
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className="font-mono text-[11px] text-zinc-500 uppercase">Active Filters:</span>
+        {/* Active Filter Chips */}
+        {activeFiltersCount > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
             {statusFilter !== "all" && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#202a23] border border-[#344137] text-xs font-mono text-zinc-300">
-                Status: {statusFilter}
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--pt-surface)] border border-[var(--pt-border)] text-xs text-[var(--pt-ink)]">
+                Status: {statusFilter.replace(/_/g, " ")}
                 <button
                   type="button"
                   onClick={() => setStatusFilter("all")}
-                  className="hover:text-red-400 ml-1"
+                  aria-label="Clear status filter"
+                  className="hover:text-[var(--pt-accent)] cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
+            {activeShelfId && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--pt-surface)] border border-[var(--pt-border)] text-xs text-[var(--pt-ink)]">
+                Shelf: {shelves.find((s) => s.id === activeShelfId)?.name}
+                <button
+                  type="button"
+                  onClick={() => setActiveShelfId(null)}
+                  aria-label="Clear shelf filter"
+                  className="hover:text-[var(--pt-accent)] cursor-pointer"
                 >
                   <X className="w-3 h-3" />
                 </button>
               </span>
             )}
             {activeTagId && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#d7f36a]/10 border border-[#d7f36a]/20 text-xs font-mono text-[#d7f36a]">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--pt-accent-soft)] border border-[var(--pt-accent)] text-xs text-[var(--pt-accent)]">
                 Tag: {allUserTags.find((t) => t.id === activeTagId)?.name}
                 <button
                   type="button"
                   onClick={() => setActiveTagId(null)}
-                  className="hover:text-red-400 ml-1"
+                  aria-label="Clear tag filter"
+                  className="hover:opacity-75 cursor-pointer"
                 >
                   <X className="w-3 h-3" />
                 </button>
               </span>
             )}
             {searchQuery && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#202a23] border border-[#344137] text-xs font-mono text-zinc-300">
-                Query: &ldquo;{searchQuery}&rdquo;
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--pt-surface)] border border-[var(--pt-border)] text-xs text-[var(--pt-ink)]">
+                Search: &ldquo;{searchQuery}&rdquo;
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="hover:text-red-400 ml-1"
+                  aria-label="Clear search query"
+                  className="hover:text-[var(--pt-accent)] cursor-pointer"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -641,41 +713,76 @@ export default function LibraryPage() {
           </div>
         )}
 
-        {/* =========================================================================
-                                DOCUMENT COLLECTION DISPLAY
-        ========================================================================= */}
+        {/* Document Collection Display */}
         {filteredBooks.length === 0 ? (
-          <div className="text-center py-20 px-6 bg-[#1b241e]/50 rounded-2xl border border-[#344137] space-y-4">
-            <div className="w-14 h-14 rounded-2xl bg-[#202a23] border border-[#344137] flex items-center justify-center mx-auto text-zinc-500">
-              {books.length === 0 ? <Sparkles className="w-6 h-6 text-[#d7f36a]" /> : <Filter className="w-6 h-6" />}
+          <div className="pt-surface rounded-3xl py-16 px-6 text-center space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-[var(--pt-surface-raised)] flex items-center justify-center mx-auto text-[var(--pt-ink-muted)]">
+              <Filter className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="font-display text-xl font-bold text-zinc-200">
-                {books.length === 0 ? "No documents uploaded yet" : "No matching documents"}
+              <h2 className="font-editorial text-2xl font-medium text-[var(--pt-ink)]">
+                {books.length === 0 ? "No volumes imported yet" : "No matching volumes"}
               </h2>
-              <p className="text-sm text-zinc-500 max-w-sm mx-auto mt-1">
+              <p className="text-sm text-[var(--pt-ink-muted)] max-w-sm mx-auto mt-1">
                 {books.length === 0
-                  ? "Import an EPUB file to populate your personal library."
-                  : "Try clearing your search query or removing active status and shelf filters."}
+                  ? "Import an EPUB file to begin building your reading library."
+                  : "Try clearing your search or removing active shelf and tag filters."}
               </p>
             </div>
             {books.length > 0 && (
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-[#202a23] hover:bg-[#263229] border border-[#344137] text-xs font-mono text-[#d7f36a] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-[var(--pt-surface-raised)] border border-[var(--pt-border)] text-xs font-medium text-[var(--pt-accent)] cursor-pointer"
               >
-                Clear all active filters
+                Clear filters
               </button>
             )}
           </div>
-        ) : (
-          <div className={viewMode === "grid" ? "library-book-grid" : "space-y-3"}>
-            {filteredBooks.map(renderCard)}
+        ) : viewMode === "carousel" ? (
+          <div className="space-y-9">
+            {carouselGroups.map((group) => (
+              <BookCarousel
+                key={group.id}
+                ariaLabel={group.title}
+                title={group.title}
+                items={group.items}
+                variant={group.variant}
+                align="start"
+              />
+            ))}
           </div>
+        ) : viewMode === "grid" ? (
+          <div className="library-book-grid">
+            {filteredBooks.map((book) => renderBookCard(book, "grid"))}
+          </div>
+        ) : (
+          <div className="space-y-3">{filteredBooks.map((book) => renderBookCard(book, "list"))}</div>
         )}
 
-        {/* Collections Dialog */}
+        {/* Mobile Collections Filter Dialog */}
+        <ModalDialog
+          open={mobileFiltersOpen}
+          onClose={() => setMobileFiltersOpen(false)}
+          ariaLabel="Collections and filters"
+          className="max-w-sm overflow-hidden"
+        >
+          <div className="p-5 bg-[var(--pt-surface)] text-[var(--pt-ink)] max-h-[82dvh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-[var(--pt-border)]">
+              <h2 className="font-editorial text-xl font-medium">Collections</h2>
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(false)}
+                aria-label="Close collections"
+                className="p-1.5 rounded-lg text-[var(--pt-ink-muted)] hover:bg-[var(--pt-surface-raised)] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            {filterRailContent}
+          </div>
+        </ModalDialog>
+
         {managingCollectionsForBook && (
           <ManageCollectionsDialog
             bookId={managingCollectionsForBook.id}
@@ -690,7 +797,6 @@ export default function LibraryPage() {
           />
         )}
 
-        {/* Metadata Editor Dialog */}
         {editingBook && (
           <EditBookMetadataDialog
             bookId={editingBook.book_id}
@@ -704,7 +810,7 @@ export default function LibraryPage() {
             onSaved={(metadata) => handleMetadataSaved(editingBook.book_id, metadata)}
           />
         )}
-      </main>
+      </div>
     </div>
   );
 }

@@ -18,7 +18,7 @@ import {
 } from "@/lib/offline-queue";
 import { getBookmarks } from "@/app/actions/reader.actions";
 import { updateReadingStatus } from "@/app/actions/library.actions";
-import { ArrowLeft, ArrowRight, CheckCircle2, Pause, Play, Square, Volume2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Pause, Play, Square, Volume2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatAnnotationsMarkdown } from "@/lib/export-markdown";
 import {
@@ -359,8 +359,8 @@ export function EpubReader({
     };
 
     const fontFamilies = {
-      serif: "'Source Serif 4', Georgia, 'Times New Roman', serif",
-      "sans-serif": "'DM Sans', system-ui, -apple-system, sans-serif",
+      serif: "'Newsreader', Georgia, 'Times New Roman', serif",
+      "sans-serif": "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
       dyslexic: "OpenDyslexic, 'Comic Sans MS', sans-serif",
     };
 
@@ -479,7 +479,7 @@ export function EpubReader({
         );
         applied.set(hl.id, { cfiRange: hl.cfi_range, color: hl.color });
       } catch {
-        /* ignore — CFI may be malformed or not yet parsed */
+        /* ignore: CFI may be malformed or not yet parsed */
       }
     }
   }, [highlights, renditionVersion]);
@@ -523,9 +523,9 @@ export function EpubReader({
       style.innerHTML = `
         ::-webkit-scrollbar { width: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: rgba(215, 243, 106, 0.3); border-radius: 3px; }
-        ::-webkit-scrollbar-thumb:hover { background: rgba(215, 243, 106, 0.6); }
-        ::selection { background: rgba(215, 243, 106, 0.35); }
+        ::-webkit-scrollbar-thumb { background: rgba(178, 67, 39, 0.28); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(178, 67, 39, 0.55); }
+        ::selection { background: rgba(178, 67, 39, 0.25); }
         .epub-highlight { fill-opacity: 0.35 !important; mix-blend-mode: multiply; }
       `;
       contents.document.head.appendChild(style);
@@ -1276,10 +1276,10 @@ export function EpubReader({
   }, [handleToggleBookmark, handleToggleTTS, navigateTo, toc, updateSettings]);
 
   const bgColors = {
-    light: "bg-[#f5f2eb]",
-    dark: "bg-[#101317]",
-    sepia: "bg-[#ede8db]",
-    eink: "bg-[#ecece8]",
+    light: "bg-[#f2ede3]",
+    dark: "bg-[#0e0c0a]",
+    sepia: "bg-[#e7decb]",
+    eink: "bg-[#e9e9e4]",
   };
   const widthClasses = {
     narrow: "max-w-2xl",
@@ -1311,15 +1311,15 @@ export function EpubReader({
     >
       {/* End-of-Book Completion Prompt */}
       {showFinishPrompt && !finishPromptDismissed && (
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#1b241e] text-zinc-100 border border-[#d7f36a]/40 px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-4 animate-in slide-in-from-bottom-5">
-          <CheckCircle2 className="w-4 h-4 text-[#d7f36a] shrink-0" />
-          <span className="text-xs font-mono">You&apos;ve reached the end of this book.</span>
-          <div className="flex gap-2">
+        <div className="pt-glass absolute bottom-6 left-1/2 -translate-x-1/2 z-50 text-[var(--pt-ink)] px-5 py-3 rounded-full flex items-center gap-3.5 max-w-[calc(100vw-2rem)]">
+          <CheckCircle2 className="w-4 h-4 text-[var(--pt-sage)] shrink-0" />
+          <span className="text-xs font-medium truncate">Reached the end of this book.</span>
+          <div className="flex gap-1.5 shrink-0">
             <button
               type="button"
               disabled={markingFinished}
               onClick={() => void handleMarkFinished()}
-              className="px-3 py-1 bg-[#d7f36a] text-[#17201b] font-mono text-xs font-bold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+              className="px-3.5 py-1 bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] text-xs font-semibold rounded-full transition-colors cursor-pointer disabled:opacity-50"
             >
               {markingFinished ? "Saving..." : "Mark Finished"}
             </button>
@@ -1329,7 +1329,7 @@ export function EpubReader({
                 setShowFinishPrompt(false);
                 setFinishPromptDismissed(true);
               }}
-              className="px-3 py-1 hover:bg-[#202a23] text-zinc-400 font-mono text-xs rounded-lg transition-colors cursor-pointer"
+              className="px-3 py-1 hover:bg-[var(--pt-surface-raised)] text-[var(--pt-ink-muted)] text-xs rounded-full transition-colors cursor-pointer"
             >
               Dismiss
             </button>
@@ -1339,23 +1339,23 @@ export function EpubReader({
 
       {/* Real-time Sync Prompt */}
       {syncPrompt && (
-        <div className="absolute top-20 left-1/2 -translate-x-1/2 z-50 bg-[#1b241e] text-zinc-100 border border-[#d7f36a]/40 px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-4 animate-in slide-in-from-top-5">
-          <span className="text-xs font-mono">Synced to newer position on remote device.</span>
-          <div className="flex gap-2">
+        <div className="pt-glass absolute top-20 left-1/2 -translate-x-1/2 z-50 text-[var(--pt-ink)] px-5 py-3 rounded-full flex items-center gap-3.5 max-w-[calc(100vw-2rem)]">
+          <span className="text-xs font-medium truncate">Newer position synced from another device.</span>
+          <div className="flex gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => {
                 navigateTo(syncPrompt.cfi);
                 setSyncPrompt(null);
               }}
-              className="px-3 py-1 bg-[#d7f36a] text-[#17201b] font-mono text-xs font-bold rounded-lg transition-colors cursor-pointer"
+              className="px-3.5 py-1 bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] text-xs font-semibold rounded-full transition-colors cursor-pointer"
             >
               Jump
             </button>
             <button
               type="button"
               onClick={() => setSyncPrompt(null)}
-              className="px-3 py-1 hover:bg-[#202a23] text-zinc-400 font-mono text-xs rounded-lg transition-colors cursor-pointer"
+              className="px-3 py-1 hover:bg-[var(--pt-surface-raised)] text-[var(--pt-ink-muted)] text-xs rounded-full transition-colors cursor-pointer"
             >
               Dismiss
             </button>
@@ -1410,17 +1410,17 @@ export function EpubReader({
       {distractionFree && (
         <aside
           aria-label="Zen mode status"
-          className="fixed top-4 right-4 z-40 flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#17201b]/90 backdrop-blur-md border border-[#344137] text-[11px] font-mono text-zinc-300 opacity-60 hover:opacity-100 transition-opacity"
+          className="pt-glass fixed top-4 right-4 z-40 flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-mono text-[var(--pt-ink)] opacity-75 hover:opacity-100 transition-opacity"
         >
-          <span className="w-1.5 h-1.5 rounded-full bg-[#d7f36a] animate-pulse" />
-          Zen Mode (Press F or Esc)
+          <span className="w-1.5 h-1.5 rounded-full bg-[var(--pt-accent)]" />
+          <span>Zen Mode (F or Esc)</span>
           <button
             type="button"
             onClick={() => setDistractionFree(false)}
-            className="ml-1 p-0.5 hover:text-white cursor-pointer"
+            className="ml-0.5 p-0.5 text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)] cursor-pointer"
             aria-label="Exit Zen mode"
           >
-            ✕
+            <X className="w-3 h-3" />
           </button>
         </aside>
       )}
@@ -1429,8 +1429,8 @@ export function EpubReader({
       <button
         type="button"
         onClick={() => turnPage("prev")}
-        className="hidden md:flex absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-[#17201b]/70 backdrop-blur-md border border-[#344137] text-zinc-400 hover:text-[#d7f36a] hover:bg-[#202a23] items-center justify-center opacity-25 hover:opacity-100 transition-all cursor-pointer shadow-lg hover:scale-105"
-        title="Previous Page (←)"
+        className="pt-glass hidden md:flex absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full text-[var(--pt-ink-muted)] hover:text-[var(--pt-accent)] items-center justify-center opacity-35 hover:opacity-100 transition-all cursor-pointer"
+        title="Previous Page (Left Arrow)"
         aria-label="Previous Page"
       >
         <ArrowLeft className="w-4 h-4" />
@@ -1439,8 +1439,8 @@ export function EpubReader({
       <button
         type="button"
         onClick={() => turnPage("next")}
-        className="hidden md:flex absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-[#17201b]/70 backdrop-blur-md border border-[#344137] text-zinc-400 hover:text-[#d7f36a] hover:bg-[#202a23] items-center justify-center opacity-25 hover:opacity-100 transition-all cursor-pointer shadow-lg hover:scale-105"
-        title="Next Page (→)"
+        className="pt-glass hidden md:flex absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full text-[var(--pt-ink-muted)] hover:text-[var(--pt-accent)] items-center justify-center opacity-35 hover:opacity-100 transition-all cursor-pointer"
+        title="Next Page (Right Arrow)"
         aria-label="Next Page"
       >
         <ArrowRight className="w-4 h-4" />
@@ -1450,16 +1450,16 @@ export function EpubReader({
       {isReadingAloud && ttsProgress && (
         <aside
           aria-label="Read aloud playback"
-          className="fixed bottom-5 left-4 z-40 flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-[#17201b]/95 backdrop-blur-md border border-[#d7f36a]/40 text-xs font-mono text-zinc-200 shadow-2xl"
+          className="pt-glass fixed bottom-5 left-4 z-40 flex items-center gap-2.5 px-3.5 py-2 rounded-full text-xs font-mono text-[var(--pt-ink)]"
         >
-          <Volume2 className="w-3.5 h-3.5 text-[#d7f36a] animate-pulse" />
-          <span className="text-[11px]">
-            {ttsProgress.current}/{ttsProgress.total} · {settings.ttsRate}x
+          <Volume2 className="w-3.5 h-3.5 text-[var(--pt-accent)]" />
+          <span className="text-[11px] tabular-nums">
+            {ttsProgress.current}/{ttsProgress.total} ({settings.ttsRate}x)
           </span>
           <button
             type="button"
             onClick={handlePauseResumeTTS}
-            className="p-1 rounded-full hover:bg-[#263229] text-[#d7f36a] cursor-pointer"
+            className="p-1 rounded-full hover:bg-[var(--pt-surface-raised)] text-[var(--pt-accent)] cursor-pointer"
             title={ttsPaused ? "Resume Read Aloud" : "Pause Read Aloud"}
             aria-label={ttsPaused ? "Resume Read Aloud" : "Pause Read Aloud"}
           >
@@ -1468,7 +1468,7 @@ export function EpubReader({
           <button
             type="button"
             onClick={stopTTS}
-            className="p-1 rounded-full hover:bg-red-950/40 text-zinc-400 hover:text-red-300 cursor-pointer"
+            className="p-1 rounded-full hover:bg-red-500/15 text-[var(--pt-ink-muted)] hover:text-red-500 cursor-pointer"
             title="Stop Read Aloud"
             aria-label="Stop Read Aloud"
           >
@@ -1546,8 +1546,8 @@ export function EpubReader({
                 className={cn(
                   "h-10 border-y",
                   settings.theme === "dark"
-                    ? "bg-[#d7f36a]/[0.08] border-[#d7f36a]/30"
-                    : "bg-amber-300/20 border-amber-500/35"
+                    ? "bg-[#e47d5d]/[0.1] border-[#e47d5d]/35"
+                    : "bg-[#b24327]/[0.08] border-[#b24327]/30"
                 )}
               />
             </div>
@@ -1562,11 +1562,11 @@ export function EpubReader({
         </div>
       </div>
 
-      {/* Ambient Reading Progress Bar */}
+      {/* Ambient Reading Progress Hairline */}
       {!distractionFree && (
-        <div className={`h-1 ${settings.theme === "dark" ? "bg-[#121a15]" : "bg-zinc-300/60"}`}>
+        <div className={settings.theme === "dark" ? "h-1 bg-[#1b1815]" : "h-1 bg-black/10"}>
           <div
-            className="h-full bg-gradient-to-r from-[#d7f36a] to-[#bfdc51] shadow-[0_0_8px_rgba(215,243,106,0.35)] transition-all duration-300"
+            className="h-full bg-[var(--pt-accent)] transition-all duration-300"
             style={{ width: `${progress}%` }}
           />
         </div>

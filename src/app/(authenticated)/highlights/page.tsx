@@ -36,7 +36,7 @@ interface HighlightRow {
 }
 
 const COLOR_FILTERS: Array<{ id: HighlightColor | "all"; label: string; dot?: string }> = [
-  { id: "all", label: "All Colors" },
+  { id: "all", label: "All Ink" },
   { id: "yellow", label: "Yellow", dot: HIGHLIGHT_COLORS.yellow },
   { id: "green", label: "Green", dot: HIGHLIGHT_COLORS.green },
   { id: "blue", label: "Blue", dot: HIGHLIGHT_COLORS.blue },
@@ -73,7 +73,7 @@ export default function HighlightsPage() {
       setHighlights((data as unknown as HighlightRow[]) || []);
     } catch (err) {
       console.error("Failed to load highlights:", err);
-      toast.error("Could not load reading notes");
+      toast.error("Could not load highlights");
     } finally {
       setLoading(false);
     }
@@ -203,11 +203,14 @@ export default function HighlightsPage() {
 
   if (loading) {
     return (
-      <div className="max-w-5xl mx-auto px-4 md:px-8 py-10 space-y-4">
-        <div className="h-10 w-64 rounded-xl bg-zinc-800/40 animate-pulse" />
+      <div className="max-w-5xl mx-auto px-5 sm:px-8 py-10 space-y-5">
+        <div className="h-10 w-64 rounded-xl bg-[var(--pt-surface-raised)] animate-pulse" />
         <div className="grid gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-32 rounded-2xl bg-zinc-800/30 animate-pulse" />
+            <div
+              key={i}
+              className="h-32 rounded-2xl bg-[var(--pt-surface-raised)] animate-pulse"
+            />
           ))}
         </div>
       </div>
@@ -215,20 +218,14 @@ export default function HighlightsPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10 space-y-8 text-zinc-100">
-      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#344137]/60">
+    <div className="max-w-5xl mx-auto px-5 sm:px-8 py-7 sm:py-10 space-y-8">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1.5">
-            <span className="w-2 h-2 rounded-full bg-[#d7f36a]" />
-            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#d7f36a]">
-              Knowledge Notebook
-            </span>
-          </div>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight">
-            Highlights &amp; Margin Notes
+          <h1 className="font-editorial text-3xl sm:text-4xl font-medium tracking-tight text-[var(--pt-ink)]">
+            Highlights &amp; Marginalia
           </h1>
-          <p className="text-xs sm:text-sm text-zinc-400 font-mono mt-1">
-            {filteredHighlights.length} of {highlights.length} annotations across {booksWithNotes.length}{" "}
+          <p className="text-xs sm:text-sm text-[var(--pt-ink-muted)] font-mono mt-1 tabular-nums">
+            {filteredHighlights.length} of {highlights.length} notes across {booksWithNotes.length}{" "}
             {booksWithNotes.length === 1 ? "book" : "books"}
           </p>
         </div>
@@ -237,31 +234,31 @@ export default function HighlightsPage() {
           type="button"
           onClick={handleExportFilteredMarkdown}
           disabled={filteredHighlights.length === 0}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#d7f36a] hover:bg-[#e7f4ad] text-[#17201b] font-display font-semibold text-xs transition-all disabled:opacity-40 cursor-pointer shrink-0"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--pt-accent)] hover:bg-[var(--pt-accent-hover)] text-[var(--pt-accent-ink)] font-semibold text-xs transition-colors disabled:opacity-40 cursor-pointer shrink-0"
         >
           <Download className="w-3.5 h-3.5" />
-          Export Markdown ({filteredHighlights.length})
+          <span>Export Markdown ({filteredHighlights.length})</span>
         </button>
-      </header>
+      </div>
 
       {/* Search & Filter Controls */}
       <section className="space-y-4">
         <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+          <div className="relative flex-1 group">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--pt-ink-subtle)] group-focus-within:text-[var(--pt-accent)] transition-colors" />
             <input
               ref={searchInputRef}
               type="text"
-              placeholder="Search passages, notes, book titles, or authors... (/)"
+              placeholder="Search passages, notes, titles, or authors (/)"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-[#1b241e] border border-[#344137] focus:outline-none focus:border-[#d7f36a]/60 text-xs sm:text-sm text-zinc-100 placeholder-zinc-500"
+              className="w-full pl-10 pr-9 py-2.5 rounded-full bg-[var(--pt-surface)] border border-[var(--pt-border)] focus:outline-none focus:border-[var(--pt-accent)] text-sm text-[var(--pt-ink)] placeholder:text-[var(--pt-ink-subtle)]"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-zinc-500 hover:text-zinc-200 cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[var(--pt-ink-subtle)] hover:text-[var(--pt-ink)] cursor-pointer"
                 aria-label="Clear search"
               >
                 <X className="w-3.5 h-3.5" />
@@ -273,7 +270,7 @@ export default function HighlightsPage() {
             aria-label="Filter by book"
             value={selectedBookId}
             onChange={(e) => setSelectedBookId(e.target.value)}
-            className="px-3.5 py-2.5 rounded-xl bg-[#1b241e] border border-[#344137] text-xs font-mono text-zinc-300 focus:outline-none focus:border-[#d7f36a]/60 cursor-pointer"
+            className="px-4 py-2.5 rounded-full bg-[var(--pt-surface)] border border-[var(--pt-border)] text-xs font-medium text-[var(--pt-ink)] focus:outline-none focus:border-[var(--pt-accent)] cursor-pointer"
           >
             <option value="all">All Books ({highlights.length})</option>
             {booksWithNotes.map((book) => (
@@ -285,89 +282,97 @@ export default function HighlightsPage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {COLOR_FILTERS.map((cf) => (
-            <button
-              key={cf.id}
-              type="button"
-              onClick={() => setSelectedColor(cf.id)}
-              className={cn(
-                "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono border transition-all cursor-pointer",
-                selectedColor === cf.id
-                  ? "bg-[#d7f36a] text-[#17201b] border-[#d7f36a] font-bold"
-                  : "bg-[#1b241e] text-zinc-400 border-[#344137] hover:text-zinc-200"
-              )}
-            >
-              {cf.dot && (
-                <span className="w-2.5 h-2.5 rounded-full border border-black/20" style={{ backgroundColor: cf.dot }} />
-              )}
-              {cf.label}
-            </button>
-          ))}
+          {COLOR_FILTERS.map((cf) => {
+            const active = selectedColor === cf.id;
+            return (
+              <button
+                key={cf.id}
+                type="button"
+                onClick={() => setSelectedColor(cf.id)}
+                className={cn(
+                  "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs border transition-colors cursor-pointer",
+                  active
+                    ? "bg-[var(--pt-ink)] text-[var(--pt-bg)] border-transparent font-medium"
+                    : "bg-[var(--pt-surface)] text-[var(--pt-ink-muted)] border-[var(--pt-border)] hover:text-[var(--pt-ink)]"
+                )}
+              >
+                {cf.dot && (
+                  <span
+                    className="w-2.5 h-2.5 rounded-full border border-black/20"
+                    style={{ backgroundColor: cf.dot }}
+                  />
+                )}
+                <span>{cf.label}</span>
+              </button>
+            );
+          })}
         </div>
       </section>
 
-      {/* Highlights Stream */}
+      {/* Archival Quotation Cards */}
       {filteredHighlights.length === 0 ? (
-        <div className="text-center py-20 px-6 bg-[#1b241e]/60 rounded-2xl border border-[#344137] space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-[#202a23] border border-[#344137] flex items-center justify-center mx-auto text-[#d7f36a]">
+        <div className="pt-surface rounded-3xl text-center py-16 px-6 space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-[var(--pt-accent-soft)] flex items-center justify-center mx-auto text-[var(--pt-accent)]">
             <Highlighter className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="font-display text-xl font-bold text-zinc-200">
+            <h2 className="font-editorial text-2xl font-medium text-[var(--pt-ink)]">
               {highlights.length === 0 ? "No highlights captured yet" : "No matching highlights"}
             </h2>
-            <p className="text-sm text-zinc-500 max-w-md mx-auto mt-1">
+            <p className="text-sm text-[var(--pt-ink-muted)] max-w-md mx-auto mt-1">
               {highlights.length === 0
-                ? "Select any passage while reading an EPUB to highlight it in color, attach margin notes, and collect quotes here."
-                : "Try adjusting your search query, book filter, or highlight color."}
+                ? "Select any passage while reading an EPUB to save highlights, attach margin notes, and collect citations here."
+                : "Try adjusting your search query, book filter, or ink color."}
             </p>
           </div>
           {highlights.length === 0 && (
             <Link
               href="/shelf"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#202a23] hover:bg-[#263229] border border-[#344137] text-xs font-mono text-[#d7f36a]"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--pt-surface-raised)] border border-[var(--pt-border)] text-xs font-medium text-[var(--pt-accent)]"
             >
               <BookOpen className="w-3.5 h-3.5" />
-              Open Shelf
+              <span>Open Shelf</span>
             </Link>
           )}
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-4">
           {filteredHighlights.map((hl) => {
             const swatch = HIGHLIGHT_COLORS[hl.color as HighlightColor] || hl.color || "#fef08a";
             return (
               <article
                 key={hl.id}
-                className="rounded-2xl bg-[#1b241e] border border-[#344137] p-5 space-y-3 transition-colors hover:border-[#4b5a4d]"
+                className="pt-surface rounded-2xl p-5 sm:p-6 space-y-3.5 transition-colors hover:border-[var(--pt-border-strong)]"
                 style={{ borderLeftWidth: "4px", borderLeftColor: swatch }}
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-2 min-w-0">
                     <Link
                       href={`/read/${hl.book_id}`}
-                      className="font-semibold text-[#d7f36a] hover:underline truncate"
+                      className="font-editorial text-base font-medium text-[var(--pt-accent)] hover:underline truncate"
                     >
                       {hl.books?.title || "Untitled Book"}
                     </Link>
                     {hl.books?.author && (
-                      <span className="text-zinc-500 truncate">· {hl.books.author}</span>
+                      <span className="text-[var(--pt-ink-muted)] truncate">
+                        by {hl.books.author}
+                      </span>
                     )}
                   </div>
-                  <span className="text-[11px] text-zinc-500">
+                  <span className="text-[11px] font-mono text-[var(--pt-ink-subtle)]">
                     {new Date(hl.created_at).toLocaleDateString()}
                   </span>
                 </div>
 
                 {hl.text && (
-                  <blockquote className="font-serif text-base leading-relaxed text-zinc-100 pl-3 border-l border-zinc-700/80">
+                  <blockquote className="font-editorial italic text-base sm:text-lg leading-relaxed text-[var(--pt-ink)] pl-3.5 border-l border-[var(--pt-border-strong)]">
                     &ldquo;{hl.text}&rdquo;
                   </blockquote>
                 )}
 
                 {hl.note && (
-                  <div className="flex items-start gap-2 rounded-xl bg-[#121a15] border border-[#344137] p-3 text-xs text-zinc-300">
-                    <MessageSquare className="w-3.5 h-3.5 text-[#d7f36a] mt-0.5 shrink-0" />
+                  <div className="flex items-start gap-2 rounded-xl bg-[var(--pt-bg)] border border-[var(--pt-border)] p-3 text-xs text-[var(--pt-ink-muted)]">
+                    <MessageSquare className="w-3.5 h-3.5 text-[var(--pt-accent)] mt-0.5 shrink-0" />
                     <p className="leading-relaxed">{hl.note}</p>
                   </div>
                 )}
@@ -375,25 +380,25 @@ export default function HighlightsPage() {
                 <div className="flex items-center justify-between pt-1">
                   <Link
                     href={`/read/${hl.book_id}`}
-                    className="inline-flex items-center gap-1.5 text-xs font-mono text-zinc-400 hover:text-[#d7f36a] transition-colors"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--pt-ink-muted)] hover:text-[var(--pt-accent)] transition-colors"
                   >
                     <BookOpen className="w-3.5 h-3.5" />
-                    Open Book
+                    <span>Open Book</span>
                   </Link>
 
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => void handleCopyCitation(hl)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#202a23] hover:bg-[#263229] border border-[#344137] text-xs font-mono text-zinc-300 transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--pt-surface-raised)] border border-[var(--pt-border)] hover:border-[var(--pt-border-strong)] text-xs text-[var(--pt-ink)] transition-colors cursor-pointer"
                     >
                       <Copy className="w-3 h-3" />
-                      Copy Quote
+                      <span>Copy Citation</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleDelete(hl.id)}
-                      className="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-950/20 transition-colors cursor-pointer"
+                      className="p-1.5 rounded-full text-[var(--pt-ink-subtle)] hover:text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
                       aria-label="Delete highlight"
                     >
                       <Trash2 className="w-3.5 h-3.5" />

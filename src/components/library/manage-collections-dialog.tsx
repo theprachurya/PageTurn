@@ -1,18 +1,31 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { X, Plus, Tag as TagIcon, Folder, Loader2, Trash2 } from "lucide-react";
+import { X, Plus, Tag as TagIcon, Folder, Loader2, Trash2, Check } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { 
-  createTag, deleteTag, applyTagToBook, removeTagFromBook,
-  createShelf, addBookToShelf, removeBookFromShelf
+import {
+  createTag,
+  deleteTag,
+  applyTagToBook,
+  removeTagFromBook,
+  createShelf,
+  addBookToShelf,
+  removeBookFromShelf,
 } from "@/app/actions/library.actions";
+import { ModalDialog } from "@/components/ui/modal-dialog";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import type { BookTag, BookShelf } from "@/components/books/book-card";
 
-interface Tag { id: string; name: string; color: string; }
-interface Shelf { id: string; name: string; }
+interface Tag {
+  id: string;
+  name: string;
+  color: string;
+}
+interface Shelf {
+  id: string;
+  name: string;
+}
 
 interface ManageCollectionsDialogProps {
   bookId: string;
@@ -23,28 +36,39 @@ interface ManageCollectionsDialogProps {
   onUpdate: () => void;
 }
 
-export function ManageCollectionsDialog({ bookId, bookTitle, initialTags, initialShelves, onClose, onUpdate }: ManageCollectionsDialogProps) {
+const TAG_PALETTE = ["#b24327", "#2b6750", "#9a6922", "#3b6588", "#6d4c7d", "#c46d3b"];
+
+export function ManageCollectionsDialog({
+  bookId,
+  bookTitle,
+  initialTags,
+  initialShelves,
+  onClose,
+  onUpdate,
+}: ManageCollectionsDialogProps) {
   const [activeTab, setActiveTab] = useState<"tags" | "shelves">("tags");
-  
+
   const [allTags, setAllTags] = useState<Tag[]>([]);
   const [allShelves, setAllShelves] = useState<Shelf[]>([]);
-  
-  const [bookTags, setBookTags] = useState<Set<string>>(new Set(initialTags.map(t => t.id)));
-  const [bookShelves, setBookShelves] = useState<Set<string>>(new Set(initialShelves.map(s => s.id)));
-  
+
+  const [bookTags, setBookTags] = useState<Set<string>>(new Set(initialTags.map((t) => t.id)));
+  const [bookShelves, setBookShelves] = useState<Set<string>>(
+    new Set(initialShelves.map((s) => s.id))
+  );
+
   const [loading, setLoading] = useState(true);
   const [newItemName, setNewItemName] = useState("");
-  const [selectedColor, setSelectedColor] = useState("#d7f36a");
+  const [selectedColor, setSelectedColor] = useState(TAG_PALETTE[0]);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const TAG_PALETTE = ["#d7f36a", "#60a5fa", "#34d399", "#f472b6", "#a78bfa", "#fbbf24"];
 
   useEffect(() => {
     let ignore = false;
 
     async function loadCollections() {
       const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user || ignore) {
         if (!ignore) setLoading(false);
         return;
@@ -52,7 +76,7 @@ export function ManageCollectionsDialog({ bookId, bookTitle, initialTags, initia
 
       const [tagsRes, shelvesRes] = await Promise.all([
         supabase.from("tags").select("*").eq("user_id", user.id).order("name"),
-        supabase.from("shelves").select("*").eq("user_id", user.id).order("name")
+        supabase.from("shelves").select("*").eq("user_id", user.id).order("name"),
       ]);
 
       if (ignore) return;
@@ -114,21 +138,21 @@ export function ManageCollectionsDialog({ bookId, bookTitle, initialTags, initia
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newItemName.trim()) return;
-    
+
     setIsSubmitting(true);
     try {
       if (activeTab === "tags") {
         const newTag = await createTag(newItemName.trim(), selectedColor);
-        setAllTags(prev => [...prev, newTag].sort((a, b) => a.name.localeCompare(b.name)));
+        setAllTags((prev) => [...prev, newTag].sort((a, b) => a.name.localeCompare(b.name)));
         await applyTagToBook(bookId, newTag.id);
-        setBookTags(prev => new Set(prev).add(newTag.id));
+        setBookTags((prev) => new Set(prev).add(newTag.id));
       } else {
         const newShelf = await createShelf(newItemName.trim());
-        setAllShelves(prev => [...prev, newShelf].sort((a, b) => a.name.localeCompare(b.name)));
+        setAllShelves((prev) => [...prev, newShelf].sort((a, b) => a.name.localeCompare(b.name)));
         await addBookToShelf(bookId, newShelf.id);
-        setBookShelves(prev => new Set(prev).add(newShelf.id));
+        setBookShelves((prev) => new Set(prev).add(newShelf.id));
       }
-      
+
       setNewItemName("");
       onUpdate();
     } catch (e) {
@@ -161,59 +185,82 @@ export function ManageCollectionsDialog({ bookId, bookTitle, initialTags, initia
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in">
-      <div className="bg-[#111113] border border-[#1f1f23] rounded-2xl w-full max-w-md overflow-hidden shadow-2xl shadow-black/60 animate-in zoom-in-95 text-zinc-100">
-        <div className="p-4 border-b border-zinc-800/40 flex items-center justify-between bg-[#0c0c0e]/60">
-          <h2 className="font-semibold text-zinc-100">
-            Organize Book
-          </h2>
-          <button onClick={onClose} className="p-1.5 text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800/60 rounded-lg">
-            <X className="w-5 h-5" />
+    <ModalDialog
+      open={true}
+      onClose={onClose}
+      ariaLabelledBy="manage-collections-title"
+      className="max-w-md overflow-hidden"
+    >
+      <div className="bg-[var(--pt-surface)] text-[var(--pt-ink)] max-h-[calc(100dvh-2rem)] overflow-y-auto">
+        <div className="p-4 border-b border-[var(--pt-border)] flex items-center justify-between">
+          <div className="min-w-0 pr-3">
+            <h2 id="manage-collections-title" className="font-editorial text-lg font-medium">
+              Organize Volume
+            </h2>
+            <p className="text-xs text-[var(--pt-ink-muted)] truncate">{bookTitle}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="p-1.5 text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)] hover:bg-[var(--pt-surface-raised)] rounded-lg cursor-pointer"
+          >
+            <X className="w-4 h-4" />
           </button>
         </div>
-        
-        <div className="px-4 pt-4 bg-[#0c0c0e]/30 border-b border-zinc-800/40">
-          <p className="text-sm text-zinc-500 mb-4 truncate">
-            Managing: <span className="font-medium text-zinc-200">{bookTitle}</span>
-          </p>
-          
-          <div className="flex gap-4">
-            <button 
-              onClick={() => setActiveTab("tags")}
-              className={cn("pb-2 text-sm font-medium border-b-2 transition-colors", activeTab === "tags" ? "border-gold-500 text-gold-400 font-semibold" : "border-transparent text-zinc-500 hover:text-zinc-200")}
-            >
-              <span className="flex items-center gap-1.5"><TagIcon className="w-3.5 h-3.5" /> Tags</span>
-            </button>
-            <button 
-              onClick={() => setActiveTab("shelves")}
-              className={cn("pb-2 text-sm font-medium border-b-2 transition-colors", activeTab === "shelves" ? "border-gold-500 text-gold-400 font-semibold" : "border-transparent text-zinc-500 hover:text-zinc-200")}
-            >
-              <span className="flex items-center gap-1.5"><Folder className="w-3.5 h-3.5" /> Shelves</span>
-            </button>
-          </div>
+
+        <div className="px-4 pt-3 border-b border-[var(--pt-border)] flex gap-5">
+          <button
+            type="button"
+            onClick={() => setActiveTab("tags")}
+            className={cn(
+              "pb-2.5 text-xs font-medium border-b-2 transition-colors cursor-pointer flex items-center gap-1.5",
+              activeTab === "tags"
+                ? "border-[var(--pt-accent)] text-[var(--pt-accent)] font-semibold"
+                : "border-transparent text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
+            )}
+          >
+            <TagIcon className="w-3.5 h-3.5" />
+            <span>Tags</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("shelves")}
+            className={cn(
+              "pb-2.5 text-xs font-medium border-b-2 transition-colors cursor-pointer flex items-center gap-1.5",
+              activeTab === "shelves"
+                ? "border-[var(--pt-accent)] text-[var(--pt-accent)] font-semibold"
+                : "border-transparent text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
+            )}
+          >
+            <Folder className="w-3.5 h-3.5" />
+            <span>Shelves</span>
+          </button>
         </div>
 
-        <div className="p-4 bg-[#111113] border-b border-zinc-800/40 space-y-2.5">
+        <div className="p-4 border-b border-[var(--pt-border)] space-y-2.5">
           <form onSubmit={handleCreate} className="flex gap-2">
             <input
               type="text"
               placeholder={`Create new ${activeTab === "tags" ? "tag" : "shelf"}...`}
               value={newItemName}
               onChange={(e) => setNewItemName(e.target.value)}
-              className="flex-1 px-3 py-2 rounded-lg bg-[#08080a] border border-[#1f1f23] text-sm text-zinc-100 focus:outline-none focus:border-gold-500/40 placeholder-zinc-600"
+              className="flex-1 px-3 py-2 rounded-xl bg-[var(--pt-bg)] border border-[var(--pt-border)] text-sm text-[var(--pt-ink)] focus:outline-none focus:border-[var(--pt-accent)] placeholder:text-[var(--pt-ink-subtle)]"
               disabled={isSubmitting}
             />
-            <button 
+            <button
               type="submit"
               disabled={isSubmitting || !newItemName.trim()}
-              className="px-3 py-2 bg-gold-500 text-zinc-950 rounded-lg hover:bg-gold-400 disabled:opacity-50 transition-colors cursor-pointer"
+              aria-label={`Add ${activeTab === "tags" ? "tag" : "shelf"}`}
+              className="px-3.5 py-2 bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] rounded-xl hover:bg-[var(--pt-accent-hover)] disabled:opacity-50 transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />
             </button>
           </form>
+
           {activeTab === "tags" && (
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-mono text-zinc-500">Color:</span>
+              <span className="text-[11px] font-mono text-[var(--pt-ink-subtle)]">Ink:</span>
               <div className="flex items-center gap-1.5">
                 {TAG_PALETTE.map((hex) => (
                   <button
@@ -223,7 +270,9 @@ export function ManageCollectionsDialog({ bookId, bookTitle, initialTags, initia
                     aria-label={`Select tag color ${hex}`}
                     className={cn(
                       "w-4 h-4 rounded-full border-2 transition-transform cursor-pointer",
-                      selectedColor === hex ? "scale-110 border-white" : "border-transparent opacity-70 hover:opacity-100"
+                      selectedColor === hex
+                        ? "scale-110 border-[var(--pt-ink)]"
+                        : "border-transparent opacity-75 hover:opacity-100"
                     )}
                     style={{ backgroundColor: hex }}
                   />
@@ -235,10 +284,14 @@ export function ManageCollectionsDialog({ bookId, bookTitle, initialTags, initia
 
         <div className="p-4 max-h-64 overflow-y-auto">
           {loading ? (
-            <div className="flex justify-center p-4"><Loader2 className="w-5 h-5 animate-spin text-gold-500" /></div>
+            <div className="flex justify-center p-4">
+              <Loader2 className="w-5 h-5 animate-spin text-[var(--pt-accent)]" />
+            </div>
           ) : activeTab === "tags" ? (
             allTags.length === 0 ? (
-              <p className="text-center text-sm text-zinc-600 py-4">No tags created yet.</p>
+              <p className="text-center text-xs text-[var(--pt-ink-subtle)] py-4">
+                No tags created yet.
+              </p>
             ) : (
               <div className="flex flex-wrap gap-2">
                 {allTags.map((tag) => {
@@ -248,26 +301,30 @@ export function ManageCollectionsDialog({ bookId, bookTitle, initialTags, initia
                       key={tag.id}
                       className={cn(
                         "inline-flex items-center rounded-full border transition-colors",
-                        isActive ? "bg-gold-500/10 border-gold-500/20 text-gold-400 font-semibold" : "bg-zinc-800/60 border-zinc-700/60 text-zinc-400 hover:border-zinc-600 hover:text-zinc-200"
+                        isActive
+                          ? "bg-[var(--pt-accent-soft)] border-[var(--pt-accent)] text-[var(--pt-accent)] font-medium"
+                          : "bg-[var(--pt-bg)] border-[var(--pt-border)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
                       )}
                     >
                       <button
                         type="button"
                         onClick={() => handleToggleTag(tag.id)}
                         disabled={isSubmitting}
-                        className="pl-3 pr-2 py-1.5 text-xs font-medium cursor-pointer flex items-center gap-1.5"
+                        className="pl-3 pr-2 py-1.5 text-xs cursor-pointer flex items-center gap-1.5"
                       >
-                        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: tag.color || "#d7f36a" }} />
-                        {isActive && <CheckIcon className="w-3 h-3 text-gold-500" />}
-                        {tag.name}
+                        <span
+                          className="w-2 h-2 rounded-full"
+                          style={{ backgroundColor: tag.color || "#b24327" }}
+                        />
+                        {isActive && <Check className="w-3 h-3" />}
+                        <span>{tag.name}</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => void handleDeleteTag(tag.id, tag.name)}
                         disabled={isSubmitting}
-                        title={`Delete tag ${tag.name}`}
                         aria-label={`Delete tag ${tag.name}`}
-                        className="pr-2.5 pl-1 py-1.5 text-zinc-500 hover:text-red-400 transition-colors cursor-pointer"
+                        className="pr-2.5 pl-1 py-1.5 text-[var(--pt-ink-subtle)] hover:text-red-500 transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-3 h-3" />
                       </button>
@@ -276,51 +333,47 @@ export function ManageCollectionsDialog({ bookId, bookTitle, initialTags, initia
                 })}
               </div>
             )
+          ) : allShelves.length === 0 ? (
+            <p className="text-center text-xs text-[var(--pt-ink-subtle)] py-4">
+              No shelves created yet.
+            </p>
           ) : (
-            allShelves.length === 0 ? (
-              <p className="text-center text-sm text-zinc-600 py-4">No shelves created yet.</p>
-            ) : (
-              <div className="space-y-1.5">
-                {allShelves.map((shelf) => {
-                  const isActive = bookShelves.has(shelf.id);
-                  return (
-                    <button
-                      key={shelf.id}
-                      onClick={() => handleToggleShelf(shelf.id)}
-                      disabled={isSubmitting}
-                      className={cn(
-                        "w-full px-3 py-2.5 rounded-lg text-sm font-medium border transition-colors cursor-pointer flex items-center gap-2",
-                        isActive ? "bg-gold-500/8 border-gold-500/15 text-gold-400 font-semibold" : "bg-zinc-800/40 border-zinc-700/40 text-zinc-400 hover:border-zinc-600 hover:text-zinc-200"
-                      )}
-                    >
-                      <Folder className={cn("w-4 h-4", isActive ? "fill-current text-gold-500" : "text-zinc-600")} />
-                      <span className="flex-1 text-left">{shelf.name}</span>
-                      {isActive && <CheckIcon className="w-4 h-4 text-gold-500" />}
-                    </button>
-                  );
-                })}
-              </div>
-            )
+            <div className="space-y-1.5">
+              {allShelves.map((shelf) => {
+                const isActive = bookShelves.has(shelf.id);
+                return (
+                  <button
+                    key={shelf.id}
+                    type="button"
+                    onClick={() => handleToggleShelf(shelf.id)}
+                    disabled={isSubmitting}
+                    className={cn(
+                      "w-full px-3.5 py-2.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer flex items-center gap-2.5",
+                      isActive
+                        ? "bg-[var(--pt-accent-soft)] border-[var(--pt-accent)] text-[var(--pt-accent)] font-semibold"
+                        : "bg-[var(--pt-bg)] border-[var(--pt-border)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
+                    )}
+                  >
+                    <Folder className="w-4 h-4 shrink-0" />
+                    <span className="flex-1 text-left">{shelf.name}</span>
+                    {isActive && <Check className="w-4 h-4 shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
           )}
         </div>
-        
-        <div className="p-4 border-t border-zinc-800/40 bg-[#0c0c0e]/40 flex justify-end">
-          <button 
+
+        <div className="p-4 border-t border-[var(--pt-border)] flex justify-end">
+          <button
+            type="button"
             onClick={onClose}
-            className="px-5 py-2 bg-zinc-800/60 text-zinc-200 border border-zinc-700/60 rounded-lg text-sm font-medium hover:bg-zinc-700/60 cursor-pointer"
+            className="px-5 py-2 rounded-full bg-[var(--pt-surface-raised)] border border-[var(--pt-border)] text-xs font-medium text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)] cursor-pointer"
           >
             Done
           </button>
         </div>
       </div>
-    </div>
-  );
-}
-
-function CheckIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-    </svg>
+    </ModalDialog>
   );
 }

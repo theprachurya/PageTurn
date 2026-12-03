@@ -2,13 +2,14 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "PageTurn — E-Reader",
+    name: "PageTurn",
     short_name: "PageTurn",
-    description: "A beautiful web-based EPUB reader with offline support, highlights, bookmarks, and reading analytics.",
+    description:
+      "A personal web-based EPUB reading studio with offline caching, annotations, and reading rhythm analytics.",
     start_url: "/shelf",
     display: "standalone",
-    background_color: "#17201b",
-    theme_color: "#d7f36a",
+    background_color: "#f6f1e7",
+    theme_color: "#b24327",
     orientation: "any",
     categories: ["books", "education", "productivity"],
     icons: [

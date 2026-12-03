@@ -3,8 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
-import { TopNav } from "./top-nav";
-import { BottomNav } from "./bottom-nav";
+import { NavDock } from "./nav-dock";
 import { CommandPalette } from "@/components/ui/command-palette";
 import { ToastContainer } from "@/components/ui/toast-container";
 import { appEvents, type ReaderCommandHandlers } from "@/lib/app-events";
@@ -87,7 +86,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   }, [isCommandPaletteOpen, fetchBooksForPalette]);
 
-  // Global keyboard shortcuts (Cmd/Ctrl+K, G+S/L/T/H/,, U, and reader T/B/M)
+  // Global keyboard shortcuts (Cmd/Ctrl+K, G+S/L/N/T/H/,, U, and reader T/B/M)
   useEffect(() => {
     const clearChord = () => {
       gChordRef.current = false;
@@ -108,6 +107,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       if (
         isCommandPaletteOpen ||
         isUploaderOpen ||
+        Boolean(document.querySelector("dialog[open]")) ||
         e.metaKey ||
         e.ctrlKey ||
         e.altKey ||
@@ -168,7 +168,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
   }, [isCommandPaletteOpen, isUploaderOpen, isReader, readerActions, router]);
 
-  // Event bus listeners
   useEffect(() => {
     const unsubCommand = appEvents.onOpenCommandPalette(() => {
       setIsCommandPaletteOpen((prev) => !prev);
@@ -187,62 +186,45 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (
-      isReader ||
-      event.pointerType !== "mouse" ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
-      return;
-    event.currentTarget.style.setProperty("--pointer-x", `${event.clientX}px`);
-    event.currentTarget.style.setProperty("--pointer-y", `${event.clientY}px`);
-    event.currentTarget.style.setProperty("--pointer-glow-opacity", "1");
-  };
-
-  const handlePointerLeave = (event: React.PointerEvent<HTMLDivElement>) => {
-    event.currentTarget.style.setProperty("--pointer-glow-opacity", "0");
-  };
-
   return (
     <div
-      className="app-shell min-h-screen bg-[#101317] text-zinc-50 selection:bg-gold-500/25 selection:text-gold-200 antialiased"
       data-reader={isReader ? "true" : undefined}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
+      className={cn(
+        "min-h-screen flex flex-col bg-[var(--pt-bg)] text-[var(--pt-ink)]",
+        !isReader && "pt-paper-grain"
+      )}
     >
-      {!isReader && <div className="app-orbit" aria-hidden="true" />}
-      {!isReader && <TopNav />}
-      {!isReader && <BottomNav />}
+      {!isReader && <NavDock />}
 
-      <main className={cn("min-h-screen relative z-10", !isReader && "pt-16 pb-20 md:pb-8")}>
-        {children}
+      <main
+        className={cn(
+          "flex-1 relative z-10",
+          !isReader && "md:pl-20 pb-24 md:pb-10"
+        )}
+      >
+        <div className={cn(!isReader && "pt-enter")}>{children}</div>
       </main>
 
-      {/* Global Command Palette */}
       <CommandPalette
         isOpen={isCommandPaletteOpen}
         onClose={() => setIsCommandPaletteOpen(false)}
-        readerActions={readerActions ?? undefined}
+        readerActions={readerActions || undefined}
         books={booksList}
         onOpenUpload={() => setIsUploaderOpen(true)}
       />
 
-      {/* Global Book Uploader triggered by TopNav / Command Palette */}
       {isUploaderOpen && (
         <BookUploader
           isOpenExternally={isUploaderOpen}
-          onCloseExternal={() => {
-            setIsUploaderOpen(false);
-            void fetchBooksForPalette();
-          }}
+          onCloseExternal={() => setIsUploaderOpen(false)}
           onUploadComplete={() => {
-            setIsUploaderOpen(false);
-            void fetchBooksForPalette();
+            booksLoadedRef.current = false;
+            appEvents.notifyBookUploaded();
+            router.refresh();
           }}
         />
       )}
 
-      {/* Global Toast Notifications */}
       <ToastContainer />
     </div>
   );

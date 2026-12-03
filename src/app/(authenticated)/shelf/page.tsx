@@ -7,22 +7,24 @@ import {
   BookOpen,
   ArrowRight,
   Clock,
-  Sparkles,
-  Bookmark,
   Layers,
-  Flame,
   CheckCircle2,
   Compass,
   Pencil,
+  Upload,
 } from "lucide-react";
 import { BookCard, type BookData, type BookTag, type BookShelf } from "@/components/books/book-card";
+import { BookCarousel, type CarouselSlideItem } from "@/components/books/book-carousel";
+import { BookCover } from "@/components/books/book-cover";
+import { ProgressRing } from "@/components/books/progress-ring";
 import { updateReadingStatus, deleteBook, type BookStatus } from "@/app/actions/library.actions";
 import { removeCachedEpub } from "@/lib/epub-cache";
 import { purgeBookOfflineData } from "@/lib/offline-queue";
 import { ManageCollectionsDialog } from "@/components/library/manage-collections-dialog";
 import { EditBookMetadataDialog } from "@/components/library/edit-book-metadata-dialog";
-import { triggerUploadModal } from "@/lib/app-events";
+import { appEvents, triggerUploadModal } from "@/lib/app-events";
 import { toast } from "@/lib/toast";
+import { cn } from "@/lib/utils";
 
 function formatRelativeTime(dateStr: string | null): string {
   if (!dateStr) return "Not started";
@@ -42,9 +44,12 @@ function formatRelativeTime(dateStr: string | null): string {
   return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
+type ShelfTab = "all" | BookStatus;
+
 export default function ShelfPage() {
   const [books, setBooks] = useState<BookData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<ShelfTab>("all");
   const [editingBook, setEditingBook] = useState<BookData | null>(null);
   const [managingCollectionsForBook, setManagingCollectionsForBook] = useState<{
     id: string;
@@ -66,25 +71,31 @@ export default function ShelfPage() {
     const [ubResult, tagsResult, shelvesResult] = await Promise.all([
       supabase
         .from("user_books")
-        .select(`
+        .select(
+          `
           id, book_id, status, current_cfi, progress_percentage, last_read_at,
           books (id, title, author, description, cover_url)
-        `)
+        `
+        )
         .eq("user_id", user.id)
         .order("last_read_at", { ascending: false }),
       supabase
         .from("book_tags")
-        .select(`
+        .select(
+          `
           book_id,
           tags (id, name, color)
-        `)
+        `
+        )
         .eq("user_id", user.id),
       supabase
         .from("shelf_books")
-        .select(`
+        .select(
+          `
           book_id,
           shelves (id, name)
-        `)
+        `
+        )
         .eq("user_id", user.id),
     ]);
 
@@ -128,7 +139,6 @@ export default function ShelfPage() {
         }>
       ).map((ub) => {
         const book = ub.books;
-
         return {
           id: ub.id,
           book_id: ub.book_id,
@@ -157,8 +167,12 @@ export default function ShelfPage() {
       }
     }
     void load();
+    const unsubUpload = appEvents.onBookUploaded(() => {
+      void fetchBooks();
+    });
     return () => {
       ignore = true;
+      unsubUpload();
     };
   }, [fetchBooks]);
 
@@ -185,7 +199,7 @@ export default function ShelfPage() {
       toast.success(
         `Moved to ${
           newStatus === "completed"
-            ? "Completed"
+            ? "Finished"
             : newStatus === "plan_to_read"
             ? "Want to Read"
             : "Currently Reading"
@@ -194,7 +208,7 @@ export default function ShelfPage() {
     } catch (err) {
       console.error("Failed to update status", err);
       toast.error("Failed to update status");
-      fetchBooks();
+      void fetchBooks();
     }
   };
 
@@ -204,19 +218,15 @@ export default function ShelfPage() {
       await deleteBook(bookId);
       await removeCachedEpub(bookId);
       await purgeBookOfflineData(bookId);
-      toast.success("Document removed");
-      fetchBooks();
+      toast.success("Book removed");
+      void fetchBooks();
     } catch (err) {
       console.error("Failed to delete book", err);
-      toast.error("Failed to delete document");
-      fetchBooks();
+      toast.error("Failed to delete book");
+      void fetchBooks();
     }
   };
 
-  const latestBook = books[0];
-  const recentBooks = books.slice(1, 11);
-
-  // Stats for the telemetry bar
   const stats = useMemo(() => {
     const reading = books.filter((b) => b.status === "reading").length;
     const completed = books.filter((b) => b.status === "completed").length;
@@ -224,160 +234,164 @@ export default function ShelfPage() {
     return { reading, completed, wantToRead, total: books.length };
   }, [books]);
 
+  const latestBook = useMemo(() => {
+    return books.find((b) => b.status === "reading") || books[0] || null;
+  }, [books]);
+
+  const filteredBooks = useMemo(() => {
+    const base = latestBook ? books.filter((b) => b.book_id !== latestBook.book_id) : books;
+    if (activeTab === "all") return base;
+    return books.filter((b) => b.status === activeTab);
+  }, [activeTab, books, latestBook]);
+
+  const queuedBooks = useMemo(
+    () => books.filter((b) => b.status === "plan_to_read" && b.book_id !== latestBook?.book_id),
+    [books, latestBook]
+  );
+
+  const toCarouselItems = useCallback(
+    (list: BookData[]): CarouselSlideItem[] =>
+      list.map((book) => ({
+        id: book.id,
+        label: book.title,
+        content: (
+          <BookCard
+            book={book}
+            variant="carousel"
+            onDelete={handleDelete}
+            onUpdateStatus={handleUpdateStatus}
+            onEditMetadata={(id) => {
+              const target = books.find((x) => x.book_id === id);
+              if (target) setEditingBook(target);
+            }}
+            onManageTags={(id) => {
+              const target = books.find((x) => x.book_id === id);
+              if (target) {
+                setManagingCollectionsForBook({
+                  id: target.book_id,
+                  title: target.title,
+                  tags: target.tags || [],
+                  shelves: target.shelves || [],
+                });
+              }
+            }}
+          />
+        ),
+      })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- handlers derive from books
+    [books]
+  );
+
+  const primaryCarouselItems = useMemo(
+    () => toCarouselItems(filteredBooks),
+    [filteredBooks, toCarouselItems]
+  );
+
+  const queueCarouselItems = useMemo(
+    () => toCarouselItems(queuedBooks),
+    [queuedBooks, toCarouselItems]
+  );
+
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10 animate-fade-in">
-        {/* Skeleton Continue Reading Hero */}
-        <div className="p-8 md:p-12 rounded-2xl bg-[#1b241e]/50 border border-[#344137] flex flex-col md:flex-row gap-8 items-center animate-pulse">
-          <div className="w-44 md:w-56 aspect-[2/3] rounded-xl bg-zinc-800/40" />
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 py-8 sm:py-12 space-y-10">
+        <div className="pt-surface rounded-3xl p-6 sm:p-10 flex flex-col md:flex-row gap-8 items-center animate-pulse">
+          <div className="w-44 sm:w-52 aspect-[2/3] rounded-xl bg-[var(--pt-surface-raised)]" />
           <div className="flex-1 space-y-4 w-full">
-            <div className="h-4 w-32 bg-zinc-800/40 rounded-full" />
-            <div className="h-10 w-3/4 bg-zinc-800/40 rounded-lg" />
-            <div className="h-4 w-1/3 bg-zinc-800/40 rounded-full" />
-            <div className="h-2 w-full bg-zinc-800/40 rounded-full mt-6" />
-            <div className="h-12 w-48 bg-zinc-800/40 rounded-xl mt-6" />
+            <div className="h-4 w-28 rounded-full bg-[var(--pt-surface-raised)]" />
+            <div className="h-10 w-3/4 rounded-xl bg-[var(--pt-surface-raised)]" />
+            <div className="h-4 w-1/3 rounded-full bg-[var(--pt-surface-raised)]" />
+            <div className="h-11 w-44 rounded-full bg-[var(--pt-surface-raised)] mt-4" />
           </div>
         </div>
-
-        {/* Skeleton Grid */}
-        <div className="space-y-4">
-          <div className="h-5 w-40 bg-zinc-800/40 rounded-full" />
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="aspect-[2/3] rounded-xl bg-zinc-800/30 animate-pulse" />
-            ))}
-          </div>
+        <div className="flex gap-5 overflow-hidden">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div
+              key={i}
+              className="w-48 shrink-0 aspect-[2/3] rounded-2xl bg-[var(--pt-surface-raised)] animate-pulse"
+            />
+          ))}
         </div>
       </div>
     );
   }
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 space-y-12">
-      {/* =========================================================================
-                              HERO / CONTINUE READING
-      ========================================================================= */}
+    <div className="w-full max-w-7xl mx-auto px-5 sm:px-8 py-7 sm:py-10 space-y-10">
+      {/* Spotlight Continue Reading Stage */}
       {latestBook ? (
-        <section className="relative rounded-2xl md:rounded-3xl border border-[#344137] bg-gradient-to-br from-[#1b241e] via-[#17201b] to-[#121a15] p-6 sm:p-8 md:p-12 overflow-hidden shadow-2xl">
-          {/* Subtle Ambient Radial Lighting */}
-          <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-[#d7f36a]/[0.035] rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-24 -left-24 w-80 h-80 bg-[#121a15] rounded-full blur-2xl pointer-events-none" />
-
-          {/* Technical Telemetry Ribbon Header */}
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-6 border-b border-[#344137]/60 mb-8">
-            <div className="flex items-center gap-2.5">
-              <span className="w-2 h-2 rounded-full bg-[#d7f36a] animate-pulse" />
-              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#d7f36a]">
-                01 // Continue Reading
-              </span>
-            </div>
-
-            <div className="flex items-center gap-4 text-xs font-mono text-zinc-400">
-              <span className="inline-flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-zinc-500" />
-                {formatRelativeTime(latestBook.last_read_at)}
-              </span>
-              <span className="hidden sm:inline-block text-zinc-600">•</span>
-              <span className="hidden sm:inline-flex items-center gap-1.5 text-zinc-400">
-                <Flame className="w-3.5 h-3.5 text-[#d7f36a]/80" />
-                Active Instrument
-              </span>
-            </div>
-          </div>
-
-          {/* Main Hero Spread */}
-          <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-center">
-            {/* 3D Tactile Physical Book Presentation */}
+        <section className="pt-surface rounded-3xl p-6 sm:p-8 lg:p-10 relative overflow-hidden">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-7 md:gap-10 items-center">
             <div className="md:col-span-4 lg:col-span-3 flex justify-center md:justify-start">
               <Link
                 href={`/read/${latestBook.book_id}`}
-                className="group relative block aspect-[2/3] w-48 sm:w-56 md:w-full max-w-[240px] rounded-xl overflow-hidden cursor-pointer transition-transform duration-500 ease-out hover:scale-[1.03] hover:-translate-y-1 shadow-[0_18px_38px_-12px_rgba(0,0,0,0.85)]"
-                title={`Open "${latestBook.title}"`}
+                className="group relative block w-44 sm:w-52 md:w-full max-w-[230px] shadow-[0_22px_40px_-16px_var(--pt-shadow)] transition-transform duration-500 ease-out hover:-translate-y-1.5"
+                aria-label={`Resume ${latestBook.title}`}
               >
-                {/* Physical Book Spine Crease & Shadow Overlay */}
-                <div className="absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-black/60 via-black/20 to-transparent z-20 pointer-events-none" />
-                <div className="absolute inset-y-0 left-1 w-px bg-white/20 z-20 pointer-events-none" />
-
-                {/* Bookmark Ribbon hanging over top edge */}
-                <div className="absolute top-0 right-5 w-4 h-12 bg-[#d7f36a] shadow-md z-30 pointer-events-none transform transition-transform group-hover:translate-y-1">
-                  <div className="absolute bottom-0 left-0 right-0 h-2 bg-[#17201b] clip-ribbon-tip" />
-                </div>
-
-                {/* Outer Paper Deckled Edge Highlight */}
-                <div className="absolute inset-y-1 right-0 w-1.5 bg-gradient-to-l from-zinc-300/40 via-zinc-400/20 to-transparent z-20 pointer-events-none" />
-
-                {/* Cover Image or Procedural Cover */}
-                {latestBook.cover_url ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={latestBook.cover_url}
-                    alt={latestBook.title}
-                    className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-gradient-to-b from-[#202a23] to-[#17201b] flex flex-col justify-between p-5 border border-[#344137]">
-                    <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
-                      PageTurn Edition
-                    </div>
-                    <div>
-                      <BookOpen className="w-8 h-8 text-[#d7f36a] mb-3 opacity-80" />
-                      <p className="font-display font-bold text-sm text-zinc-100 line-clamp-3">
-                        {latestBook.title}
-                      </p>
-                    </div>
-                    <div className="text-[10px] font-mono text-zinc-400">
-                      {latestBook.author || "Unknown"}
-                    </div>
-                  </div>
-                )}
+                <BookCover
+                  title={latestBook.title}
+                  author={latestBook.author}
+                  coverUrl={latestBook.cover_url}
+                  showRibbon={true}
+                  size="lg"
+                />
               </Link>
             </div>
 
-            {/* Book Metadata & Reading Metrics */}
-            <div className="md:col-span-8 lg:col-span-9 flex flex-col justify-center space-y-6">
+            <div className="md:col-span-8 lg:col-span-9 flex flex-col justify-center space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="inline-flex items-center gap-2 rounded-full bg-[var(--pt-accent-soft)] px-3 py-1 text-xs font-medium text-[var(--pt-accent)]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--pt-accent)]" />
+                  Continue Reading
+                </div>
+                <span className="inline-flex items-center gap-1.5 text-xs font-mono text-[var(--pt-ink-subtle)]">
+                  <Clock className="h-3.5 w-3.5" />
+                  {formatRelativeTime(latestBook.last_read_at)}
+                </span>
+              </div>
+
               <div>
-                <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-white tracking-tight leading-tight line-clamp-2">
+                <h1 className="font-editorial text-3xl sm:text-4xl lg:text-[2.75rem] font-medium text-[var(--pt-ink)] leading-[1.08] tracking-tight line-clamp-2">
                   {latestBook.title}
                 </h1>
-                <p className="text-sm sm:text-base text-zinc-400 font-medium mt-1.5">
-                  {latestBook.author ? `by ${latestBook.author}` : "Author Unknown"}
+                <p className="text-sm sm:text-base text-[var(--pt-ink-muted)] mt-1.5">
+                  {latestBook.author ? `by ${latestBook.author}` : "Author unknown"}
                 </p>
                 {latestBook.description && (
-                  <p className="text-xs sm:text-sm text-zinc-500 line-clamp-2 mt-3 leading-relaxed max-w-2xl">
+                  <p className="text-sm text-[var(--pt-ink-subtle)] line-clamp-2 mt-3 leading-relaxed max-w-2xl">
                     {latestBook.description}
                   </p>
                 )}
               </div>
 
-              {/* Reading Progress Engine */}
-              <div className="space-y-2.5 max-w-xl">
-                <div className="flex items-center justify-between text-xs font-mono">
-                  <span className="text-zinc-400 font-medium flex items-center gap-1.5">
-                    <Bookmark className="w-3.5 h-3.5 text-[#d7f36a]" />
-                    Reading Progress
-                  </span>
-                  <span className="font-bold text-[#d7f36a]">
-                    {Math.round(latestBook.progress_percentage)}% Completed
-                  </span>
-                </div>
-
-                <div className="h-2 w-full rounded-full bg-zinc-900/80 border border-[#344137]/60 overflow-hidden p-0.5">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#d7f36a] to-[#bfdc51] shadow-[0_0_12px_rgba(215,243,106,0.35)] transition-all duration-500"
-                    style={{ width: `${Math.max(2, Math.min(100, latestBook.progress_percentage))}%` }}
-                  />
+              <div className="flex items-center gap-4 max-w-xl">
+                <ProgressRing percentage={latestBook.progress_percentage} size={48} strokeWidth={4} />
+                <div className="flex-1 space-y-1.5">
+                  <div className="flex items-center justify-between text-xs font-mono text-[var(--pt-ink-muted)]">
+                    <span>Reading Progress</span>
+                    <span className="font-semibold text-[var(--pt-ink)] tabular-nums">
+                      {Math.round(latestBook.progress_percentage)}%
+                    </span>
+                  </div>
+                  <div className="h-2 w-full rounded-full bg-[var(--pt-surface-raised)] overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-[var(--pt-accent)] transition-all duration-500"
+                      style={{
+                        width: `${Math.max(2, Math.min(100, latestBook.progress_percentage))}%`,
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
 
-              {/* Action Buttons & Quick Controls */}
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
                 <Link
                   href={`/read/${latestBook.book_id}`}
-                  className="inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-[#d7f36a] hover:bg-[#e7f4ad] text-[#17201b] font-display font-semibold text-sm transition-all duration-200 hover:-translate-y-0.5 shadow-lg shadow-[#d7f36a]/15 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[var(--pt-accent)] hover:bg-[var(--pt-accent-hover)] text-[var(--pt-accent-ink)] font-semibold text-sm transition-all shadow-sm"
                 >
-                  <BookOpen className="w-4 h-4 text-[#17201b]" />
-                  Resume Reading
-                  <ArrowRight className="w-4 h-4 text-[#17201b]" />
+                  <BookOpen className="w-4 h-4" />
+                  <span>Resume Reading</span>
+                  <ArrowRight className="w-4 h-4" />
                 </Link>
 
                 <button
@@ -390,33 +404,35 @@ export default function ShelfPage() {
                       shelves: latestBook.shelves || [],
                     })
                   }
-                  className="inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#202a23] hover:bg-[#263229] border border-[#344137] hover:border-[#d7f36a]/30 text-xs font-mono text-zinc-300 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[var(--pt-surface-raised)] hover:border-[var(--pt-border-strong)] border border-[var(--pt-border)] text-xs font-medium text-[var(--pt-ink)] transition-colors cursor-pointer"
                 >
-                  <Layers className="w-3.5 h-3.5 text-zinc-400" />
-                  Shelves & Tags ({(latestBook.shelves?.length || 0) + (latestBook.tags?.length || 0)})
+                  <Layers className="w-3.5 h-3.5 text-[var(--pt-ink-muted)]" />
+                  <span>
+                    Collections ({(latestBook.shelves?.length || 0) + (latestBook.tags?.length || 0)})
+                  </span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setEditingBook(latestBook)}
-                  className="inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#202a23] hover:bg-[#263229] border border-[#344137] hover:border-[#d7f36a]/30 text-xs font-mono text-zinc-300 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[var(--pt-surface-raised)] hover:border-[var(--pt-border-strong)] border border-[var(--pt-border)] text-xs font-medium text-[var(--pt-ink)] transition-colors cursor-pointer"
                 >
-                  <Pencil className="w-3.5 h-3.5 text-zinc-400" />
-                  Edit Metadata
+                  <Pencil className="w-3.5 h-3.5 text-[var(--pt-ink-muted)]" />
+                  <span>Edit Details</span>
                 </button>
 
                 {latestBook.status !== "completed" ? (
                   <button
                     type="button"
-                    onClick={() => handleUpdateStatus(latestBook.book_id, "completed")}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-3 rounded-full bg-[#1b241e] hover:bg-[#202a23] border border-[#344137] text-xs font-mono text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
-                    title="Mark as completed"
+                    onClick={() => void handleUpdateStatus(latestBook.book_id, "completed")}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-[var(--pt-border)] hover:border-[var(--pt-sage)] text-xs font-medium text-[var(--pt-ink-muted)] hover:text-[var(--pt-sage)] transition-colors cursor-pointer"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    Mark Finished
+                    <span>Mark Finished</span>
                   </button>
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#d7f36a]/10 border border-[#d7f36a]/20 text-[11px] font-mono text-[#d7f36a]">
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[color-mix(in_srgb,var(--pt-sage)_14%,transparent)] text-xs font-medium text-[var(--pt-sage)]">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
                     Finished
                   </span>
                 )}
@@ -425,135 +441,114 @@ export default function ShelfPage() {
           </div>
         </section>
       ) : (
-        /* Purposeful Engineered Empty State */
-        <section className="relative rounded-2xl md:rounded-3xl border border-[#344137] bg-[#1b241e]/60 p-10 md:p-16 text-center overflow-hidden">
-          <div className="max-w-md mx-auto space-y-5">
-            <div className="w-14 h-14 rounded-2xl bg-[#202a23] border border-[#344137] flex items-center justify-center mx-auto text-[#d7f36a]">
-              <Sparkles className="w-6 h-6" />
-            </div>
-            <div>
-              <h2 className="font-display text-2xl font-bold text-white tracking-tight">
-                Your Reading Shelf is Ready
-              </h2>
-              <p className="text-sm text-zinc-400 mt-2 leading-relaxed">
-                Import any standard EPUB file to begin reading with typography controls, offline caching, and instant bookmark synchronization.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-              <button
-                type="button"
-                onClick={triggerUploadModal}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#d7f36a] hover:bg-[#e7f4ad] text-[#17201b] font-display font-semibold text-xs tracking-wide transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
-              >
-                Upload EPUB Document
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-              <Link
-                href="/library"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#202a23] hover:bg-[#263229] border border-[#344137] text-xs font-mono text-zinc-300 transition-colors"
-              >
-                <Compass className="w-3.5 h-3.5 text-zinc-400" />
-                Browse Library
-              </Link>
-            </div>
+        <section className="pt-surface rounded-3xl p-10 sm:p-16 text-center space-y-5">
+          <div className="w-14 h-14 rounded-2xl bg-[var(--pt-accent-soft)] flex items-center justify-center mx-auto text-[var(--pt-accent)]">
+            <BookOpen className="w-6 h-6" />
           </div>
-        </section>
-      )}
-
-      {/* =========================================================================
-                          SHELF OVERVIEW & TELEMETRY STRIP
-      ========================================================================= */}
-      {books.length > 0 && (
-        <section className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-1">
-          <div className="p-4 rounded-xl bg-[#1b241e] border border-[#344137] flex flex-col justify-between">
-            <span className="font-mono text-[10px] uppercase text-zinc-500 tracking-wider">
-              Total Books
-            </span>
-            <span className="font-display font-bold text-2xl text-zinc-100 mt-2">
-              {stats.total}
-            </span>
+          <div className="max-w-md mx-auto space-y-2">
+            <h1 className="font-editorial text-3xl font-medium text-[var(--pt-ink)]">
+              Your reading shelf is open
+            </h1>
+            <p className="text-sm text-[var(--pt-ink-muted)] leading-relaxed">
+              Import any DRM-free EPUB to read offline with customizable typography, highlights, and synced progress.
+            </p>
           </div>
-          <div className="p-4 rounded-xl bg-[#1b241e] border border-[#344137] flex flex-col justify-between">
-            <span className="font-mono text-[10px] uppercase text-zinc-500 tracking-wider">
-              In Progress
-            </span>
-            <span className="font-display font-bold text-2xl text-[#d7f36a] mt-2">
-              {stats.reading}
-            </span>
-          </div>
-          <div className="p-4 rounded-xl bg-[#1b241e] border border-[#344137] flex flex-col justify-between">
-            <span className="font-mono text-[10px] uppercase text-zinc-500 tracking-wider">
-              Completed
-            </span>
-            <span className="font-display font-bold text-2xl text-emerald-400 mt-2">
-              {stats.completed}
-            </span>
-          </div>
-          <div className="p-4 rounded-xl bg-[#1b241e] border border-[#344137] flex flex-col justify-between">
-            <span className="font-mono text-[10px] uppercase text-zinc-500 tracking-wider">
-              Want to Read
-            </span>
-            <span className="font-display font-bold text-2xl text-zinc-400 mt-2">
-              {stats.wantToRead}
-            </span>
-          </div>
-        </section>
-      )}
-
-      {/* =========================================================================
-                              RECENTLY READ GRID
-      ========================================================================= */}
-      {recentBooks.length > 0 && (
-        <section className="space-y-6">
-          <div className="flex items-center justify-between pb-3 border-b border-[#344137]/60">
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-xs uppercase font-semibold text-zinc-400 tracking-[0.14em]">
-                02 // Recently Read
-              </span>
-              <span className="font-mono text-[11px] text-zinc-600">
-                [{recentBooks.length}]
-              </span>
-            </div>
-
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <button
+              type="button"
+              onClick={triggerUploadModal}
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[var(--pt-accent)] hover:bg-[var(--pt-accent-hover)] text-[var(--pt-accent-ink)] font-semibold text-sm transition-colors cursor-pointer"
+            >
+              <Upload className="w-4 h-4" />
+              <span>Import EPUB</span>
+            </button>
             <Link
               href="/library"
-              className="group inline-flex items-center gap-1.5 text-xs font-mono text-[#d7f36a] hover:underline"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-[var(--pt-border-strong)] bg-[var(--pt-surface-raised)] text-sm font-medium text-[var(--pt-ink)] transition-colors"
             >
-              All Library Documents
-              <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
+              <Compass className="w-4 h-4 text-[var(--pt-ink-muted)]" />
+              <span>Browse Library</span>
             </Link>
-          </div>
-
-          <div className="library-book-grid">
-            {recentBooks.map((book) => (
-              <BookCard
-                key={book.id}
-                book={book}
-                variant="grid"
-                onDelete={handleDelete}
-                onUpdateStatus={handleUpdateStatus}
-                onEditMetadata={(id) => {
-                  const b = books.find((x) => x.book_id === id);
-                  if (b) setEditingBook(b);
-                }}
-                onManageTags={(id) => {
-                  const b = books.find((x) => x.book_id === id);
-                  if (b) {
-                    setManagingCollectionsForBook({
-                      id: b.book_id,
-                      title: b.title,
-                      tags: b.tags || [],
-                      shelves: b.shelves || [],
-                    });
-                  }
-                }}
-              />
-            ))}
           </div>
         </section>
       )}
 
-      {/* Collections Management Dialog */}
+      {/* Filter Bar + Compact Shelf Pulse */}
+      {books.length > 0 && (
+        <section className="flex flex-wrap items-center justify-between gap-4 border-y border-[var(--pt-border)] py-3.5">
+          <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filter shelf books">
+            {(
+              [
+                { id: "all" as const, label: "Recent Shelf", count: stats.total },
+                { id: "reading" as const, label: "Reading", count: stats.reading },
+                { id: "plan_to_read" as const, label: "Want to Read", count: stats.wantToRead },
+                { id: "completed" as const, label: "Finished", count: stats.completed },
+              ] as const
+            ).map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={cn(
+                    "inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-medium transition-all cursor-pointer",
+                    active
+                      ? "bg-[var(--pt-ink)] text-[var(--pt-bg)] shadow-xs"
+                      : "text-[var(--pt-ink-muted)] hover:bg-[var(--pt-surface-raised)] hover:text-[var(--pt-ink)]"
+                  )}
+                >
+                  <span>{tab.label}</span>
+                  <span className="font-mono text-[11px] opacity-70 tabular-nums">{tab.count}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <Link
+            href="/library"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--pt-accent)] hover:text-[var(--pt-accent-hover)] transition-colors"
+          >
+            <span>Open full catalog</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </section>
+      )}
+
+      {/* Primary Interactive Book Carousel */}
+      {primaryCarouselItems.length > 0 && (
+        <BookCarousel
+          ariaLabel="Books on your shelf"
+          title={
+            activeTab === "all"
+              ? "On Your Shelf"
+              : activeTab === "reading"
+              ? "Currently Reading"
+              : activeTab === "plan_to_read"
+              ? "Reading Queue"
+              : "Finished Volumes"
+          }
+          subtitle="Scroll or drag horizontally to browse editions."
+          items={primaryCarouselItems}
+          variant="shelf"
+          align="start"
+        />
+      )}
+
+      {/* Secondary Reading Queue Carousel (when viewing All and queue has items) */}
+      {activeTab === "all" && queueCarouselItems.length > 0 && (
+        <BookCarousel
+          ariaLabel="Want to read queue"
+          title="Up Next"
+          subtitle="Volumes queued to open next."
+          items={queueCarouselItems}
+          variant="shelf"
+          align="start"
+        />
+      )}
+
       {managingCollectionsForBook && (
         <ManageCollectionsDialog
           bookId={managingCollectionsForBook.id}
@@ -561,11 +556,10 @@ export default function ShelfPage() {
           initialTags={managingCollectionsForBook.tags}
           initialShelves={managingCollectionsForBook.shelves}
           onClose={() => setManagingCollectionsForBook(null)}
-          onUpdate={fetchBooks}
+          onUpdate={() => void fetchBooks()}
         />
       )}
 
-      {/* Metadata Editor Dialog */}
       {editingBook && (
         <EditBookMetadataDialog
           bookId={editingBook.book_id}
@@ -590,7 +584,7 @@ export default function ShelfPage() {
                   : book
               )
             );
-            toast.success("Metadata updated");
+            toast.success("Details updated");
           }}
         />
       )}

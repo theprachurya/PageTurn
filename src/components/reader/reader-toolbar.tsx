@@ -4,13 +4,12 @@ import { Fragment, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
-  Sun,
-  Moon,
+  ChevronLeft,
+  ChevronRight,
   Type,
   Plus,
   Minus,
   X,
-  BookOpen,
   Menu,
   Bookmark,
   Highlighter,
@@ -23,7 +22,6 @@ import {
   Maximize2,
   Minimize2,
   Sliders,
-  Eye,
   Download,
   Columns2,
   ScanLine,
@@ -108,7 +106,7 @@ function HighlightedExcerpt({ excerpt, query }: { excerpt: string; query?: strin
     <>
       {parts.map((part, idx) =>
         part.toLowerCase() === lowerQuery ? (
-          <strong key={idx} className="text-[#d7f36a]">
+          <strong key={idx} className="text-[var(--pt-accent)] font-semibold">
             {part}
           </strong>
         ) : (
@@ -118,6 +116,37 @@ function HighlightedExcerpt({ excerpt, query }: { excerpt: string; query?: strin
     </>
   );
 }
+
+const SURFACE_OPTIONS = [
+  {
+    value: "light" as const,
+    label: "Light",
+    swatchBg: "#ffffff",
+    swatchInk: "#18181b",
+    swatchBorder: "#d4d4d8",
+  },
+  {
+    value: "sepia" as const,
+    label: "Paper",
+    swatchBg: "#f4ecd8",
+    swatchInk: "#5b4636",
+    swatchBorder: "#d8c7a4",
+  },
+  {
+    value: "dark" as const,
+    label: "Dark",
+    swatchBg: "#12100e",
+    swatchInk: "#f2ede4",
+    swatchBorder: "#3a332b",
+  },
+  {
+    value: "eink" as const,
+    label: "E-Ink",
+    swatchBg: "#f7f7f5",
+    swatchInk: "#09090b",
+    swatchBorder: "#a1a1aa",
+  },
+];
 
 export function ReaderToolbar({
   visible,
@@ -164,20 +193,17 @@ export function ReaderToolbar({
   if (!visible) return null;
 
   return (
-    <div className="fixed inset-0 z-50 pointer-events-none text-zinc-100 font-sans">
-      {/* =========================================================================
-                                TOP FLOATING BAR
-      ========================================================================= */}
-      <header className="pointer-events-auto absolute top-0 left-0 right-0 bg-[#17201b]/95 backdrop-blur-xl text-zinc-100 px-4 py-3 sm:px-6 border-b border-[#344137] animate-fade-in shadow-2xl">
-        <div className="flex items-center justify-between max-w-5xl mx-auto gap-3">
-          {/* Left Controls: Back & Table of Contents */}
-          <div className="flex items-center gap-1.5">
+    <div className="fixed inset-0 z-50 pointer-events-none text-[var(--pt-ink)] font-sans">
+      {/* Floating Top Instrument Capsule (no heavy full-width header) */}
+      <div className="pointer-events-auto absolute top-3 sm:top-4 inset-x-2.5 sm:inset-x-6 flex justify-center">
+        <div className="pt-glass w-full max-w-4xl rounded-full px-2 sm:px-4 py-1.5 sm:py-2 flex items-center justify-between gap-1 sm:gap-2">
+          <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
             <button
               type="button"
               onClick={() => router.push("/shelf")}
-              className="p-2 rounded-xl hover:bg-[#202a23] text-zinc-400 hover:text-[#d7f36a] transition-all cursor-pointer"
-              title="Return to Shelf"
-              aria-label="Return to Shelf"
+              className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full text-[var(--pt-ink-muted)] hover:bg-[var(--pt-surface-raised)] hover:text-[var(--pt-ink)] transition-colors cursor-pointer"
+              title="Back to Shelf"
+              aria-label="Back to Shelf"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
@@ -188,170 +214,170 @@ export function ReaderToolbar({
                 if (!showSidebar) setActiveTab("toc");
               }}
               className={cn(
-                "p-2 rounded-xl transition-all cursor-pointer",
+                "flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full transition-colors cursor-pointer",
                 showSidebar
-                  ? "bg-[#d7f36a] text-[#17201b]"
-                  : "hover:bg-[#202a23] text-zinc-400 hover:text-white"
+                  ? "bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]"
+                  : "text-[var(--pt-ink-muted)] hover:bg-[var(--pt-surface-raised)] hover:text-[var(--pt-ink)]"
               )}
-              title="Table of Contents & Bookmarks"
-              aria-label="Table of Contents"
+              title="Table of contents, notes, and search"
+              aria-label="Open book index"
             >
               <Menu className="w-4 h-4" />
             </button>
           </div>
 
-          {/* Center Instrument Telemetry: Chapter & Position */}
-          <div className="flex-1 mx-2 sm:mx-4 text-center min-w-0">
-            <p className="font-display font-medium text-xs sm:text-sm text-zinc-200 truncate">
-              {bookTitle ? `${bookTitle} · ` : ""}{chapter || "Chapter"}
+          <div className="flex-1 min-w-0 text-center px-1">
+            <p className="font-editorial text-sm sm:text-base font-medium text-[var(--pt-ink)] truncate">
+              {bookTitle || chapter || "Reading"}
             </p>
-            <div className="flex items-center justify-center gap-2 mt-0.5">
+            <div className="flex items-center justify-center gap-1.5 text-[11px] font-mono text-[var(--pt-ink-muted)]">
               {onPrevChapter && (
                 <button
                   type="button"
                   onClick={onPrevChapter}
-                  className="text-zinc-500 hover:text-[#d7f36a] p-0.5 rounded transition-colors cursor-pointer"
+                  className="p-0.5 rounded text-[var(--pt-ink-subtle)] hover:text-[var(--pt-accent)] cursor-pointer"
                   title="Previous Chapter"
                   aria-label="Previous Chapter"
                 >
-                  <ArrowLeft className="w-3 h-3" />
+                  <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
               )}
-              <div className="flex items-center gap-2 text-[11px] font-mono text-zinc-400">
-                <span className="font-bold text-[#d7f36a]">{Math.round(progress)}%</span>
-                {estimatedTimeRemaining !== undefined &&
-                  estimatedTimeRemaining !== null &&
-                  estimatedTimeRemaining > 0 && (
-                    <span className="text-zinc-500 hidden sm:inline">
-                      • ~{estimatedTimeRemaining}m left
-                    </span>
-                  )}
-                {chapterProgress > 0 && (
-                  <span className="text-zinc-500 hidden md:inline">
-                    • {Math.round(chapterProgress)}% section
+              <span className="truncate max-w-[140px] sm:max-w-[240px]">
+                {chapter || "Section"}
+              </span>
+              <span className="font-semibold text-[var(--pt-accent)] tabular-nums">
+                {Math.round(progress)}%
+              </span>
+              {estimatedTimeRemaining !== undefined &&
+                estimatedTimeRemaining !== null &&
+                estimatedTimeRemaining > 0 && (
+                  <span className="hidden sm:inline text-[var(--pt-ink-subtle)] tabular-nums">
+                    ({estimatedTimeRemaining}m left)
                   </span>
                 )}
-              </div>
+              {chapterProgress > 0 && (
+                <span className="hidden md:inline text-[var(--pt-ink-subtle)] tabular-nums">
+                  {Math.round(chapterProgress)}% ch
+                </span>
+              )}
               {onNextChapter && (
                 <button
                   type="button"
                   onClick={onNextChapter}
-                  className="text-zinc-500 hover:text-[#d7f36a] p-0.5 rounded transition-colors cursor-pointer"
+                  className="p-0.5 rounded text-[var(--pt-ink-subtle)] hover:text-[var(--pt-accent)] cursor-pointer"
                   title="Next Chapter"
                   aria-label="Next Chapter"
                 >
-                  <ArrowLeft className="w-3 h-3 rotate-180" />
+                  <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
           </div>
 
-          {/* Right Controls: Bookmark, Zen Mode, Typography Drawer, Close */}
-          <div className="flex items-center gap-1 sm:gap-1.5">
-            {/* Bookmark Trigger */}
+          <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
             <button
               type="button"
               onClick={onToggleBookmark}
               className={cn(
-                "p-2 rounded-xl transition-all cursor-pointer",
+                "flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full transition-colors cursor-pointer",
                 isBookmarked
-                  ? "bg-[#d7f36a]/15 text-[#d7f36a]"
-                  : "hover:bg-[#202a23] text-zinc-400 hover:text-white"
+                  ? "bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]"
+                  : "text-[var(--pt-ink-muted)] hover:bg-[var(--pt-surface-raised)] hover:text-[var(--pt-ink)]"
               )}
               title={isBookmarked ? "Remove Bookmark" : "Add Bookmark"}
-              aria-label="Bookmark this position"
+              aria-label="Bookmark this page"
             >
               <Bookmark className={cn("w-4 h-4", isBookmarked && "fill-current")} />
             </button>
 
-            {/* Read Aloud / TTS */}
             <button
               type="button"
               onClick={onToggleTTS}
               className={cn(
-                "p-2 rounded-xl transition-all cursor-pointer",
+                "flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full transition-colors cursor-pointer",
                 isReadingAloud
-                  ? "bg-[#d7f36a] text-[#17201b]"
-                  : "hover:bg-[#202a23] text-zinc-400 hover:text-white"
+                  ? "bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]"
+                  : "text-[var(--pt-ink-muted)] hover:bg-[var(--pt-surface-raised)] hover:text-[var(--pt-ink)]"
               )}
-              title={isReadingAloud ? "Stop Read Aloud" : "Read Aloud (TTS)"}
+              title={isReadingAloud ? "Stop Read Aloud" : "Read Aloud"}
               aria-label="Read aloud"
             >
               {isReadingAloud ? <Square className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
             </button>
 
-            {/* Typography Drawer Toggle */}
             <button
               type="button"
               onClick={() => setShowTypographyDrawer(!showTypographyDrawer)}
               className={cn(
-                "p-2 rounded-xl transition-all cursor-pointer",
+                "flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full transition-colors cursor-pointer",
                 showTypographyDrawer
-                  ? "bg-[#202a23] text-[#d7f36a] border border-[#344137]"
-                  : "hover:bg-[#202a23] text-zinc-400 hover:text-white"
+                  ? "bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]"
+                  : "text-[var(--pt-ink-muted)] hover:bg-[var(--pt-surface-raised)] hover:text-[var(--pt-ink)]"
               )}
-              title="Typography & Appearance"
+              title="Typography & Canvas"
               aria-label="Typography settings"
             >
               <Sliders className="w-4 h-4" />
             </button>
 
-            {/* Distraction Free / Zen Mode Toggle */}
             {onToggleDistractionFree && (
               <button
                 type="button"
                 onClick={onToggleDistractionFree}
                 className={cn(
-                  "p-2 rounded-xl transition-all cursor-pointer",
+                  "hidden sm:flex h-9 w-9 items-center justify-center rounded-full transition-colors cursor-pointer",
                   distractionFree
-                    ? "bg-[#d7f36a] text-[#17201b]"
-                    : "hover:bg-[#202a23] text-zinc-400 hover:text-white"
+                    ? "bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]"
+                    : "text-[var(--pt-ink-muted)] hover:bg-[var(--pt-surface-raised)] hover:text-[var(--pt-ink)]"
                 )}
                 title="Zen Mode (F)"
                 aria-label="Toggle Zen Mode"
               >
-                {distractionFree ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                {distractionFree ? (
+                  <Minimize2 className="w-4 h-4" />
+                ) : (
+                  <Maximize2 className="w-4 h-4" />
+                )}
               </button>
             )}
 
-            {/* Close Toolbar */}
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-xl hover:bg-[#202a23] text-zinc-400 hover:text-white transition-all cursor-pointer"
-              title="Dismiss Toolbar"
-              aria-label="Dismiss Toolbar"
+              className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full text-[var(--pt-ink-muted)] hover:bg-[var(--pt-surface-raised)] hover:text-[var(--pt-ink)] transition-colors cursor-pointer"
+              title="Hide controls"
+              aria-label="Hide controls"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
         </div>
-      </header>
+      </div>
 
-      {/* =========================================================================
-                              SIDEBAR NAVIGATION DRAWER
-      ========================================================================= */}
+      {/* Slide-over Index & Marginalia Sheet */}
       {showSidebar && (
-        <div className="pointer-events-auto absolute inset-y-0 left-0 w-80 sm:w-96 bg-[#17201b]/98 backdrop-blur-2xl border-r border-[#344137] text-zinc-100 shadow-2xl animate-in slide-in-from-left z-50 flex flex-col">
-          <div className="p-4 border-b border-[#344137] flex flex-col gap-3">
+        <aside
+          aria-label="Book index and annotations"
+          className="pointer-events-auto absolute inset-y-3 left-3 w-[min(90vw,370px)] pt-glass rounded-3xl z-50 flex flex-col overflow-hidden"
+        >
+          <div className="p-4 border-b border-[var(--pt-border)] space-y-3">
             <div className="flex items-center justify-between">
-              <span className="font-mono text-xs uppercase tracking-[0.14em] font-semibold text-zinc-400">
-                01 // Index
-              </span>
+              <h2 className="font-editorial text-lg font-medium truncate pr-2">
+                {bookTitle || "Book Index"}
+              </h2>
               <button
                 type="button"
                 onClick={() => setShowSidebar(false)}
-                className="p-1.5 hover:bg-[#202a23] text-zinc-500 hover:text-zinc-200 rounded-lg cursor-pointer"
-                aria-label="Close sidebar"
+                className="p-1.5 hover:bg-[var(--pt-surface-raised)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)] rounded-full cursor-pointer"
+                aria-label="Close book index"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Segmented Tab Control */}
-            <div className="flex bg-[#121a15] border border-[#344137] p-1 rounded-xl">
+            <div className="grid grid-cols-4 gap-1 bg-[var(--pt-bg)] border border-[var(--pt-border)] p-1 rounded-full">
               {[
-                { id: "toc" as const, icon: List, label: "TOC" },
+                { id: "toc" as const, icon: List, label: "Chapters" },
                 { id: "bookmarks" as const, icon: Bookmark, label: "Marks" },
                 { id: "highlights" as const, icon: Highlighter, label: "Notes" },
                 { id: "search" as const, icon: Search, label: "Search" },
@@ -361,10 +387,10 @@ export function ReaderToolbar({
                   type="button"
                   onClick={() => setActiveTab(t.id)}
                   className={cn(
-                    "flex-1 py-1.5 flex items-center justify-center gap-1.5 rounded-lg text-xs font-mono transition-all cursor-pointer",
+                    "py-1.5 flex items-center justify-center gap-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer",
                     activeTab === t.id
-                      ? "bg-[#d7f36a] text-[#17201b] font-bold shadow-sm"
-                      : "text-zinc-400 hover:text-zinc-200"
+                      ? "bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] font-semibold"
+                      : "text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
                   )}
                   title={t.label}
                 >
@@ -375,8 +401,7 @@ export function ReaderToolbar({
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 space-y-2">
-            {/* Table of Contents */}
+          <div className="flex-1 overflow-y-auto p-3.5 space-y-1.5">
             {activeTab === "toc" &&
               (toc.length > 0 ? (
                 toc.map((item, idx) => (
@@ -388,22 +413,23 @@ export function ReaderToolbar({
                       setShowSidebar(false);
                       onClose();
                     }}
-                    className="w-full text-left p-3 rounded-xl hover:bg-[#202a23] transition-colors text-xs font-mono text-zinc-300 hover:text-[#d7f36a] cursor-pointer border border-transparent hover:border-[#344137]"
+                    className="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-[var(--pt-surface-raised)] transition-colors text-xs sm:text-sm text-[var(--pt-ink)] hover:text-[var(--pt-accent)] cursor-pointer"
                   >
                     {item.label}
                   </button>
                 ))
               ) : (
-                <p className="text-zinc-500 text-xs font-mono text-center mt-10">No chapters found</p>
+                <p className="text-[var(--pt-ink-subtle)] text-xs text-center mt-10">
+                  No chapters listed
+                </p>
               ))}
 
-            {/* Bookmarks */}
             {activeTab === "bookmarks" &&
               (bookmarks.length > 0 ? (
                 bookmarks.map((bm) => (
                   <div
                     key={bm.id}
-                    className="group flex items-center justify-between rounded-xl bg-[#1b241e] border border-[#344137] hover:border-[#d7f36a]/30 p-3 transition-colors"
+                    className="group flex items-center justify-between rounded-2xl bg-[var(--pt-bg)] border border-[var(--pt-border)] hover:border-[var(--pt-accent)] p-3 transition-colors"
                   >
                     <button
                       type="button"
@@ -414,36 +440,39 @@ export function ReaderToolbar({
                       }}
                       className="min-w-0 flex-1 text-left cursor-pointer"
                     >
-                      <p className="font-mono text-xs text-zinc-200 truncate">{bm.label || "Bookmark"}</p>
-                      <p className="text-[10px] text-zinc-500 font-mono mt-0.5">
+                      <p className="text-xs font-medium text-[var(--pt-ink)] truncate">
+                        {bm.label || "Bookmark"}
+                      </p>
+                      <p className="text-[11px] text-[var(--pt-ink-subtle)] font-mono mt-0.5">
                         {new Date(bm.created_at).toLocaleDateString()}
                       </p>
                     </button>
                     <button
                       type="button"
                       onClick={() => onDeleteBookmark(bm.id)}
-                      className="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-950/20 transition-colors cursor-pointer"
-                      title="Delete bookmark"
+                      className="p-1.5 rounded-lg text-[var(--pt-ink-subtle)] hover:text-red-500 transition-colors cursor-pointer"
+                      aria-label="Delete bookmark"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 ))
               ) : (
-                <p className="text-zinc-500 text-xs font-mono text-center mt-10">No bookmarks saved</p>
+                <p className="text-[var(--pt-ink-subtle)] text-xs text-center mt-10">
+                  No bookmarks saved
+                </p>
               ))}
 
-            {/* Highlights */}
             {activeTab === "highlights" && (
               <div className="space-y-3">
                 {onExportBookNotes && (highlights.length > 0 || bookmarks.length > 0) && (
                   <button
                     type="button"
                     onClick={onExportBookNotes}
-                    className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-[#202a23] hover:bg-[#263229] border border-[#344137] hover:border-[#d7f36a]/40 text-xs font-mono text-[#d7f36a] transition-colors cursor-pointer"
+                    className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-full bg-[var(--pt-accent-soft)] text-xs font-medium text-[var(--pt-accent)] hover:opacity-85 transition-opacity cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    Export Book Notes (.md)
+                    <span>Export Book Notes (.md)</span>
                   </button>
                 )}
                 {highlights.length > 0 ? (
@@ -456,32 +485,37 @@ export function ReaderToolbar({
                         setShowSidebar(false);
                         onClose();
                       }}
-                      className="w-full text-left p-3 rounded-xl bg-[#1b241e] hover:bg-[#202a23] border border-[#344137] transition-colors text-xs cursor-pointer space-y-1.5"
+                      className="w-full text-left p-3.5 rounded-2xl bg-[var(--pt-bg)] hover:bg-[var(--pt-surface-raised)] border border-[var(--pt-border)] transition-colors text-xs cursor-pointer space-y-2"
                       style={{
-                        borderLeft: `3px solid ${
-                          HIGHLIGHT_COLORS[hl.color as HighlightColor] || hl.color || "#d7f36a"
-                        }`,
+                        borderLeftWidth: "3px",
+                        borderLeftColor:
+                          HIGHLIGHT_COLORS[hl.color as HighlightColor] || hl.color || "#b24327",
                       }}
                     >
-                      {hl.text && <p className="italic text-zinc-300 line-clamp-2">&ldquo;{hl.text}&rdquo;</p>}
+                      {hl.text && (
+                        <p className="font-editorial italic text-sm text-[var(--pt-ink)] line-clamp-3">
+                          &ldquo;{hl.text}&rdquo;
+                        </p>
+                      )}
                       {hl.note && (
-                        <div className="flex items-start gap-1.5 bg-[#121a15] p-2 rounded-lg border border-[#344137]">
-                          <MessageSquare className="w-3 h-3 text-[#d7f36a] mt-0.5 shrink-0" />
-                          <p className="text-[11px] text-zinc-300">{hl.note}</p>
+                        <div className="flex items-start gap-1.5 bg-[var(--pt-surface)] p-2 rounded-xl border border-[var(--pt-border)]">
+                          <MessageSquare className="w-3 h-3 text-[var(--pt-accent)] mt-0.5 shrink-0" />
+                          <p className="text-[11px] text-[var(--pt-ink-muted)]">{hl.note}</p>
                         </div>
                       )}
-                      <p className="text-[10px] text-zinc-500 font-mono">
+                      <p className="text-[10px] text-[var(--pt-ink-subtle)] font-mono">
                         {new Date(hl.created_at).toLocaleDateString()}
                       </p>
                     </button>
                   ))
                 ) : (
-                  <p className="text-zinc-500 text-xs font-mono text-center mt-10">No highlights created</p>
+                  <p className="text-[var(--pt-ink-subtle)] text-xs text-center mt-10">
+                    No highlights yet
+                  </p>
                 )}
               </div>
             )}
 
-            {/* In-Book Search */}
             {activeTab === "search" && (
               <div className="space-y-4">
                 <form
@@ -494,10 +528,10 @@ export function ReaderToolbar({
                   <div className="relative flex-1">
                     <input
                       type="text"
-                      placeholder="Search in book..."
+                      placeholder="Search inside book..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full bg-[#121a15] border border-[#344137] rounded-xl pl-3 pr-8 py-2 text-xs font-mono text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-[#d7f36a]/60"
+                      className="w-full bg-[var(--pt-bg)] border border-[var(--pt-border)] rounded-full pl-3.5 pr-8 py-2 text-xs text-[var(--pt-ink)] placeholder:text-[var(--pt-ink-subtle)] focus:outline-none focus:border-[var(--pt-accent)]"
                     />
                     {searchQuery && (
                       <button
@@ -506,7 +540,7 @@ export function ReaderToolbar({
                           setSearchQuery("");
                           onClearSearch?.();
                         }}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-zinc-500 hover:text-zinc-200 cursor-pointer"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[var(--pt-ink-subtle)] hover:text-[var(--pt-ink)] cursor-pointer"
                         aria-label="Clear book search"
                       >
                         <X className="w-3 h-3" />
@@ -515,22 +549,25 @@ export function ReaderToolbar({
                   </div>
                   <button
                     type="submit"
-                    className="bg-[#d7f36a] hover:bg-[#e7f4ad] text-[#17201b] p-2 rounded-xl cursor-pointer transition-colors shadow-sm"
+                    className="bg-[var(--pt-accent)] hover:bg-[var(--pt-accent-hover)] text-[var(--pt-accent-ink)] px-3.5 rounded-full cursor-pointer transition-colors"
                     aria-label="Search in book"
                   >
-                    <Search className="w-4 h-4" />
+                    <Search className="w-3.5 h-3.5" />
                   </button>
                 </form>
 
                 {!isSearching && searchResults.length > 0 && (
-                  <p className="text-[11px] font-mono text-zinc-400">
-                    {searchResults.length}{searchResults.length >= 50 ? "+" : ""} matches found
+                  <p className="text-[11px] font-mono text-[var(--pt-ink-subtle)]">
+                    {searchResults.length}
+                    {searchResults.length >= 50 ? "+" : ""} matches
                   </p>
                 )}
 
-                <div className="space-y-2 mt-2">
+                <div className="space-y-2">
                   {isSearching ? (
-                    <p className="text-zinc-500 text-xs font-mono text-center mt-10">Searching document...</p>
+                    <p className="text-[var(--pt-ink-subtle)] text-xs text-center mt-10">
+                      Searching book...
+                    </p>
                   ) : searchResults.length > 0 ? (
                     searchResults.map((res, idx) => (
                       <button
@@ -541,95 +578,79 @@ export function ReaderToolbar({
                           setShowSidebar(false);
                           onClose();
                         }}
-                        className="w-full text-left p-3 rounded-xl bg-[#1b241e] border border-[#344137] hover:border-[#d7f36a]/40 transition-colors text-xs cursor-pointer"
+                        className="w-full text-left p-3 rounded-2xl bg-[var(--pt-bg)] border border-[var(--pt-border)] hover:border-[var(--pt-accent)] transition-colors text-xs cursor-pointer"
                       >
-                        <p className="text-zinc-300 text-xs leading-relaxed">
+                        <p className="text-[var(--pt-ink)] leading-relaxed">
                           <HighlightedExcerpt excerpt={res.excerpt} query={res.query ?? searchQuery} />
                         </p>
                       </button>
                     ))
                   ) : searchQuery ? (
-                    <p className="text-zinc-500 text-xs font-mono text-center mt-10">No matches found</p>
+                    <p className="text-[var(--pt-ink-subtle)] text-xs text-center mt-10">
+                      No matches found
+                    </p>
                   ) : null}
                 </div>
               </div>
             )}
           </div>
-        </div>
+        </aside>
       )}
 
-      {/* =========================================================================
-                          BOTTOM TYPOGRAPHY & SETTINGS DRAWER
-      ========================================================================= */}
+      {/* Floating Bottom Typography & Surface Instrument */}
       {showTypographyDrawer && (
-        <div className="pointer-events-auto absolute bottom-4 left-1/2 -translate-x-1/2 w-full max-w-xl px-4 animate-slide-up">
-          <div className="bg-[#17201b]/98 backdrop-blur-2xl border border-[#344137] rounded-2xl p-5 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-[#344137]">
-              <span className="font-mono text-xs uppercase tracking-[0.14em] font-semibold text-zinc-400">
-                Typography & Instrument Appearance
-              </span>
+        <div className="pointer-events-auto absolute bottom-4 left-1/2 -translate-x-1/2 z-50 w-full max-w-xl px-4">
+          <div className="pt-glass rounded-3xl p-5 space-y-4 max-h-[calc(100dvh-5.5rem)] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2.5 border-b border-[var(--pt-border)]">
+              <span className="font-editorial text-base font-medium">Typography & Surface</span>
               <button
                 type="button"
                 onClick={() => setShowTypographyDrawer(false)}
-                className="p-1 text-zinc-500 hover:text-white rounded-lg cursor-pointer"
+                className="p-1.5 text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)] rounded-full cursor-pointer"
                 aria-label="Close typography settings"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Reading Theme Selector */}
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="font-mono text-xs text-zinc-400">Canvas Surface</span>
-              <div className="flex gap-2">
-                {[
-                  {
-                    value: "light" as const,
-                    label: "Light",
-                    icon: Sun,
-                    bg: "bg-white text-zinc-950",
-                  },
-                  {
-                    value: "dark" as const,
-                    label: "Dark",
-                    icon: Moon,
-                    bg: "bg-[#121a15] text-zinc-100 border border-[#344137]",
-                  },
-                  {
-                    value: "sepia" as const,
-                    label: "Paper",
-                    icon: BookOpen,
-                    bg: "bg-[#f4ecd8] text-[#5b4636]",
-                  },
-                  {
-                    value: "eink" as const,
-                    label: "E-Ink",
-                    icon: Eye,
-                    bg: "bg-[#f7f7f5] text-zinc-950 border border-zinc-400",
-                  },
-                ].map((theme) => (
+            {/* 4 Surface Swatches */}
+            <div className="grid grid-cols-4 gap-2">
+              {SURFACE_OPTIONS.map((theme) => {
+                const active = settings.theme === theme.value;
+                return (
                   <button
                     key={theme.value}
                     type="button"
                     onClick={() => onSettingsChange({ theme: theme.value })}
                     className={cn(
-                      "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono transition-all cursor-pointer border",
-                      settings.theme === theme.value
-                        ? `${theme.bg} border-[#d7f36a] shadow-sm font-bold`
-                        : "bg-[#1b241e] border-[#344137] text-zinc-400 hover:text-zinc-200"
+                      "flex flex-col items-center gap-1.5 rounded-2xl p-2.5 border transition-all cursor-pointer",
+                      active
+                        ? "border-[var(--pt-accent)] ring-1 ring-[var(--pt-accent)] bg-[var(--pt-surface-raised)]"
+                        : "border-[var(--pt-border)] bg-[var(--pt-bg)] hover:border-[var(--pt-border-strong)]"
                     )}
                   >
-                    <theme.icon className="w-3.5 h-3.5" />
-                    {theme.label}
+                    <span
+                      className="flex h-6 w-10 items-center justify-center rounded-md border text-[11px] font-editorial font-medium"
+                      style={{
+                        backgroundColor: theme.swatchBg,
+                        color: theme.swatchInk,
+                        borderColor: theme.swatchBorder,
+                      }}
+                    >
+                      Aa
+                    </span>
+                    <span className="text-[11px] font-medium text-[var(--pt-ink)]">
+                      {theme.label}
+                    </span>
                   </button>
-                ))}
-              </div>
+                );
+              })}
             </div>
 
-            {/* Reading Mode & Spread Selector */}
+            {/* Layout & Spread */}
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="font-mono text-xs text-zinc-400">Layout</span>
-              <div className="flex flex-wrap gap-2">
+              <span className="text-xs text-[var(--pt-ink-muted)]">Flow</span>
+              <div className="flex flex-wrap gap-1.5">
                 {[
                   { value: "scrolled" as const, label: "Scrolled" },
                   { value: "paginated" as const, label: "Paginated" },
@@ -639,10 +660,10 @@ export function ReaderToolbar({
                     type="button"
                     onClick={() => onSettingsChange({ readingMode: mode.value })}
                     className={cn(
-                      "px-3 py-1.5 rounded-xl text-xs font-mono transition-all cursor-pointer border",
+                      "px-3 py-1 rounded-full text-xs border transition-colors cursor-pointer",
                       settings.readingMode === mode.value
-                        ? "bg-[#d7f36a] border-[#d7f36a] text-[#17201b] font-bold shadow-sm"
-                        : "bg-[#1b241e] border-[#344137] text-zinc-400 hover:text-zinc-200"
+                        ? "bg-[var(--pt-accent)] border-transparent text-[var(--pt-accent-ink)] font-semibold"
+                        : "bg-[var(--pt-bg)] border-[var(--pt-border)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
                     )}
                   >
                     {mode.label}
@@ -657,25 +678,24 @@ export function ReaderToolbar({
                       })
                     }
                     className={cn(
-                      "hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono transition-all cursor-pointer border",
+                      "hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs border transition-colors cursor-pointer",
                       settings.spreadMode === "spread"
-                        ? "bg-[#d7f36a] border-[#d7f36a] text-[#17201b] font-bold shadow-sm"
-                        : "bg-[#1b241e] border-[#344137] text-zinc-400 hover:text-zinc-200"
+                        ? "bg-[var(--pt-accent)] border-transparent text-[var(--pt-accent-ink)] font-semibold"
+                        : "bg-[var(--pt-bg)] border-[var(--pt-border)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
                     )}
-                    title="Two-page open book spread on wide screens"
                   >
                     <Columns2 className="w-3.5 h-3.5" />
-                    2-Page Spread
+                    <span>2-Page Spread</span>
                   </button>
                 )}
               </div>
             </div>
 
-            {/* Measure / Column Width & Focus Ruler */}
+            {/* Measure & Focus Ruler */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs text-zinc-400">Page Width</span>
-                <div className="flex gap-1.5">
+                <span className="text-xs text-[var(--pt-ink-muted)]">Measure</span>
+                <div className="flex gap-1">
                   {(
                     [
                       { value: "narrow", label: "Compact" },
@@ -688,10 +708,10 @@ export function ReaderToolbar({
                       type="button"
                       onClick={() => onSettingsChange({ pageWidth: w.value })}
                       className={cn(
-                        "px-2 py-1 rounded-lg text-[11px] font-mono transition-all cursor-pointer border",
+                        "px-2.5 py-1 rounded-full text-[11px] border transition-colors cursor-pointer",
                         settings.pageWidth === w.value
-                          ? "bg-[#d7f36a] border-[#d7f36a] text-[#17201b] font-bold"
-                          : "bg-[#1b241e] border-[#344137] text-zinc-400 hover:text-zinc-200"
+                          ? "bg-[var(--pt-accent)] border-transparent text-[var(--pt-accent-ink)] font-semibold"
+                          : "bg-[var(--pt-bg)] border-[var(--pt-border)] text-[var(--pt-ink-muted)]"
                       )}
                     >
                       {w.label}
@@ -701,72 +721,67 @@ export function ReaderToolbar({
               </div>
 
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs text-zinc-400">Focus Ruler (R)</span>
+                <span className="text-xs text-[var(--pt-ink-muted)]">Focus Ruler (R)</span>
                 <button
                   type="button"
                   onClick={() => onSettingsChange({ readingRuler: !settings.readingRuler })}
                   className={cn(
-                    "inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-mono transition-all cursor-pointer border",
+                    "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] border transition-colors cursor-pointer",
                     settings.readingRuler
-                      ? "bg-[#d7f36a] border-[#d7f36a] text-[#17201b] font-bold"
-                      : "bg-[#1b241e] border-[#344137] text-zinc-400 hover:text-zinc-200"
+                      ? "bg-[var(--pt-accent)] border-transparent text-[var(--pt-accent-ink)] font-semibold"
+                      : "bg-[var(--pt-bg)] border-[var(--pt-border)] text-[var(--pt-ink-muted)]"
                   )}
                 >
                   <ScanLine className="w-3 h-3" />
-                  {settings.readingRuler ? "Active" : "Off"}
+                  <span>{settings.readingRuler ? "Active" : "Off"}</span>
                 </button>
               </div>
             </div>
 
-            {/* Font Size Stepper */}
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-xs text-zinc-400">Type Scale</span>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() =>
-                    onSettingsChange({
-                      fontSize: Math.max(60, settings.fontSize - 10),
-                    })
-                  }
-                  className="p-1.5 rounded-xl bg-[#1b241e] border border-[#344137] hover:bg-[#202a23] text-zinc-400 transition-colors cursor-pointer"
-                  aria-label="Decrease font size"
-                >
-                  <Minus className="w-3.5 h-3.5" />
-                </button>
-                <span className="text-xs w-12 text-center font-mono font-bold text-[#d7f36a]">
-                  {settings.fontSize}%
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onSettingsChange({
-                      fontSize: Math.min(200, settings.fontSize + 10),
-                    })
-                  }
-                  className="p-1.5 rounded-xl bg-[#1b241e] border border-[#344137] hover:bg-[#202a23] text-zinc-400 transition-colors cursor-pointer"
-                  aria-label="Increase font size"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Line Spacing & TTS Rate */}
+            {/* Type Scale, Line Height, TTS Rate */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-[var(--pt-ink-muted)]">Size</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onSettingsChange({ fontSize: Math.max(60, settings.fontSize - 10) })
+                    }
+                    className="p-1.5 rounded-full bg-[var(--pt-bg)] border border-[var(--pt-border)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)] cursor-pointer"
+                    aria-label="Decrease font size"
+                  >
+                    <Minus className="w-3.5 h-3.5" />
+                  </button>
+                  <span className="text-xs w-11 text-center font-mono font-semibold text-[var(--pt-ink)] tabular-nums">
+                    {settings.fontSize}%
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onSettingsChange({ fontSize: Math.min(200, settings.fontSize + 10) })
+                    }
+                    className="p-1.5 rounded-full bg-[var(--pt-bg)] border border-[var(--pt-border)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)] cursor-pointer"
+                    aria-label="Increase font size"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs text-zinc-400">Line Height</span>
-                <div className="flex gap-1.5">
+                <span className="text-xs text-[var(--pt-ink-muted)]">Line Height</span>
+                <div className="flex gap-1">
                   {[1.4, 1.65, 1.9].map((lh) => (
                     <button
                       key={lh}
                       type="button"
                       onClick={() => onSettingsChange({ lineHeight: lh })}
                       className={cn(
-                        "px-2.5 py-1 rounded-lg text-[11px] font-mono transition-all cursor-pointer border",
+                        "px-2.5 py-1 rounded-full text-[11px] font-mono border transition-colors cursor-pointer",
                         settings.lineHeight === lh
-                          ? "bg-[#d7f36a] border-[#d7f36a] text-[#17201b] font-bold"
-                          : "bg-[#1b241e] border-[#344137] text-zinc-400 hover:text-zinc-200"
+                          ? "bg-[var(--pt-accent)] border-transparent text-[var(--pt-accent-ink)] font-semibold"
+                          : "bg-[var(--pt-bg)] border-[var(--pt-border)] text-[var(--pt-ink-muted)]"
                       )}
                     >
                       {lh}
@@ -774,33 +789,12 @@ export function ReaderToolbar({
                   ))}
                 </div>
               </div>
-
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs text-zinc-400">TTS Rate</span>
-                <div className="flex gap-1.5">
-                  {[0.85, 1.0, 1.25, 1.5].map((rate) => (
-                    <button
-                      key={rate}
-                      type="button"
-                      onClick={() => onSettingsChange({ ttsRate: rate })}
-                      className={cn(
-                        "px-2 py-1 rounded-lg text-[11px] font-mono transition-all cursor-pointer border",
-                        settings.ttsRate === rate
-                          ? "bg-[#d7f36a] border-[#d7f36a] text-[#17201b] font-bold"
-                          : "bg-[#1b241e] border-[#344137] text-zinc-400 hover:text-zinc-200"
-                      )}
-                    >
-                      {rate}x
-                    </button>
-                  ))}
-                </div>
-              </div>
             </div>
 
-            {/* Typography Font Family */}
+            {/* Typeface & TTS Rate */}
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="font-mono text-xs text-zinc-400">Typeface</span>
-              <div className="flex gap-2">
+              <span className="text-xs text-[var(--pt-ink-muted)]">Typeface</span>
+              <div className="flex gap-1.5">
                 {[
                   { value: "serif" as const, label: "Serif" },
                   { value: "sans-serif" as const, label: "Sans" },
@@ -811,35 +805,52 @@ export function ReaderToolbar({
                     type="button"
                     onClick={() => onSettingsChange({ fontFamily: font.value })}
                     className={cn(
-                      "px-3 py-1.5 rounded-xl text-xs font-mono transition-all cursor-pointer border",
+                      "inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs border transition-colors cursor-pointer",
                       settings.fontFamily === font.value
-                        ? "bg-[#d7f36a] border-[#d7f36a] text-[#17201b] font-bold shadow-sm"
-                        : "bg-[#1b241e] border-[#344137] text-zinc-400 hover:text-zinc-200"
+                        ? "bg-[var(--pt-accent)] border-transparent text-[var(--pt-accent-ink)] font-semibold"
+                        : "bg-[var(--pt-bg)] border-[var(--pt-border)] text-[var(--pt-ink-muted)]"
                     )}
                   >
-                    <Type className="w-3 h-3 inline mr-1" />
-                    {font.label}
+                    <Type className="w-3 h-3" />
+                    <span>{font.label}</span>
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Custom Publisher CSS Override */}
-            <div className="flex items-center justify-between pt-1">
-              <span className="font-mono text-xs text-zinc-400">Standardize CSS</span>
+            <div className="flex items-center justify-between gap-2 flex-wrap pt-1 border-t border-[var(--pt-border)]">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-[var(--pt-ink-muted)] mr-1">TTS</span>
+                {[0.85, 1.0, 1.25, 1.5].map((rate) => (
+                  <button
+                    key={rate}
+                    type="button"
+                    onClick={() => onSettingsChange({ ttsRate: rate })}
+                    className={cn(
+                      "px-2 py-0.5 rounded-full text-[11px] font-mono border transition-colors cursor-pointer",
+                      settings.ttsRate === rate
+                        ? "bg-[var(--pt-accent)] border-transparent text-[var(--pt-accent-ink)] font-semibold"
+                        : "bg-[var(--pt-bg)] border-[var(--pt-border)] text-[var(--pt-ink-muted)]"
+                    )}
+                  >
+                    {rate}x
+                  </button>
+                ))}
+              </div>
+
               <button
                 type="button"
                 onClick={() =>
                   onSettingsChange({ disablePublisherCSS: !settings.disablePublisherCSS })
                 }
                 className={cn(
-                  "px-3 py-1 rounded-xl text-xs font-mono transition-all cursor-pointer border",
+                  "px-3 py-1 rounded-full text-[11px] border transition-colors cursor-pointer",
                   settings.disablePublisherCSS
-                    ? "bg-[#d7f36a] border-[#d7f36a] text-[#17201b] font-bold shadow-sm"
-                    : "bg-[#1b241e] border-[#344137] text-zinc-400 hover:text-zinc-200"
+                    ? "bg-[var(--pt-accent)] border-transparent text-[var(--pt-accent-ink)] font-semibold"
+                    : "bg-[var(--pt-bg)] border-[var(--pt-border)] text-[var(--pt-ink-muted)]"
                 )}
               >
-                {settings.disablePublisherCSS ? "Enabled" : "Original"}
+                CSS: {settings.disablePublisherCSS ? "Unified" : "Original"}
               </button>
             </div>
           </div>

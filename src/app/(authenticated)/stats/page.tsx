@@ -2,18 +2,30 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getStats, type StatsData, type StatsRange } from "@/app/actions/stats.actions";
-import { 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
   ResponsiveContainer,
   LineChart,
-  Line
+  Line,
 } from "recharts";
-import { Loader2, Flame, BookOpen, Clock, Activity, CalendarDays, TrendingUp, Gauge, AlertTriangle, RefreshCw, Target, Award } from "lucide-react";
+import {
+  Loader2,
+  Flame,
+  BookOpen,
+  Clock,
+  Activity,
+  CalendarDays,
+  Gauge,
+  AlertTriangle,
+  RefreshCw,
+  Target,
+  Award,
+} from "lucide-react";
 import { computeGoalSummary } from "@/lib/reading-analytics";
 
 export default function StatsPage() {
@@ -23,8 +35,7 @@ export default function StatsPage() {
   const [range, setRange] = useState<StatsRange>("30");
 
   const fetchStats = useCallback(async (selectedRange: StatsRange) => {
-    const data = await getStats(selectedRange);
-    return data;
+    return getStats(selectedRange);
   }, []);
 
   useEffect(() => {
@@ -54,20 +65,24 @@ export default function StatsPage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[50vh] text-zinc-100">
-        <Loader2 className="w-7 h-7 animate-spin text-gold-500 mb-4" />
-        <p className="text-zinc-600 text-sm tracking-wide">Loading analytics...</p>
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3">
+        <Loader2 className="w-6 h-6 animate-spin text-[var(--pt-accent)]" />
+        <p className="text-xs text-[var(--pt-ink-muted)]">Loading reading analytics...</p>
       </div>
     );
   }
 
   if (error || !stats) {
     return (
-      <div className="max-w-md mx-auto px-4 py-20 text-center text-zinc-100">
-        <div className="card rounded-2xl p-8 space-y-4">
-          <AlertTriangle className="w-8 h-8 text-amber-400 mx-auto" />
-          <h2 className="text-lg font-semibold">Analytics Unavailable</h2>
-          <p className="text-sm text-zinc-400">{error || "Could not load reading stats."}</p>
+      <div className="max-w-md mx-auto px-5 py-20 text-center">
+        <div className="pt-surface rounded-3xl p-8 space-y-4">
+          <AlertTriangle className="w-8 h-8 text-[var(--pt-ochre)] mx-auto" />
+          <h1 className="font-editorial text-2xl font-medium text-[var(--pt-ink)]">
+            Analytics Unavailable
+          </h1>
+          <p className="text-sm text-[var(--pt-ink-muted)]">
+            {error || "Could not load reading stats."}
+          </p>
           <button
             type="button"
             onClick={() => {
@@ -81,9 +96,10 @@ export default function StatsPage() {
                 })
                 .finally(() => setLoading(false));
             }}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gold-500 text-zinc-950 text-sm font-semibold hover:bg-gold-400 cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] text-xs font-semibold hover:bg-[var(--pt-accent-hover)] cursor-pointer"
           >
-            <RefreshCw className="w-4 h-4" /> Retry
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Retry</span>
           </button>
         </div>
       </div>
@@ -109,229 +125,240 @@ export default function StatsPage() {
     all: "No reading data yet.",
   };
 
-  const chartData = stats.dailyStats.map(d => ({
+  const chartData = stats.dailyStats.map((d) => ({
     name: formatDate(d.date),
     minutes: d.minutes,
     words: d.words,
     fullDate: d.date,
   }));
 
-  const hasData = chartData.some(d => d.minutes > 0 || d.words > 0);
-  const avgWpm = stats.totalMinutes > 0 && stats.totalWords > 0 ? Math.round(stats.totalWords / stats.totalMinutes) : 0;
+  const hasData = chartData.some((d) => d.minutes > 0 || d.words > 0);
+  const avgWpm =
+    stats.totalMinutes > 0 && stats.totalWords > 0
+      ? Math.round(stats.totalWords / stats.totalMinutes)
+      : 0;
   const goalSummary = computeGoalSummary(stats.dailyStats, stats.dailyGoalMinutes);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 md:py-12 text-zinc-100 font-sans">
-      {/* Page Header */}
-      <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+    <div className="max-w-7xl mx-auto px-5 sm:px-8 py-7 sm:py-10 space-y-8">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h2 className="text-3xl md:text-4xl font-bold text-zinc-100 tracking-tight mb-1">Reading Analytics</h2>
-          <p className="text-sm text-zinc-500">Insights and trends for your reading journey.</p>
+          <h1 className="font-editorial text-3xl sm:text-4xl font-medium tracking-tight text-[var(--pt-ink)]">
+            Reading Analytics
+          </h1>
+          <p className="text-sm text-[var(--pt-ink-muted)] mt-1">
+            Pace, active volume, and daily goal consistency.
+          </p>
         </div>
-        
-        {/* Date Range Picker */}
-        <div className="flex items-center gap-3 bg-[#111113] border border-[#1f1f23] rounded-lg px-4 py-2">
-          <CalendarDays className="w-4 h-4 text-zinc-500" />
-          <select aria-label="Chart date range" value={range} onChange={(event) => setRange(event.target.value as StatsRange)} className="bg-transparent border-none text-zinc-300 text-sm font-medium focus:ring-0 focus:outline-none cursor-pointer pr-4">
-            <option className="bg-zinc-900" value="30">Last 30 Days</option>
-            <option className="bg-zinc-900" value="90">Last 90 Days</option>
-            <option className="bg-zinc-900" value="year">This Year</option>
-            <option className="bg-zinc-900" value="all">All Time</option>
+
+        <div className="inline-flex items-center gap-2.5 bg-[var(--pt-surface)] border border-[var(--pt-border)] rounded-full px-4 py-2 self-start sm:self-auto">
+          <CalendarDays className="w-4 h-4 text-[var(--pt-ink-muted)]" />
+          <select
+            aria-label="Chart date range"
+            value={range}
+            onChange={(event) => setRange(event.target.value as StatsRange)}
+            className="bg-[var(--pt-surface)] border-none text-[var(--pt-ink)] text-xs font-medium focus:outline-none cursor-pointer pr-2 rounded-full"
+          >
+            <option value="30">Last 30 Days</option>
+            <option value="90">Last 90 Days</option>
+            <option value="year">This Year</option>
+            <option value="all">All Time</option>
           </select>
         </div>
-      </header>
+      </div>
 
-      {/* Key Metrics Grid */}
-      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-12">
-        {/* Current Streak */}
-        <div className="card rounded-xl p-6 flex flex-col justify-between relative overflow-hidden group border-gold-500/20">
-          <div className="absolute -top-10 -right-10 w-28 h-28 bg-gold-500/[0.04] rounded-full blur-2xl group-hover:bg-gold-500/[0.08] transition-all duration-500"></div>
-          <div className="flex items-start justify-between mb-6 relative z-10">
-            <Flame className="text-gold-500 w-7 h-7" />
-            <span className="flex items-center text-gold-500 text-[10px] font-semibold bg-gold-500/8 px-2 py-0.5 rounded">
-              Active
+      {/* Key Metrics */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="pt-surface rounded-2xl p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-4">
+            <Flame className="w-5 h-5 text-[var(--pt-accent)]" />
+            <span className="rounded-full bg-[var(--pt-accent-soft)] px-2.5 py-0.5 text-[10px] font-mono text-[var(--pt-accent)]">
+              Streak
             </span>
           </div>
-          <div className="relative z-10">
-            <p className="section-label mb-1">Current Streak</p>
-            <h3 className="text-3xl font-bold text-zinc-100 flex items-baseline gap-1.5">
-              {stats.currentStreak} <span className="text-base font-normal text-zinc-500">Days</span>
-            </h3>
-            <p className="text-xs text-zinc-600 mt-2 font-mono">Longest: {stats.longestStreak}</p>
+          <div>
+            <p className="text-xs font-mono uppercase tracking-wider text-[var(--pt-ink-subtle)]">
+              Current Streak
+            </p>
+            <p className="font-editorial text-3xl font-medium text-[var(--pt-ink)] mt-1 tabular-nums">
+              {stats.currentStreak}{" "}
+              <span className="text-sm font-sans text-[var(--pt-ink-muted)]">days</span>
+            </p>
+            <p className="text-[11px] font-mono text-[var(--pt-ink-subtle)] mt-1">
+              Best: {stats.longestStreak} days
+            </p>
           </div>
         </div>
 
-        {/* Books Completed */}
-        <div className="card rounded-xl p-6 flex flex-col justify-between relative overflow-hidden group">
-          <div className="absolute -top-10 -right-10 w-28 h-28 bg-emerald-500/[0.04] rounded-full blur-2xl group-hover:bg-emerald-500/[0.08] transition-all duration-500"></div>
-          <div className="flex items-start justify-between mb-6 relative z-10">
-            <BookOpen className="text-emerald-500 w-7 h-7" />
-            <span className="flex items-center text-emerald-400 text-[10px] font-semibold bg-emerald-400/8 px-2 py-0.5 rounded">
-              <TrendingUp className="w-3 h-3 mr-1" /> Lifetime
+        <div className="pt-surface rounded-2xl p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-4">
+            <BookOpen className="w-5 h-5 text-[var(--pt-sage)]" />
+            <span className="rounded-full bg-[color-mix(in_srgb,var(--pt-sage)_14%,transparent)] px-2.5 py-0.5 text-[10px] font-mono text-[var(--pt-sage)]">
+              Lifetime
             </span>
           </div>
-          <div className="relative z-10">
-            <p className="section-label mb-1">Total Books Read</p>
-            <h3 className="text-3xl font-bold text-zinc-100">{stats.booksCompleted}</h3>
+          <div>
+            <p className="text-xs font-mono uppercase tracking-wider text-[var(--pt-ink-subtle)]">
+              Completed
+            </p>
+            <p className="font-editorial text-3xl font-medium text-[var(--pt-ink)] mt-1 tabular-nums">
+              {stats.booksCompleted}{" "}
+              <span className="text-sm font-sans text-[var(--pt-ink-muted)]">books</span>
+            </p>
           </div>
         </div>
 
-        {/* Words Read */}
-        <div className="card rounded-xl p-6 flex flex-col justify-between relative overflow-hidden group">
-          <div className="absolute -top-10 -right-10 w-28 h-28 bg-gold-500/[0.04] rounded-full blur-2xl group-hover:bg-gold-500/[0.08] transition-all duration-500"></div>
-          <div className="flex items-start justify-between mb-6 relative z-10">
-            <Activity className="text-gold-500 w-7 h-7" />
+        <div className="pt-surface rounded-2xl p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-4">
+            <Activity className="w-5 h-5 text-[var(--pt-accent)]" />
           </div>
-          <div className="relative z-10">
-            <p className="section-label mb-1">Words Read</p>
-            <h3 className="text-3xl font-bold gradient-text-gold">
+          <div>
+            <p className="text-xs font-mono uppercase tracking-wider text-[var(--pt-ink-subtle)]">
+              Words Read
+            </p>
+            <p className="font-editorial text-3xl font-medium text-[var(--pt-accent)] mt-1 tabular-nums">
               {stats.totalWords.toLocaleString()}
-            </h3>
+            </p>
           </div>
         </div>
 
-        {/* Total Time Read */}
-        <div className="card rounded-xl p-6 flex flex-col justify-between relative overflow-hidden group">
-          <div className="absolute -top-10 -right-10 w-28 h-28 bg-blue-500/[0.04] rounded-full blur-2xl group-hover:bg-blue-500/[0.08] transition-all duration-500"></div>
-          <div className="flex items-start justify-between mb-6 relative z-10">
-            <Clock className="text-blue-400 w-7 h-7" />
+        <div className="pt-surface rounded-2xl p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-4">
+            <Clock className="w-5 h-5 text-[var(--pt-ochre)]" />
           </div>
-          <div className="relative z-10">
-            <p className="section-label mb-1">Total Time Read</p>
-            <h3 className="text-3xl font-bold text-zinc-100 flex items-baseline gap-1.5">
+          <div>
+            <p className="text-xs font-mono uppercase tracking-wider text-[var(--pt-ink-subtle)]">
+              Time Read
+            </p>
+            <p className="font-editorial text-3xl font-medium text-[var(--pt-ink)] mt-1 tabular-nums">
               {Math.floor(stats.totalMinutes / 60)}
-              <span className="text-base font-normal text-zinc-500">h</span>{" "}
+              <span className="text-sm font-sans text-[var(--pt-ink-muted)]">h</span>{" "}
               {stats.totalMinutes % 60}
-              <span className="text-base font-normal text-zinc-500">m</span>
-            </h3>
+              <span className="text-sm font-sans text-[var(--pt-ink-muted)]">m</span>
+            </p>
           </div>
         </div>
 
-        {/* Average Reading Speed */}
-        <div className="card rounded-xl p-6 flex flex-col justify-between relative overflow-hidden group">
-          <div className="absolute -top-10 -right-10 w-28 h-28 bg-emerald-500/[0.04] rounded-full blur-2xl group-hover:bg-emerald-500/[0.08] transition-all duration-500"></div>
-          <div className="flex items-start justify-between mb-6 relative z-10">
-            <Gauge className="text-gold-400 w-7 h-7" />
-            <span className="flex items-center text-zinc-400 text-[10px] font-mono bg-zinc-800/60 px-2 py-0.5 rounded">
+        <div className="pt-surface rounded-2xl p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-4">
+            <Gauge className="w-5 h-5 text-[var(--pt-accent)]" />
+            <span className="rounded-full bg-[var(--pt-surface-raised)] px-2.5 py-0.5 text-[10px] font-mono text-[var(--pt-ink-muted)]">
               Pace
             </span>
           </div>
-          <div className="relative z-10">
-            <p className="section-label mb-1">Avg Reading Speed</p>
-            <h3 className="text-3xl font-bold text-zinc-100 flex items-baseline gap-1.5">
-              {avgWpm > 0 ? avgWpm : "—"}
-              {avgWpm > 0 && <span className="text-base font-normal text-zinc-500">WPM</span>}
-            </h3>
+          <div>
+            <p className="text-xs font-mono uppercase tracking-wider text-[var(--pt-ink-subtle)]">
+              Average Pace
+            </p>
+            <p className="font-editorial text-3xl font-medium text-[var(--pt-ink)] mt-1 tabular-nums">
+              {avgWpm > 0 ? avgWpm : "0"}{" "}
+              <span className="text-sm font-sans text-[var(--pt-ink-muted)]">WPM</span>
+            </p>
           </div>
         </div>
       </section>
 
-      {/* Data Visualizations */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-        {/* Reading Time Chart */}
-        <div className="card rounded-xl p-6 relative overflow-hidden">
-          <div className="flex justify-between items-center mb-8">
-            <div>
-              <h3 className="text-lg font-semibold text-zinc-100">Reading Time</h3>
-              <p className="text-xs text-zinc-600 mt-0.5">Minutes per day ({rangeLabels[range]})</p>
-            </div>
-            <div className="flex items-center gap-1.5 text-[10px] font-medium text-zinc-600">
-              <span>Less</span>
-              <div className="w-2.5 h-2.5 rounded-sm bg-zinc-800"></div>
-              <div className="w-2.5 h-2.5 rounded-sm bg-gold-900/40"></div>
-              <div className="w-2.5 h-2.5 rounded-sm bg-gold-600/60"></div>
-              <div className="w-2.5 h-2.5 rounded-sm bg-gold-500"></div>
-              <span>More</span>
-            </div>
+      {/* Charts */}
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="pt-surface rounded-2xl p-6">
+          <div className="mb-6">
+            <h2 className="font-editorial text-xl font-medium text-[var(--pt-ink)]">
+              Daily Minutes
+            </h2>
+            <p className="text-xs text-[var(--pt-ink-muted)] mt-0.5">{rangeLabels[range]}</p>
           </div>
-          
+
           <div className="h-72 w-full">
             {hasData ? (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ top: 10, right: 0, left: -20, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#1f1f23" />
-                  <XAxis 
-                    dataKey="name" 
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--pt-border)" />
+                  <XAxis
+                    dataKey="name"
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fontSize: 11, fill: "#52525b", fontFamily: "sans-serif" }}
+                    tick={{ fontSize: 11, fill: "var(--pt-ink-subtle)" }}
                     minTickGap={20}
                   />
-                  <YAxis 
+                  <YAxis
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fontSize: 11, fill: "#52525b", fontFamily: "sans-serif" }}
+                    tick={{ fontSize: 11, fill: "var(--pt-ink-subtle)" }}
                   />
-                  <Tooltip 
-                    cursor={{ fill: 'rgba(212, 168, 83, 0.04)' }}
-                    contentStyle={{ backgroundColor: '#151517', borderRadius: '10px', border: '1px solid #1f1f23', color: '#fafaf9', boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.5)' }}
+                  <Tooltip
+                    cursor={{ fill: "var(--pt-accent-soft)" }}
+                    contentStyle={{
+                      backgroundColor: "var(--pt-surface)",
+                      borderRadius: "14px",
+                      border: "1px solid var(--pt-border-strong)",
+                      color: "var(--pt-ink)",
+                    }}
                   />
-                  <Bar 
-                    dataKey="minutes" 
-                    fill="#d4a853" 
-                    radius={[3, 3, 0, 0]} 
+                  <Bar
+                    dataKey="minutes"
+                    fill="var(--pt-accent)"
+                    radius={[5, 5, 0, 0]}
                     name="Minutes"
-                    animationDuration={1200}
                   />
                 </BarChart>
               </ResponsiveContainer>
             ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center text-zinc-600">
-                <Activity className="w-10 h-10 mb-3 opacity-20" />
+              <div className="w-full h-full flex flex-col items-center justify-center text-[var(--pt-ink-subtle)]">
+                <Activity className="w-9 h-9 mb-3 opacity-35" />
                 <p className="text-sm">{emptyDataMessage[range]}</p>
               </div>
             )}
           </div>
         </div>
 
-        {/* Words Read Chart */}
-        <div className="card rounded-xl p-6 relative overflow-hidden">
-          <div className="flex justify-between items-center mb-8">
-            <div>
-              <h3 className="text-lg font-semibold text-zinc-100">Words Read</h3>
-              <p className="text-xs text-zinc-600 mt-0.5">Volume per day ({rangeLabels[range]})</p>
-            </div>
-            <div className="p-2 bg-zinc-800/30 rounded-lg border border-zinc-800/40">
-              <Activity className="w-4 h-4 text-gold-500" />
-            </div>
+        <div className="pt-surface rounded-2xl p-6">
+          <div className="mb-6">
+            <h2 className="font-editorial text-xl font-medium text-[var(--pt-ink)]">
+              Words Read
+            </h2>
+            <p className="text-xs text-[var(--pt-ink-muted)] mt-0.5">{rangeLabels[range]}</p>
           </div>
-          
+
           <div className="h-72 w-full">
             {hasData ? (
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData} margin={{ top: 10, right: 0, left: -10, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#1f1f23" />
-                  <XAxis 
-                    dataKey="name" 
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--pt-border)" />
+                  <XAxis
+                    dataKey="name"
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fontSize: 11, fill: "#52525b", fontFamily: "sans-serif" }}
+                    tick={{ fontSize: 11, fill: "var(--pt-ink-subtle)" }}
                     minTickGap={20}
                   />
-                  <YAxis 
+                  <YAxis
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fontSize: 11, fill: "#52525b", fontFamily: "sans-serif" }}
+                    tick={{ fontSize: 11, fill: "var(--pt-ink-subtle)" }}
                   />
-                  <Tooltip 
-                    cursor={{ stroke: '#27272a', strokeWidth: 1, strokeDasharray: '5 5' }}
-                    contentStyle={{ backgroundColor: '#151517', borderRadius: '10px', border: '1px solid #1f1f23', color: '#fafaf9', boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.5)' }}
+                  <Tooltip
+                    cursor={{ stroke: "var(--pt-border-strong)", strokeWidth: 1, strokeDasharray: "4 4" }}
+                    contentStyle={{
+                      backgroundColor: "var(--pt-surface)",
+                      borderRadius: "14px",
+                      border: "1px solid var(--pt-border-strong)",
+                      color: "var(--pt-ink)",
+                    }}
                   />
-                  <Line 
-                    type="monotone" 
-                    dataKey="words" 
-                    stroke="#d4a853" 
+                  <Line
+                    type="monotone"
+                    dataKey="words"
+                    stroke="var(--pt-sage)"
                     strokeWidth={2.5}
-                    dot={{ r: 3.5, strokeWidth: 2, fill: "#08080a", stroke: "#d4a853" }}
-                    activeDot={{ r: 5, fill: "#d4a853", stroke: "#08080a", strokeWidth: 2 }}
+                    dot={{ r: 3.5, strokeWidth: 2, fill: "var(--pt-surface)", stroke: "var(--pt-sage)" }}
+                    activeDot={{ r: 5, fill: "var(--pt-sage)", stroke: "var(--pt-surface)", strokeWidth: 2 }}
                     name="Words"
-                    animationDuration={1200}
                   />
                 </LineChart>
               </ResponsiveContainer>
             ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center text-zinc-600">
-                <Activity className="w-10 h-10 mb-3 opacity-20" />
+              <div className="w-full h-full flex flex-col items-center justify-center text-[var(--pt-ink-subtle)]">
+                <Activity className="w-9 h-9 mb-3 opacity-35" />
                 <p className="text-sm">{emptyDataMessage[range]}</p>
               </div>
             )}
@@ -339,39 +366,51 @@ export default function StatsPage() {
         </div>
       </section>
 
-      {/* Habit Consistency & Peak Performance Strip */}
-      <section className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-12">
-        <div className="card rounded-xl p-5 flex items-center justify-between gap-4">
+      {/* Consistency Summary */}
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="pt-surface rounded-2xl p-5 flex items-center justify-between gap-4">
           <div>
-            <p className="section-label mb-1">Daily Goal Compliance</p>
-            <h3 className="text-2xl font-bold text-zinc-100">{goalSummary.compliancePct}%</h3>
-            <p className="text-xs text-zinc-500 mt-1 font-mono">
-              {goalSummary.goalMetDays} / {goalSummary.activeDays} active days ≥ {stats.dailyGoalMinutes}m
+            <p className="text-xs font-mono uppercase tracking-wider text-[var(--pt-ink-subtle)]">
+              Goal Compliance
+            </p>
+            <p className="font-editorial text-2xl font-medium text-[var(--pt-ink)] mt-1 tabular-nums">
+              {goalSummary.compliancePct}%
+            </p>
+            <p className="text-xs text-[var(--pt-ink-muted)] mt-1 font-mono">
+              {goalSummary.goalMetDays} / {goalSummary.activeDays} days met {stats.dailyGoalMinutes}m
             </p>
           </div>
-          <Target className="w-7 h-7 text-gold-500 shrink-0" />
+          <Target className="w-6 h-6 text-[var(--pt-accent)] shrink-0" />
         </div>
-        <div className="card rounded-xl p-5 flex items-center justify-between gap-4">
+
+        <div className="pt-surface rounded-2xl p-5 flex items-center justify-between gap-4">
           <div>
-            <p className="section-label mb-1">Avg Active Session Day</p>
-            <h3 className="text-2xl font-bold text-zinc-100">{goalSummary.avgMinutesPerActiveDay} min</h3>
-            <p className="text-xs text-zinc-500 mt-1 font-mono">
-              Across {goalSummary.activeDays} active days in range
+            <p className="text-xs font-mono uppercase tracking-wider text-[var(--pt-ink-subtle)]">
+              Active Day Average
+            </p>
+            <p className="font-editorial text-2xl font-medium text-[var(--pt-ink)] mt-1 tabular-nums">
+              {goalSummary.avgMinutesPerActiveDay} min
+            </p>
+            <p className="text-xs text-[var(--pt-ink-muted)] mt-1 font-mono">
+              Across {goalSummary.activeDays} active days
             </p>
           </div>
-          <Activity className="w-7 h-7 text-emerald-400 shrink-0" />
+          <Activity className="w-6 h-6 text-[var(--pt-sage)] shrink-0" />
         </div>
-        <div className="card rounded-xl p-5 flex items-center justify-between gap-4">
+
+        <div className="pt-surface rounded-2xl p-5 flex items-center justify-between gap-4">
           <div>
-            <p className="section-label mb-1">Peak Reading Day</p>
-            <h3 className="text-2xl font-bold text-zinc-100">
-              {goalSummary.bestDay ? `${goalSummary.bestDay.minutes} min` : "—"}
-            </h3>
-            <p className="text-xs text-zinc-500 mt-1 font-mono">
+            <p className="text-xs font-mono uppercase tracking-wider text-[var(--pt-ink-subtle)]">
+              Peak Day
+            </p>
+            <p className="font-editorial text-2xl font-medium text-[var(--pt-ink)] mt-1 tabular-nums">
+              {goalSummary.bestDay ? `${goalSummary.bestDay.minutes} min` : "0 min"}
+            </p>
+            <p className="text-xs text-[var(--pt-ink-muted)] mt-1 font-mono">
               {goalSummary.bestDay ? formatDate(goalSummary.bestDay.date) : "No sessions in range"}
             </p>
           </div>
-          <Award className="w-7 h-7 text-blue-400 shrink-0" />
+          <Award className="w-6 h-6 text-[var(--pt-ochre)] shrink-0" />
         </div>
       </section>
     </div>

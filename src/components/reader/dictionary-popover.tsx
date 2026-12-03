@@ -28,50 +28,60 @@ export function DictionaryPopover({ word, x, y, onClose }: DictionaryPopoverProp
     };
   }, [word]);
 
+  const viewportWidth = typeof window !== "undefined" ? window.innerWidth : 1024;
+  const viewportHeight = typeof window !== "undefined" ? window.innerHeight : 768;
+
   return (
     <div
-      className="fixed z-50 bg-[#151517] text-zinc-100 rounded-xl shadow-2xl shadow-black/60 border border-zinc-800/60 w-72 max-h-80 overflow-y-auto animate-in fade-in zoom-in-95 duration-200"
+      className="pt-glass fixed z-50 text-[var(--pt-ink)] rounded-2xl w-72 max-h-80 overflow-y-auto"
       style={{
-        top: Math.max(10, y + 10),
-        left: typeof window !== "undefined" ? Math.max(10, Math.min(window.innerWidth - 300, x - 144)) : x - 144,
+        top: Math.max(12, Math.min(y + 12, viewportHeight - 280)),
+        left: Math.max(12, Math.min(x - 144, viewportWidth - 300)),
       }}
     >
-      <div className="sticky top-0 bg-[#151517]/95 backdrop-blur-sm p-3 border-b border-zinc-800/40 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <BookA className="w-4 h-4 text-gold-500" />
-          <h3 className="font-semibold capitalize text-sm text-zinc-100">{word.trim().replace(/[^a-zA-Z-]/g, "")}</h3>
+      <div className="sticky top-0 bg-[var(--pt-surface)]/95 backdrop-blur-md px-3.5 py-2.5 border-b border-[var(--pt-border)] flex items-center justify-between">
+        <div className="flex items-center gap-2 min-w-0">
+          <BookA className="w-4 h-4 text-[var(--pt-accent)] shrink-0" />
+          <h3 className="font-editorial font-medium capitalize text-base truncate">
+            {word.trim().replace(/[^a-zA-Z-]/g, "")}
+          </h3>
           {definition?.phonetic && (
-            <span className="text-xs text-zinc-500 font-mono">
+            <span className="text-xs text-[var(--pt-ink-subtle)] font-mono truncate">
               {definition.phonetic}
             </span>
           )}
         </div>
-        <button onClick={onClose} className="p-1 hover:bg-zinc-800/60 rounded-lg cursor-pointer text-zinc-500">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close definition"
+          className="p-1 hover:bg-[var(--pt-surface-raised)] rounded-full cursor-pointer text-[var(--pt-ink-muted)]"
+        >
           <X className="w-4 h-4" />
         </button>
       </div>
 
-      <div className="p-4">
+      <div className="p-3.5">
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-6 gap-2 text-zinc-500">
-            <Loader2 className="w-5 h-5 animate-spin text-gold-500" />
-            <span className="text-xs">Looking up...</span>
+          <div className="flex flex-col items-center justify-center py-6 gap-2 text-[var(--pt-ink-muted)]">
+            <Loader2 className="w-5 h-5 animate-spin text-[var(--pt-accent)]" />
+            <span className="text-xs">Looking up word...</span>
           </div>
         ) : definition ? (
           <div className="space-y-4">
             {definition.meanings.slice(0, 2).map((meaning, idx) => (
-              <div key={idx} className="space-y-2">
-                <span className="text-[10px] font-semibold text-gold-500 uppercase tracking-wider">
+              <div key={idx} className="space-y-1.5">
+                <span className="text-[10px] font-mono font-semibold text-[var(--pt-accent)] uppercase tracking-[0.12em]">
                   {meaning.partOfSpeech}
                 </span>
                 <ul className="space-y-2">
                   {meaning.definitions.slice(0, 2).map((def, dIdx) => (
-                    <li key={dIdx} className="text-sm">
-                      <p className="text-zinc-300">
+                    <li key={dIdx} className="text-xs leading-relaxed">
+                      <p className="text-[var(--pt-ink)]">
                         {dIdx + 1}. {def.definition}
                       </p>
                       {def.example && (
-                        <p className="text-xs text-zinc-500 mt-1 italic">
+                        <p className="text-[11px] text-[var(--pt-ink-muted)] mt-1 italic">
                           &ldquo;{def.example}&rdquo;
                         </p>
                       )}
@@ -82,7 +92,7 @@ export function DictionaryPopover({ word, x, y, onClose }: DictionaryPopoverProp
             ))}
           </div>
         ) : (
-          <div className="text-center py-4 text-sm text-zinc-600">
+          <div className="text-center py-4 text-xs text-[var(--pt-ink-subtle)]">
             No definition found for this word.
           </div>
         )}

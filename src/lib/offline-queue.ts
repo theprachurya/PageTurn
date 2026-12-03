@@ -837,7 +837,7 @@ export function initOfflineSync(): void {
   const flushIfOnline = async () => {
     if (!navigator.onLine) return;
 
-    console.debug("[PageTurn] Online — flushing offline queue...");
+    console.debug("[PageTurn] Online, flushing offline queue...");
     const result = await flushQueue();
     console.debug(
       `[PageTurn] Flushed: ${result.succeeded} succeeded, ${result.failed} failed, ${result.retried} retried`

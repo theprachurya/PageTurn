@@ -22,6 +22,7 @@ import {
   Eye,
   ScanLine,
 } from "lucide-react";
+import { ModalDialog } from "./modal-dialog";
 import { cn } from "@/lib/utils";
 import type { ReaderTheme } from "@/lib/reader-settings";
 
@@ -67,7 +68,6 @@ export function CommandPalette({
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Synchronously reset query and index during render when isOpen toggles to true
   if (isOpen !== prevIsOpen) {
     setPrevIsOpen(isOpen);
     if (isOpen) {
@@ -78,20 +78,17 @@ export function CommandPalette({
 
   useEffect(() => {
     if (isOpen) {
-      const timer = setTimeout(() => inputRef.current?.focus(), 50);
+      const timer = setTimeout(() => inputRef.current?.focus(), 40);
       return () => clearTimeout(timer);
     }
   }, [isOpen]);
 
   const allActions = useMemo<CommandAction[]>(() => {
-    const list: CommandAction[] = [];
-
-    // Global navigation
-    list.push(
+    const list: CommandAction[] = [
       {
         id: "nav-shelf",
         title: "Go to Shelf",
-        subtitle: "Continue reading & recent books",
+        subtitle: "Continue reading and view book carousels",
         icon: BookOpen,
         category: "Navigation",
         shortcut: "G S",
@@ -103,7 +100,7 @@ export function CommandPalette({
       {
         id: "nav-library",
         title: "Go to Library",
-        subtitle: "View all books, tags, and collections",
+        subtitle: "Browse all volumes, tags, and collections",
         icon: Library,
         category: "Navigation",
         shortcut: "G L",
@@ -115,7 +112,7 @@ export function CommandPalette({
       {
         id: "nav-highlights",
         title: "Go to Highlights & Notes",
-        subtitle: "Search annotations across all books and export Markdown",
+        subtitle: "Search marginalia across books and export Markdown",
         icon: Highlighter,
         category: "Navigation",
         shortcut: "G N",
@@ -125,21 +122,9 @@ export function CommandPalette({
         },
       },
       {
-        id: "nav-stats",
-        title: "Go to Reading Stats",
-        subtitle: "View metrics, speeds, and charts",
-        icon: Activity,
-        category: "Navigation",
-        shortcut: "G T",
-        perform: () => {
-          router.push("/stats");
-          onClose();
-        },
-      },
-      {
         id: "nav-history",
         title: "Go to Reading History",
-        subtitle: "Reading sessions and streak history",
+        subtitle: "Sessions, daily goal ring, and streak calendar",
         icon: History,
         category: "Navigation",
         shortcut: "G H",
@@ -149,9 +134,21 @@ export function CommandPalette({
         },
       },
       {
+        id: "nav-stats",
+        title: "Go to Reading Stats",
+        subtitle: "Reading pace, hours, and goal compliance",
+        icon: Activity,
+        category: "Navigation",
+        shortcut: "G T",
+        perform: () => {
+          router.push("/stats");
+          onClose();
+        },
+      },
+      {
         id: "nav-settings",
         title: "Go to Settings",
-        subtitle: "Account preferences & daily goals",
+        subtitle: "Appearance, daily goal, offline vault, and backups",
         icon: Settings,
         category: "Navigation",
         shortcut: "G ,",
@@ -159,14 +156,14 @@ export function CommandPalette({
           router.push("/settings");
           onClose();
         },
-      }
-    );
+      },
+    ];
 
     if (onOpenUpload) {
       list.push({
         id: "action-upload",
-        title: "Import New EPUB",
-        subtitle: "Drag & drop or select local book file",
+        title: "Import EPUB",
+        subtitle: "Add a local DRM-free EPUB to your library",
         icon: Upload,
         category: "Navigation",
         shortcut: "U",
@@ -177,36 +174,13 @@ export function CommandPalette({
       });
     }
 
-    // Reader-specific actions if currently inside reader
     if (isReader && readerActions) {
       if (readerActions.onToggleTheme) {
         list.push(
           {
-            id: "reader-theme-dark",
-            title: "Theme: Obsidian Dark",
-            subtitle: "Switch reader canvas to dark mode",
-            icon: Moon,
-            category: "Reader",
-            perform: () => {
-              readerActions.onToggleTheme?.("dark");
-              onClose();
-            },
-          },
-          {
-            id: "reader-theme-sepia",
-            title: "Theme: Warm Sepia Paper",
-            subtitle: "Switch reader canvas to warm paper",
-            icon: BookOpen,
-            category: "Reader",
-            perform: () => {
-              readerActions.onToggleTheme?.("sepia");
-              onClose();
-            },
-          },
-          {
             id: "reader-theme-light",
-            title: "Theme: Clean Light",
-            subtitle: "Switch reader canvas to light mode",
+            title: "Reader Canvas: Daylight",
+            subtitle: "Crisp white paper canvas",
             icon: Sun,
             category: "Reader",
             perform: () => {
@@ -215,9 +189,31 @@ export function CommandPalette({
             },
           },
           {
+            id: "reader-theme-sepia",
+            title: "Reader Canvas: Warm Paper",
+            subtitle: "Tinted archival sepia surface",
+            icon: BookOpen,
+            category: "Reader",
+            perform: () => {
+              readerActions.onToggleTheme?.("sepia");
+              onClose();
+            },
+          },
+          {
+            id: "reader-theme-dark",
+            title: "Reader Canvas: Nocturnal Dark",
+            subtitle: "Low-glare charcoal surface",
+            icon: Moon,
+            category: "Reader",
+            perform: () => {
+              readerActions.onToggleTheme?.("dark");
+              onClose();
+            },
+          },
+          {
             id: "reader-theme-eink",
-            title: "Theme: E-Ink High Contrast",
-            subtitle: "Switch reader canvas to matte high-contrast e-ink mode",
+            title: "Reader Canvas: E-Ink Contrast",
+            subtitle: "Matte monochrome high-contrast surface",
             icon: Eye,
             category: "Reader",
             perform: () => {
@@ -246,8 +242,8 @@ export function CommandPalette({
       if (readerActions.onToggleTTS) {
         list.push({
           id: "reader-tts",
-          title: "Toggle Read Aloud (TTS)",
-          subtitle: "Listen to the current section using speech synthesis",
+          title: "Toggle Read Aloud",
+          subtitle: "Listen to the current section",
           icon: Volume2,
           category: "Reader",
           shortcut: "T",
@@ -261,8 +257,8 @@ export function CommandPalette({
       if (readerActions.onToggleBookmark) {
         list.push({
           id: "reader-bookmark",
-          title: "Bookmark Current Page",
-          subtitle: "Add or remove bookmark for this CFI position",
+          title: "Bookmark Current Location",
+          subtitle: "Add or remove a bookmark at this position",
           icon: Bookmark,
           category: "Reader",
           shortcut: "B",
@@ -276,8 +272,8 @@ export function CommandPalette({
       if (readerActions.onToggleSidebar) {
         list.push({
           id: "reader-toc",
-          title: "Toggle Table of Contents / Sidebar",
-          subtitle: "Open navigation panel with chapters and bookmarks",
+          title: "Toggle Table of Contents",
+          subtitle: "Open chapters, bookmarks, notes, and search",
           icon: Menu,
           category: "Reader",
           shortcut: "M",
@@ -291,8 +287,8 @@ export function CommandPalette({
       if (readerActions.onToggleDistractionFree) {
         list.push({
           id: "reader-distraction-free",
-          title: "Toggle Distraction-Free Mode",
-          subtitle: "Hide all toolbars for full-screen document focus",
+          title: "Toggle Zen Mode",
+          subtitle: "Hide all controls while reading",
           icon: Command,
           category: "Reader",
           shortcut: "F",
@@ -310,7 +306,7 @@ export function CommandPalette({
           list.push({
             id: `reader-chapter-${chapter.id || idx}`,
             title: `Chapter: ${label}`,
-            subtitle: "Jump to section in current book",
+            subtitle: "Jump to chapter",
             icon: BookOpen,
             category: "Reader",
             perform: () => {
@@ -322,7 +318,6 @@ export function CommandPalette({
       }
     }
 
-    // Books jump
     books.forEach((b) => {
       list.push({
         id: `book-${b.book_id}`,
@@ -373,22 +368,16 @@ export function CommandPalette({
     }
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Command Palette"
-      className="fixed inset-0 z-[100] flex items-start justify-center pt-20 px-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <ModalDialog
+      open={isOpen}
+      onClose={onClose}
+      ariaLabel="Command Palette"
+      className="max-w-xl overflow-hidden"
     >
-      <div className="w-full max-w-xl bg-[#14171b] border border-white/10 rounded-2xl shadow-2xl shadow-black/80 overflow-hidden text-zinc-100 flex flex-col animate-in zoom-in-95 duration-150">
-        {/* Input Bar */}
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-white/10 bg-[#181c22]">
-          <Search className="w-4 h-4 text-zinc-400 shrink-0" />
+      <div className="flex flex-col bg-[var(--pt-surface)] text-[var(--pt-ink)]">
+        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[var(--pt-border)] bg-[var(--pt-surface-raised)]/45">
+          <Search className="w-4 h-4 text-[var(--pt-ink-muted)] shrink-0" />
           <input
             ref={inputRef}
             type="text"
@@ -398,25 +387,26 @@ export function CommandPalette({
               setSelectedIndex(0);
             }}
             onKeyDown={handleKeyDown}
-            placeholder={isReader ? "Search chapters, settings, or books..." : "Type a command, page, or search books..."}
-            className="w-full bg-transparent text-sm text-zinc-100 placeholder-zinc-500 outline-none font-sans"
+            placeholder={
+              isReader
+                ? "Jump to chapter, adjust canvas, or open a book..."
+                : "Search commands, views, or your books..."
+            }
+            className="w-full bg-transparent text-sm text-[var(--pt-ink)] placeholder:text-[var(--pt-ink-subtle)] outline-none"
           />
-          <kbd className="hidden sm:inline-flex items-center gap-0.5 px-2 py-0.5 text-[10px] font-mono font-medium text-zinc-400 bg-white/5 border border-white/10 rounded">
-            ESC
-          </kbd>
           <button
+            type="button"
             onClick={onClose}
             aria-label="Close command palette"
-            className="p-1 text-zinc-400 hover:text-zinc-100 rounded-lg hover:bg-white/5 transition-colors sm:hidden"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[var(--pt-ink-muted)] hover:bg-[var(--pt-surface-raised)] hover:text-[var(--pt-ink)] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Results List */}
-        <div className="max-h-96 overflow-y-auto p-2 divide-y divide-transparent">
+        <div className="max-h-96 overflow-y-auto p-2 space-y-1">
           {filteredActions.length === 0 ? (
-            <div className="py-12 text-center text-zinc-500 text-sm">
+            <div className="py-10 text-center text-sm text-[var(--pt-ink-muted)]">
               No matching commands or books found.
             </div>
           ) : (
@@ -424,32 +414,33 @@ export function CommandPalette({
               const isSelected = idx === activeIndex;
               const Icon = action.icon;
               return (
-                <div
+                <button
                   key={action.id}
+                  type="button"
                   onClick={() => action.perform()}
                   onMouseEnter={() => setSelectedIndex(idx)}
                   className={cn(
-                    "flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm transition-all cursor-pointer group",
+                    "w-full text-left flex items-center justify-between px-3 py-2.5 rounded-xl text-sm transition-colors cursor-pointer",
                     isSelected
-                      ? "bg-gold-500/15 text-gold-300 border border-gold-500/30"
-                      : "text-zinc-300 hover:bg-white/5 border border-transparent"
+                      ? "bg-[var(--pt-accent-soft)] text-[var(--pt-ink)]"
+                      : "text-[var(--pt-ink-muted)] hover:bg-[var(--pt-surface-raised)]"
                   )}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
                       className={cn(
-                        "w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border transition-colors",
+                        "w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border transition-colors",
                         isSelected
-                          ? "bg-gold-500 text-zinc-950 border-gold-400"
-                          : "bg-white/5 text-zinc-400 border-white/5 group-hover:text-zinc-200"
+                          ? "bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] border-transparent"
+                          : "bg-[var(--pt-bg)] text-[var(--pt-ink-muted)] border-[var(--pt-border)]"
                       )}
                     >
                       <Icon className="w-3.5 h-3.5" />
                     </div>
                     <div className="min-w-0">
-                      <p className="font-medium truncate">{action.title}</p>
+                      <p className="font-medium text-[var(--pt-ink)] truncate">{action.title}</p>
                       {action.subtitle && (
-                        <p className="text-xs text-zinc-500 truncate mt-0.5">
+                        <p className="text-xs text-[var(--pt-ink-subtle)] truncate">
                           {action.subtitle}
                         </p>
                       )}
@@ -458,30 +449,18 @@ export function CommandPalette({
 
                   <div className="flex items-center gap-2 shrink-0 ml-3">
                     {action.shortcut && (
-                      <span className="font-mono text-[10px] text-zinc-500 px-1.5 py-0.5 rounded bg-white/5 border border-white/5">
+                      <kbd className="font-mono text-[10px] text-[var(--pt-ink-subtle)] px-1.5 py-0.5 rounded bg-[var(--pt-bg)] border border-[var(--pt-border)]">
                         {action.shortcut}
-                      </span>
+                      </kbd>
                     )}
-                    {isSelected && (
-                      <ArrowRight className="w-3.5 h-3.5 text-gold-400 animate-in fade-in" />
-                    )}
+                    {isSelected && <ArrowRight className="w-3.5 h-3.5 text-[var(--pt-accent)]" />}
                   </div>
-                </div>
+                </button>
               );
             })
           )}
         </div>
-
-        {/* Footer */}
-        <div className="px-4 py-2 bg-[#101216] border-t border-white/5 flex items-center justify-between text-[11px] font-mono text-zinc-500">
-          <div className="flex items-center gap-3">
-            <span>↑↓ Navigate</span>
-            <span>↵ Select</span>
-            <span>ESC Close</span>
-          </div>
-          <span className="text-zinc-600">PAGE•TURN v2.4</span>
-        </div>
       </div>
-    </div>
+    </ModalDialog>
   );
 }

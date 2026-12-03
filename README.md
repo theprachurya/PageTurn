@@ -1,17 +1,17 @@
-# PageTurn 📖
+# PageTurn
 
-PageTurn is a modern, offline-first personal EPUB e-reader, library manager, and reading habit tracker. Engineered with a physical book tactile philosophy and a minimalist **Obsidian & Electric Signal** aesthetic inspired by Nothing OS and Apple typography, PageTurn delivers a distraction-free, app-like reading experience straight to the browser.
+PageTurn is an offline-first personal EPUB reader, library studio, and reading habit companion. Built around an archival warm-paper and deep-ink editorial design system with automatic light and dark color schemes, continuous snap-aligned book carousels, a zero-chrome floating navigation dock, and a tactile EPUB engine, PageTurn keeps every session responsive on desktop, tablet, and mobile.
 
 ---
 
-## 🛠 Tech Stack
+## Tech Stack
 
 | Layer | Technologies |
 |---|---|
 | **Framework** | [Next.js 16.3 (App Router)](https://nextjs.org/) & [React 19.2](https://react.dev/) |
 | **Language & Tooling** | [TypeScript 5](https://www.typescriptlang.org/), [ESLint 9](https://eslint.org/), Webpack build pipeline |
-| **Styling & UI** | [Tailwind CSS v4](https://tailwindcss.com/), [Lucide React](https://lucide.dev/), Custom Design Tokens |
-| **Typography** | `Space Grotesk` (Display), `DM Sans` (Body), `DM Mono` (Telemetry/Data), `Source Serif 4` & `OpenDyslexic` (Reader) |
+| **Styling & UI** | [Tailwind CSS v4](https://tailwindcss.com/), [Lucide React](https://lucide.dev/), `light-dark()` System Tokens, Scroll-Snap Carousels, Native `<dialog>` Modals |
+| **Typography** | `Newsreader` (Editorial Serif & Reader), `Plus Jakarta Sans` (UI Sans), `JetBrains Mono` (Telemetry/Data), `Source Serif 4` & `OpenDyslexic` (Reader) |
 | **Database & Auth** | [Supabase](https://supabase.com/) (PostgreSQL, Row Level Security, Storage Buckets, Realtime WebSockets, OAuth) |
 | **EPUB Engine** | [epub.js](http://epubjs.org/) & [JSZip](https://stuk.github.io/jszip/) |
 | **PWA & Offline** | [@serwist/next](https://github.com/serwist/serwist) (Service Workers) & [localforage](https://localforage.github.io/localForage/) (IndexedDB LRU Cache) |
@@ -20,63 +20,63 @@ PageTurn is a modern, offline-first personal EPUB e-reader, library manager, and
 
 ---
 
-## ✨ Features Overview
+## Features Overview
 
-### 1. 📖 Tactile EPUB Reader Engine
-- **Physical Book Canvas**: Centered document stage with realistic paper deckle edge, spine crease ambient shading, and smooth 3D page curl flip transitions (`page-turn-flip-next` / `page-turn-flip-prev`).
-- **Reading Themes**: Instant toggle between 4 paper canvas surfaces:
-  - **Clean Light** (`#ffffff` paper with deep ink text)
-  - **Warm Sepia Paper** (`#f4ecd8` aged paper with warm brown ink)
-  - **E-Ink Contrast** (`#f6f7f5` matte high-contrast paper for long sessions)
-  - **Obsidian Dark** (`#111413` low-emission dark mode)
+### 1. Tactile EPUB Reader Engine
+- **Physical Book Canvas**: Centered document stage with warm archival surface styling, spine gutter ambient shading, and smooth 3D page flip transitions (`page-turn-flip-next` / `page-turn-flip-prev`).
+- **Reading Themes**: Instant toggle between 4 canvas surfaces inside the reader:
+  - **Clean Light** (high-clarity light paper)
+  - **Warm Sepia Paper** (aged paper surface with warm ink)
+  - **E-Ink Contrast** (matte high-contrast surface for long sessions)
+  - **Deep Folio Dark** (low-emission dark paper surface)
 - **Spread Layout & Focus Guides**: Toggle between **Single Page** and **2-Page Spread** (`spread: "auto"`) with realistic center spine gutter shading, adjustable column width (`Narrow`, `Balanced`, `Wide`), and an interactive **Focus Reading Ruler** (`R` key) tracking pointer and arrow navigation.
 - **Fluid Typography**: Dynamic type scaling (60% to 200%), line height presets (`1.4`, `1.65`, `1.9`), font family switching (`Serif`, `Sans-Serif`, `OpenDyslexic`), and standardized publisher CSS overrides.
 - **Reading Modes**: Instant switching between **Paginated** reader mode with side-click/arrow-key turns and continuous **Scrolled** document flow.
-- **Desktop Flip Controls**: Ambient floating side arrow navigation buttons (`←` / `→`) and tap-to-reveal HUD.
+- **Desktop Flip Controls**: Ambient floating side arrow navigation buttons (`<-` / `->`) and tap-to-reveal reading controls.
 
-### 2. 🔍 In-Book Search & Text-to-Speech (TTS)
+### 2. In-Book Search & Text-to-Speech (TTS)
 - **Full-Text Chapter Search**: Real-time keyword scanning across all EPUB sections with highlighted excerpt previews, match counts, and direct CFI navigation.
-- **Text-to-Speech (TTS / Read Aloud)**: Web Speech Synthesis API integration with a floating playback HUD (chunk counter, Pause/Resume/Stop controls) and configurable playback speed (`0.85x`–`1.5x`).
-- **Distraction-Free "Zen Mode"**: Pure reading immersion mode hiding all toolbars and navigation chrome, toggled instantly via `F` or `Esc`.
+- **Text-to-Speech (TTS / Read Aloud)**: Web Speech Synthesis API integration with a floating playback HUD (chunk counter, Pause/Resume/Stop controls) and configurable playback speed (`0.85x` to `1.5x`).
+- **Distraction-Free "Zen Mode"**: Pure reading immersion mode hiding toolbars and navigation chrome, toggled instantly via `F` or `Esc`.
 
-### 3. 🖍️ Annotations Hub, Citations & Instant Dictionary
+### 3. Annotations Hub, Citations & Instant Dictionary
 - **Cross-Book Highlights & Notes Hub (`/highlights`)**: Global searchable notebook across your entire library (`G N` shortcut) with book/color filtering, quote citation copy, deletion, and filtered Markdown export.
-- **Multi-Color Highlighting & Quote Citations**: Highlight text in 5 distinct colors (Yellow, Green, Blue, Pink, Purple) with exact CFI range tracking, inline annotation notes, one-click formatted quote citations (`Cite`), and per-book **Export Book Notes (.md)** directly from the reader drawer.
+- **Multi-Color Highlighting & Quote Citations**: Highlight text in 5 colors (Yellow, Green, Blue, Red, Purple) with exact CFI range tracking, inline annotation notes, one-click formatted quote citations (`Cite`), and per-book **Export Book Notes (.md)** directly from the reader drawer.
 - **Bookmark Management**: One-click bookmarking of current reading positions with timestamped index navigation and deletion.
 - **Multi-Tab Sidebar Drawer**: Slide-out drawer with dedicated segmented tabs for **Table of Contents (TOC)**, **Bookmarks**, **Highlights & Notes**, and **Search**.
 - **Instant Dictionary Popover**: Double-click or select any word for inline phonetic transcriptions, part-of-speech tags, definitions, and usage examples via DictionaryAPI with in-memory caching.
 
-### 4. ⚡ Spotlight Command Palette (`Cmd+K` / `Ctrl+K`)
-- **Global Action Launcher**: Keyboard-driven command center accessible from anywhere in the application.
+### 4. Spotlight Command Palette (`Cmd+K` / `Ctrl+K`)
+- **Global Action Launcher**: Keyboard-driven command center accessible from anywhere in the application via native `<dialog>` overlay.
 - **Instant Book Search**: Search your library and jump directly into any book without navigating to the library page.
 - **Quick Page Navigation**: Jump to Shelf (`G S`), Library (`G L`), Notes Hub (`G N`), Stats (`G T`), History (`G H`), or Settings (`G ,`).
 - **Contextual Reader Actions**: Switch canvas themes (including E-Ink), toggle Focus Reading Ruler (`R`), toggle Read Aloud (`T`), toggle Bookmarks (`B`), open Table of Contents (`M`), toggle Zen Mode (`F`), or import new EPUBs (`U`).
 
-### 5. 📚 Library & Shelf Organization
-- **Dynamic Shelf Dashboard**:
-  - Hero spotlight card for the currently reading book with cover art, progress ring, last-read relative timestamp (`formatRelativeTime`), and quick continue button.
-  - Telemetry stats strip: Total Books, Actively Reading, and Finished counts.
-  - "Jump Back In" carousel for recently opened books.
-- **Library Management**:
-  - Toggle between responsive **Grid** and **List** view modes.
+### 5. Library, Shelf & Carousel Studio
+- **Dynamic Shelf Dashboard (`/shelf`)**:
+  - Editorial hero spotlight for your currently active volume with tactile cloth cover geometry (`BookCover`), animated `ProgressRing`, last-read relative timestamp (`formatRelativeTime`), and quick resume action.
+  - Telemetry summary strip: Total Books, Actively Reading, and Finished counts.
+  - Snap-aligned `BookCarousel` rails (`Continue Reading`, `Recently Opened`, and `On Deck`) with keyboard navigation, pagination dots, mouse drag, and edge focus cues.
+- **Library Catalog (`/library`)**:
+  - Switch seamlessly between **Carousel**, **Grid**, and **List** views.
   - Filter by reading state: `All`, `Reading`, `Want to Read` (`plan_to_read`), and `Finished` (`completed`).
   - Real-time search filter (title and author) and sorting (`Recently Read`, `Title`, `Progress`).
-  - **Custom Shelves & Collections**: Create custom bookshelves and organize books into collections.
-  - **Color-Coded Tags**: Create custom tags with unique hex colors and attach multiple tags per book.
+  - **Custom Shelves & Collections**: Create custom bookshelves and organize books into collections via desktop sidebar or mobile sheet.
+  - **Color-Coded Tags**: Create custom tags with hex colors and attach multiple tags per book.
   - **Metadata Editor**: Edit book title, author, description, and cover image URL in-app.
   - **Cascading Book Deletion**: Safe removal that cascades across all database relations and purges both Supabase Storage objects (`epubs` & `covers`) and IndexedDB local caches.
 
-### 6. 📊 Reading Analytics, Streaks & Habit Tracking
+### 6. Reading Analytics, Streaks & Habit Tracking
 - **Automatic Session Tracking**: Reading sessions over 30 seconds are logged automatically with start/end timestamps, duration, chapter name, and calculated words read.
-- **Streak Contribution Heatmap**: GitHub-style 20-week calendar heatmap visualizing daily reading consistency with intensity shading and tooltips.
+- **Streak Contribution Heatmap**: 20-week calendar heatmap visualizing daily reading consistency with intensity shading and tooltips.
 - **Daily Reading Goals & Habit Consistency**: User-configurable daily goal target in minutes with animated SVG progress rings plus goal compliance rate, active-day average, and peak reading day analytics.
 - **Velocity Metrics**: Total reading time, lifetime books completed, total words read, and average reading speed (WPM).
 - **Interactive Recharts Visualizations**:
   - **Daily Reading Time**: Bar chart with configurable date filters (`Last 30 Days`, `Last 90 Days`, `This Year`, `All Time`).
   - **Reading Velocity**: Line chart tracking daily word output.
-- **Full Data Portability & Offline Telemetry**: One-click JSON backup (`pageturn-export-YYYY-MM-DD.json`), clean Markdown export of highlights, notes, and bookmarks (`pageturn-notes-YYYY-MM-DD.md`), plus live IndexedDB cache & pending sync controls in Settings.
+- **Data Portability, Theme & Offline Telemetry (`/settings`)**: Light / Dark / System appearance switcher synced with `<meta name="color-scheme">`, one-click JSON backup (`pageturn-export-YYYY-MM-DD.json`), Markdown notes export (`pageturn-notes-YYYY-MM-DD.md`), plus live IndexedDB cache & pending sync controls.
 
-### 7. ☁️ Offline-First Architecture & Realtime Sync
+### 7. Offline-First Architecture & Realtime Sync
 - **Local EPUB Caching**: EPUB files are cached as ArrayBuffers in IndexedDB via `localforage` (`epub_cache`) using an **LRU (Least Recently Used) eviction policy** (capped at 10 cached books) with magic-byte validation (`PK\x03\x04`).
 - **Immediate Local Persistence**: CFI reading positions, bookmarks, and highlights are committed to local IndexedDB stores (`reading_positions`, `local_bookmarks`, `local_highlights`) in `< 0.1ms` before network dispatch.
 - **Background Offline Queue**: Offline mutations are queued in IndexedDB (`offline_queue`), deduplicated, coalesced to eliminate redundant intermediate progress writes, and automatically flushed in strict FIFO order with exponential backoff on reconnection (`window.online`).
@@ -136,72 +136,79 @@ flowchart TD
 
 ---
 
-## 📂 Project Architecture
+## Project Architecture
 
 ```
 PageTurn/
-├── public/                     # Static assets, service worker
-│   └── sw.js                   # Serwist-generated service worker
+├── public/                        # Static assets, generated service worker
+│   └── sw.js                      # Serwist-generated service worker
 │
 ├── src/
-│   ├── app/                    # Next.js 16 App Router
-│   │   ├── (authenticated)/    # Protected app routes wrapped in AppShell
-│   │   │   ├── history/        # Reading session log, streak heatmap, daily goal ring
-│   │   │   ├── library/        # Grid/list library, tag & shelf filters, metadata editor
-│   │   │   ├── read/[bookId]/  # EPUB loader, cache resolver, reader mount
-│   │   │   ├── settings/       # Profile daily goals, account info, full JSON export
-│   │   │   ├── shelf/          # Dashboard with hero spotlight, recent reads, quick stats
-│   │   │   └── stats/          # Reading velocity charts, WPM, reading time analytics
+│   ├── app/                       # Next.js 16 App Router
+│   │   ├── (authenticated)/       # Protected app routes wrapped in AppShell
+│   │   │   ├── highlights/        # Cross-book highlights & notes hub
+│   │   │   ├── history/           # Reading session log, streak heatmap, daily goal ring
+│   │   │   ├── library/           # Carousel/grid/list library, shelves, metadata editor
+│   │   │   ├── read/[bookId]/     # EPUB loader, cache resolver, reader mount
+│   │   │   ├── settings/          # Appearance switcher, daily goals, JSON/MD export
+│   │   │   ├── shelf/             # Editorial spotlight & carousel shelves dashboard
+│   │   │   └── stats/             # Reading velocity charts, WPM, reading time analytics
 │   │   │
-│   │   ├── actions/            # Next.js Server Actions
+│   │   ├── actions/               # Next.js Server Actions
 │   │   │   ├── library.actions.ts # Book metadata, status, tags, shelves, cascading delete
 │   │   │   ├── reader.actions.ts  # Progress syncing, sessions, bookmarks, highlights
 │   │   │   └── stats.actions.ts   # Stats aggregation, streaks, full JSON user export
 │   │   │
-│   │   ├── auth/callback/      # OAuth callback handler
-│   │   ├── globals.css         # Tailwind v4 theme, 3D book canvas, card tilt, animations
-│   │   ├── layout.tsx          # Root layout & font definitions
-│   │   ├── manifest.ts         # PWA Web App Manifest
-│   │   ├── page.tsx            # Landing page with interactive book stage & feature showcase
-│   │   └── sw.ts               # Serwist service worker worker definition
+│   │   ├── auth/callback/         # OAuth callback handler
+│   │   ├── globals.css            # light-dark() design tokens, carousel snap, transitions
+│   │   ├── layout.tsx             # Root layout, FOUC color-scheme init, fonts
+│   │   ├── manifest.ts            # PWA Web App Manifest
+│   │   ├── page.tsx               # Editorial landing studio, live specimen, carousel
+│   │   └── sw.ts                  # Serwist service worker definition
 │   │
 │   ├── components/
-│   │   ├── books/              # BookCard (3D perspective tilt), ProgressRing
-│   │   ├── history/            # StreakHeatmap, DailyGoalRing
-│   │   ├── layout/             # AppShell, TopNav, BottomNav (mobile)
-│   │   ├── library/            # ShelvesSidebar, ManageCollectionsDialog, EditBookMetadataDialog
-│   │   ├── reader/             # EpubReader, ReaderToolbar, HighlightPopover, DictionaryPopover
-│   │   ├── ui/                 # CommandPalette (Cmd+K), ToastContainer
-│   │   └── upload/             # BookUploader (drag-and-drop, DRM validation, cover compression)
+│   │   ├── books/                 # BookCarousel, BookCard, BookCover, ProgressRing
+│   │   ├── history/               # StreakHeatmap, DailyGoalRing
+│   │   ├── layout/                # AppShell, NavDock (floating rail & mobile pill dock)
+│   │   ├── library/               # ShelvesSidebar, ManageCollectionsDialog, EditBookMetadataDialog
+│   │   ├── reader/                # EpubReader, ReaderToolbar, HighlightPopover, DictionaryPopover
+│   │   ├── ui/                    # ModalDialog, CommandPalette (Cmd+K), ToastContainer
+│   │   └── upload/                # BookUploader (drag-and-drop, DRM check, cover compression)
 │   │
 │   ├── lib/
-│   │   ├── supabase/           # Browser client, server client, requireUser auth helper
-│   │   ├── app-events.ts       # Global event bus for Command Palette & Uploader modals
-│   │   ├── dictionary.ts       # DictionaryAPI lookup client with memory cache
-│   │   ├── epub-cache.ts       # IndexedDB EPUB cache with LRU eviction
-│   │   ├── epub-utils.ts       # Client-side metadata & cover extraction via epub.js/JSZip
-│   │   ├── offline-queue.ts    # Offline mutation queue with auto-reconnection flush
-│   │   ├── reader-settings.ts  # LocalStorage reader preferences manager
-│   │   ├── toast.ts            # Reactive toast notification event emitter
-│   │   └── upload-book.ts      # Multi-stage EPUB & cover upload with retry backoff
+│   │   ├── hooks/                 # useHighlights custom hook
+│   │   ├── supabase/              # Browser/server clients, proxy helper, requireUser auth helper
+│   │   ├── app-events.ts          # Global event bus for Command Palette & Uploader modals
+│   │   ├── dictionary.ts          # DictionaryAPI lookup client with memory cache
+│   │   ├── epub-cache.ts          # IndexedDB EPUB cache with LRU eviction
+│   │   ├── epub-utils.ts          # Client-side metadata & cover extraction via epub.js/JSZip
+│   │   ├── export-markdown.ts     # Markdown citation & notes exporter
+│   │   ├── offline-queue.ts       # Offline mutation queue with auto-reconnection flush
+│   │   ├── reader-settings.ts     # LocalStorage reader preferences manager
+│   │   ├── reading-analytics.ts   # Streak, compliance, and daily goal computation helpers
+│   │   ├── theme.ts               # Stored & system color-scheme manager + meta sync
+│   │   ├── toast.ts               # Reactive toast notification event emitter
+│   │   ├── upload-book.ts         # Multi-stage EPUB & cover upload with retry backoff
+│   │   └── utils.ts               # Shared utility helpers
 │   │
-│   └── types/                  # Type definitions (epub.d.ts)
+│   ├── proxy.ts                   # Auth gate & session refresh middleware
+│   └── types/                     # Type definitions (epub.d.ts)
 │
 └── supabase/
-    ├── functions/              # Supabase Edge Functions
-    │   └── streak-reminders/   # Deno function for automated reading streak emails
-    ├── migrations/             # Incremental migration files
+    ├── functions/                 # Supabase Edge Functions
+    │   └── streak-reminders/      # Deno function for automated reading streak emails
+    ├── migrations/                # Incremental migration files
     │   ├── 20260811151900_add_highlight_text.sql # Highlight text snippet column
     │   └── 20260811153000_analytics_wpm.sql      # Reading session words_read column
-    ├── migration.sql           # Base schema: profiles, books, user_books, reading_sessions, RLS
-    ├── phase1.sql              # Highlights, bookmarks, and Realtime publication
-    ├── phase2.sql              # Performance composite indexes
-    └── phase3.sql              # Tags, shelves, book_tags, shelf_books mapping
+    ├── migration.sql              # Base schema: profiles, books, user_books, reading_sessions, RLS
+    ├── phase1.sql                 # Highlights, bookmarks, and Realtime publication
+    ├── phase2.sql                 # Performance composite indexes
+    └── phase3.sql                 # Tags, shelves, book_tags, shelf_books mapping
 ```
 
 ---
 
-## 🗄 Database Schema (Supabase)
+## Database Schema (Supabase)
 
 PageTurn enforces strict multi-tenant isolation using PostgreSQL **Row Level Security (RLS)**.
 
@@ -214,7 +221,7 @@ erDiagram
     PROFILES ||--o{ BOOKMARKS : "saves"
     PROFILES ||--o{ TAGS : "creates"
     PROFILES ||--o{ SHELVES : "creates"
-    
+
     BOOKS ||--o{ USER_BOOKS : "shelf entry"
     BOOKS ||--o{ READING_SESSIONS : "session book"
     BOOKS ||--o{ HIGHLIGHTS : "annotated book"
@@ -246,26 +253,28 @@ erDiagram
 
 ---
 
-## ⌨️ Keyboard Shortcuts
+## Keyboard Shortcuts
 
 | Shortcut | Context | Action |
 |---|---|---|
 | <kbd>Cmd</kbd> + <kbd>K</kbd> / <kbd>Ctrl</kbd> + <kbd>K</kbd> | Global | Open / Close Command Palette |
 | <kbd>G</kbd> then <kbd>S</kbd> | Command Palette | Navigate to Shelf |
 | <kbd>G</kbd> then <kbd>L</kbd> | Command Palette | Navigate to Library |
+| <kbd>G</kbd> then <kbd>N</kbd> | Command Palette | Navigate to Highlights Hub |
 | <kbd>G</kbd> then <kbd>T</kbd> | Command Palette | Navigate to Reading Stats |
 | <kbd>G</kbd> then <kbd>H</kbd> | Command Palette | Navigate to Reading History |
 | <kbd>G</kbd> then <kbd>,</kbd> | Command Palette | Navigate to Settings |
 | <kbd>U</kbd> | Command Palette | Open EPUB Import Modal |
-| <kbd>←</kbd> / <kbd>→</kbd> | Reader | Turn to Previous / Next Page |
+| <kbd>Left</kbd> / <kbd>Right</kbd> | Reader | Turn to Previous / Next Page |
 | <kbd>F</kbd> or <kbd>Esc</kbd> | Reader | Toggle Zen / Distraction-Free Mode |
 | <kbd>B</kbd> | Reader | Toggle Bookmark for Current Page |
+| <kbd>R</kbd> | Reader | Toggle Focus Reading Ruler |
 | <kbd>T</kbd> | Reader | Toggle Text-to-Speech (Read Aloud) |
 | <kbd>M</kbd> | Reader | Toggle Table of Contents & Sidebar |
 
 ---
 
-## 🚀 Local Development Setup
+## Local Development Setup
 
 ### 1. Prerequisites
 - **Node.js**: v20 or higher
@@ -351,14 +360,14 @@ Benchmarked on local runtime (Node.js v26.8, Linux x86_64):
 | **Reading Position Write** | Exact CFI + Progress % | 0.06 ms | 0.01 ms | 0.12 ms | Instant UI persistence |
 | **Reading Position Read** | Exact CFI + Progress % | 0.03 ms | 0.01 ms | 0.08 ms | Sub-millisecond restore |
 | **Offline Mutation Enqueue** | Single Mutation (100 ops) | 0.20 ms | 0.18 ms | 0.44 ms | Zero UI blocking |
-| **Batch Queue Flush** | 10 queued items | 0.40 ms | 0.04 ms/item | — | Reconnection burst |
-| **Batch Queue Flush** | 50 queued items | 1.89 ms | 0.04 ms/item | — | Reconnection burst |
-| **Batch Queue Flush** | 100 queued items | 2.36 ms | 0.02 ms/item | — | **23.6 µs per mutation** |
-| **Queue Coalescing & Dedup** | 500 mutations -> 20 entries | 0.267 ms | — | — | **1,875,000 ops/sec** |
-| **Last-Write-Wins (LWW) Conflict** | 1,000 timestamp resolutions | 1.320 ms | 1.32 µs/op | — | **757,500 ops/sec** |
+| **Batch Queue Flush** | 10 queued items | 0.40 ms | 0.04 ms/item | N/A | Reconnection burst |
+| **Batch Queue Flush** | 50 queued items | 1.89 ms | 0.04 ms/item | N/A | Reconnection burst |
+| **Batch Queue Flush** | 100 queued items | 2.36 ms | 0.02 ms/item | N/A | **23.6 us per mutation** |
+| **Queue Coalescing & Dedup** | 500 mutations -> 20 entries | 0.267 ms | N/A | N/A | **1,875,000 ops/sec** |
+| **Last-Write-Wins (LWW)** | 1,000 timestamp resolutions | 1.320 ms | 1.32 us/op | N/A | **757,500 ops/sec** |
 
 ---
 
-## 📄 License
+## License
 
 This project is licensed under the MIT License.

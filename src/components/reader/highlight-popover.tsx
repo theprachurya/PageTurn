@@ -69,68 +69,77 @@ export function HighlightPopover({
     }
   };
 
-  // Keep it within screen bounds
   const viewportWidth = typeof window !== "undefined" ? window.innerWidth : 1024;
   const viewportHeight = typeof window !== "undefined" ? window.innerHeight : 768;
   const style: React.CSSProperties = {
     position: "fixed",
-    left: `${Math.max(10, Math.min(x - 128, viewportWidth - 270))}px`,
-    top: `${Math.max(10, Math.min(y + 8, viewportHeight - 230))}px`,
+    left: `${Math.max(12, Math.min(x - 136, viewportWidth - 284))}px`,
+    top: `${Math.max(12, Math.min(y + 10, viewportHeight - 240))}px`,
     zIndex: 1000,
   };
 
   return (
-    <div 
+    <div
       style={style}
-      className="w-64 bg-[#151517] rounded-xl shadow-2xl shadow-black/60 border border-zinc-800/60 p-3 animate-in fade-in zoom-in-95 duration-200"
+      className="pt-glass w-[272px] rounded-2xl p-3.5 text-[var(--pt-ink)]"
     >
       <div className="flex items-center justify-between mb-3">
         <div className="flex gap-2">
           {(Object.keys(HIGHLIGHT_COLORS) as HighlightColor[]).map((c) => (
             <button
               key={c}
+              type="button"
               onClick={() => setColor(c)}
               className={cn(
-                "w-6 h-6 rounded-full border-2 transition-transform",
-                color === c ? "scale-110 border-zinc-400" : "border-transparent hover:scale-105"
+                "w-6 h-6 rounded-full border-2 transition-transform cursor-pointer",
+                color === c
+                  ? "scale-110 border-[var(--pt-ink)]"
+                  : "border-black/15 hover:scale-105"
               )}
               style={{ backgroundColor: HIGHLIGHT_COLORS[c] }}
-              aria-label={`Select ${c} color`}
+              aria-label={`Select ${c} highlight`}
             />
           ))}
         </div>
-        <button onClick={onClose} className="p-1 rounded-md hover:bg-zinc-800/60 text-zinc-500">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close highlight popover"
+          className="p-1 rounded-full hover:bg-[var(--pt-surface-raised)] text-[var(--pt-ink-muted)] cursor-pointer"
+        >
           <X className="w-4 h-4" />
         </button>
       </div>
 
       {isEditingNote ? (
-        <div className="mb-2">
+        <div className="mb-2.5">
           <textarea
             autoFocus
-            placeholder="Add a note..."
+            placeholder="Write a margin note..."
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            className="w-full h-20 p-2 text-sm bg-[#111113] border border-zinc-800/60 rounded-lg focus:outline-none focus:ring-1 focus:ring-gold-500/40 resize-none text-zinc-100 placeholder-zinc-600"
+            className="w-full h-20 p-2.5 text-xs bg-[var(--pt-bg)] border border-[var(--pt-border)] rounded-xl focus:outline-none focus:border-[var(--pt-accent)] resize-none text-[var(--pt-ink)] placeholder:text-[var(--pt-ink-subtle)]"
           />
         </div>
       ) : (
-        <button 
+        <button
+          type="button"
           onClick={() => setIsEditingNote(true)}
-          className="w-full flex items-center gap-2 px-2 py-1.5 text-sm text-zinc-500 hover:bg-zinc-800/40 rounded-md transition-colors mb-2"
+          className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs text-[var(--pt-ink-muted)] hover:bg-[var(--pt-surface-raised)] hover:text-[var(--pt-ink)] rounded-xl transition-colors mb-2.5 cursor-pointer"
         >
-          <MessageSquare className="w-4 h-4" />
+          <MessageSquare className="w-3.5 h-3.5" />
           <span>Add Note</span>
         </button>
       )}
 
-      <div className="flex items-center gap-2 mt-2">
+      <div className="flex items-center gap-2">
         <button
+          type="button"
           onClick={() => onSave(color, note)}
-          className="flex-1 flex items-center justify-center gap-2 bg-gold-500 hover:bg-gold-400 text-zinc-950 py-1.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer"
+          className="flex-1 flex items-center justify-center gap-1.5 bg-[var(--pt-accent)] hover:bg-[var(--pt-accent-hover)] text-[var(--pt-accent-ink)] py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer"
         >
-          <Check className="w-4 h-4" />
-          {isExisting ? "Update" : "Save"}
+          <Check className="w-3.5 h-3.5" />
+          <span>{isExisting ? "Update" : "Save"}</span>
         </button>
         {selectedText?.trim() && (
           <button
@@ -138,16 +147,17 @@ export function HighlightPopover({
             onClick={() => void handleCopyQuote()}
             title="Copy quote with citation"
             aria-label="Copy quote with citation"
-            className="px-2.5 py-1.5 rounded-lg bg-zinc-800/70 hover:bg-zinc-700 text-zinc-200 text-xs font-mono transition-colors cursor-pointer flex items-center gap-1"
+            className="px-3 py-1.5 rounded-full bg-[var(--pt-surface-raised)] border border-[var(--pt-border)] hover:border-[var(--pt-border-strong)] text-[var(--pt-ink)] text-xs transition-colors cursor-pointer flex items-center gap-1"
           >
-            <Copy className="w-3.5 h-3.5" />
+            <Copy className="w-3 h-3" />
             <span>{copied ? "Copied" : "Cite"}</span>
           </button>
         )}
         {isExisting && onDelete && (
           <button
+            type="button"
             onClick={onDelete}
-            className="px-3 py-1.5 text-sm font-medium text-red-400/80 hover:bg-red-950/20 rounded-lg transition-colors cursor-pointer"
+            className="px-3 py-1.5 text-xs font-medium text-[var(--pt-danger)] hover:bg-red-500/10 rounded-full transition-colors cursor-pointer"
           >
             Delete
           </button>

@@ -1,36 +1,36 @@
 import type { Metadata } from "next";
-import { DM_Mono, DM_Sans, Space_Grotesk, Source_Serif_4 } from "next/font/google";
+import { JetBrains_Mono, Newsreader, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-space-grotesk",
+const newsreader = Newsreader({
+  variable: "--font-newsreader",
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  display: "swap",
+});
+
+const jakartaSans = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
+  display: "swap",
 });
 
-const dmSans = DM_Sans({
-  variable: "--font-dm-sans",
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const dmMono = DM_Mono({
-  variable: "--font-dm-mono",
-  subsets: ["latin"],
-  weight: ["400", "500"],
-});
-
-const sourceSerif = Source_Serif_4({
-  variable: "--font-source-serif",
-  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "PageTurn — Your Personal E-Reader",
+  title: "PageTurn | Personal EPUB Reading Studio",
   description:
-    "A beautifully minimal e-reader in your browser. Upload EPUBs, track your reading progress, and build a reading habit with streaks and daily goals.",
-  keywords: ["e-reader", "epub", "reading", "books", "reading tracker"],
+    "Read EPUBs across devices with offline caching, tactile shelves, highlights, bookmarks, and reading rhythm insights.",
+  keywords: ["e-reader", "epub", "reading", "books", "marginalia", "offline reader"],
 };
+
+const COLOR_SCHEME_INIT_SCRIPT = `try{var m=document.querySelector('meta[name="color-scheme"]');var s=localStorage.getItem("color-scheme");if(m&&(s==="light"||s==="dark")){m.content=s;}}catch(e){}`;
 
 export default function RootLayout({
   children,
@@ -40,9 +40,16 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${spaceGrotesk.variable} ${dmSans.variable} ${dmMono.variable} ${sourceSerif.variable} h-full antialiased`}
+      className={`${newsreader.variable} ${jakartaSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <head>
+        <meta name="color-scheme" content="light dark" />
+        <script dangerouslySetInnerHTML={{ __html: COLOR_SCHEME_INIT_SCRIPT }} />
+      </head>
+      <body className="min-h-full flex flex-col bg-[var(--pt-bg)] text-[var(--pt-ink)] selection:bg-[var(--pt-accent)] selection:text-[var(--pt-accent-ink)]">
+        {children}
+      </body>
     </html>
   );
 }
