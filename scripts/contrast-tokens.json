@@ -1,0 +1,196 @@
+{
+  "pairs": [
+    {
+      "name": "d1-light: ink-1 on paper",
+      "fg": "#1c1914",
+      "bg": "#f6f1e7",
+      "minRatio": 7.0
+    },
+    {
+      "name": "d1-light: ink-1 on surface",
+      "fg": "#1c1914",
+      "bg": "#fffdf8",
+      "minRatio": 7.0
+    },
+    {
+      "name": "d1-light: ink-2 on paper",
+      "fg": "#4e473e",
+      "bg": "#f6f1e7",
+      "minRatio": 7.0
+    },
+    {
+      "name": "d1-light: ink-2 on surface",
+      "fg": "#4e473e",
+      "bg": "#fffdf8",
+      "minRatio": 7.0
+    },
+    {
+      "name": "d1-light: ink-3 on paper",
+      "fg": "#6b6255",
+      "bg": "#f6f1e7",
+      "minRatio": 4.5
+    },
+    {
+      "name": "d1-light: ink-3 on surface",
+      "fg": "#6b6255",
+      "bg": "#fffdf8",
+      "minRatio": 4.5
+    },
+    {
+      "name": "d1-light: accent on paper",
+      "fg": "#8a2f25",
+      "bg": "#f6f1e7",
+      "minRatio": 4.5
+    },
+    {
+      "name": "d1-light: accent on surface",
+      "fg": "#8a2f25",
+      "bg": "#fffdf8",
+      "minRatio": 4.5
+    },
+    {
+      "name": "d1-light: surface ink on accent",
+      "fg": "#fffdf8",
+      "bg": "#8a2f25",
+      "minRatio": 4.5
+    },
+    {
+      "name": "d1-dark: ink-1 on paper",
+      "fg": "#f1ebe0",
+      "bg": "#12100e",
+      "minRatio": 7.0
+    },
+    {
+      "name": "d1-dark: ink-1 on surface",
+      "fg": "#f1ebe0",
+      "bg": "#1b1815",
+      "minRatio": 7.0
+    },
+    {
+      "name": "d1-dark: ink-2 on paper",
+      "fg": "#b5ab9c",
+      "bg": "#12100e",
+      "minRatio": 7.0
+    },
+    {
+      "name": "d1-dark: ink-2 on surface",
+      "fg": "#b5ab9c",
+      "bg": "#1b1815",
+      "minRatio": 7.0
+    },
+    {
+      "name": "d1-dark: ink-3 on paper",
+      "fg": "#93897b",
+      "bg": "#12100e",
+      "minRatio": 4.5
+    },
+    {
+      "name": "d1-dark: ink-3 on surface",
+      "fg": "#93897b",
+      "bg": "#1b1815",
+      "minRatio": 4.5
+    },
+    {
+      "name": "d1-dark: accent on paper",
+      "fg": "#e0917f",
+      "bg": "#12100e",
+      "minRatio": 4.5
+    },
+    {
+      "name": "d1-dark: accent on surface",
+      "fg": "#e0917f",
+      "bg": "#1b1815",
+      "minRatio": 4.5
+    },
+    {
+      "name": "d1-dark: dark ink on accent",
+      "fg": "#16110e",
+      "bg": "#e0917f",
+      "minRatio": 4.5
+    },
+    {
+      "name": "pt-light: ink on bg",
+      "fg": "#1a1714",
+      "bg": "#f6f1e7",
+      "minRatio": 7.0
+    },
+    {
+      "name": "pt-light: ink-muted on bg",
+      "fg": "#5c5449",
+      "bg": "#f6f1e7",
+      "minRatio": 4.5
+    },
+    {
+      "name": "pt-light: ink-subtle on bg",
+      "fg": "#655c50",
+      "bg": "#f6f1e7",
+      "minRatio": 4.5
+    },
+    {
+      "name": "pt-light: accent on bg",
+      "fg": "#a33b20",
+      "bg": "#f6f1e7",
+      "minRatio": 4.5
+    },
+    {
+      "name": "pt-light: accent-ink on accent",
+      "fg": "#fffdf8",
+      "bg": "#a33b20",
+      "minRatio": 4.5
+    },
+    {
+      "name": "pt-light: sage on bg",
+      "fg": "#2b6750",
+      "bg": "#f6f1e7",
+      "minRatio": 4.5
+    },
+    {
+      "name": "pt-light: danger on bg",
+      "fg": "#b42318",
+      "bg": "#f6f1e7",
+      "minRatio": 4.5
+    },
+    {
+      "name": "pt-dark: ink on bg",
+      "fg": "#f2ede4",
+      "bg": "#12100e",
+      "minRatio": 7.0
+    },
+    {
+      "name": "pt-dark: ink-muted on bg",
+      "fg": "#a69c8e",
+      "bg": "#12100e",
+      "minRatio": 7.0
+    },
+    {
+      "name": "pt-dark: ink-subtle on bg",
+      "fg": "#9a9082",
+      "bg": "#12100e",
+      "minRatio": 4.5
+    },
+    {
+      "name": "pt-dark: accent on bg",
+      "fg": "#e47d5d",
+      "bg": "#12100e",
+      "minRatio": 4.5
+    },
+    {
+      "name": "pt-dark: accent-ink on accent",
+      "fg": "#16110e",
+      "bg": "#e47d5d",
+      "minRatio": 4.5
+    },
+    {
+      "name": "pt-dark: sage on bg",
+      "fg": "#6bc29d",
+      "bg": "#12100e",
+      "minRatio": 4.5
+    },
+    {
+      "name": "pt-dark: danger on bg",
+      "fg": "#f87171",
+      "bg": "#12100e",
+      "minRatio": 4.5
+    }
+  ]
+}
