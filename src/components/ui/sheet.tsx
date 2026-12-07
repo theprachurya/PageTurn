@@ -1,6 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -9,6 +18,8 @@ export type SheetVariant = "responsive" | "bottom" | "side";
 export interface SheetProps {
   open: boolean;
   onClose: () => void;
+  title?: string;
+  description?: string;
   ariaLabel?: string;
   ariaLabelledBy?: string;
   variant?: SheetVariant;
@@ -16,7 +27,7 @@ export interface SheetProps {
   initialSnapPoint?: number;
   preventClose?: boolean;
   className?: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }
 
 const DEFAULT_SNAP_POINTS = [0.4, 0.9] as const;
@@ -38,6 +49,8 @@ function findSnapIndex(points: readonly number[], value: number): number {
 export function Sheet({
   open,
   onClose,
+  title,
+  description,
   ariaLabel,
   ariaLabelledBy,
   variant = "responsive",
@@ -52,6 +65,8 @@ export function Sheet({
   const closedByPropRef = useRef(false);
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
   const ignoreClickRef = useRef(false);
+  const generatedTitleId = useId();
+  const resolvedLabelledBy = ariaLabelledBy ?? (title ? generatedTitleId : undefined);
   const points = useMemo(() => normalizeSnapPoints(snapPoints), [snapPoints]);
   const startingIndex = findSnapIndex(points, initialSnapPoint ?? points[0]);
   const [snapIndex, setSnapIndex] = useState(() => startingIndex);
@@ -134,9 +149,8 @@ export function Sheet({
   return (
     <dialog
       ref={dialogRef}
-      aria-label={ariaLabel ?? (ariaLabelledBy ? undefined : "Panel")}
-      aria-labelledby={ariaLabelledBy}
-      aria-modal="true"
+      aria-label={ariaLabel ?? (resolvedLabelledBy ? undefined : "Panel")}
+      aria-labelledby={resolvedLabelledBy}
       tabIndex={-1}
       data-variant={variant}
       onCancel={(event) => {
@@ -154,12 +168,12 @@ export function Sheet({
         if (open && !preventClose) onClose();
       }}
       className={cn(
-        "pt-dialog fixed !m-0 !w-screen !max-w-none !overflow-hidden !p-0",
+        "pt-dialog fixed !m-0 !w-screen !max-w-none !overflow-hidden overscroll-contain !p-0",
         "!bottom-0 !left-0 !right-0 !top-auto !h-[var(--sheet-height)] !max-h-[90dvh]",
-        "!rounded-t-[var(--r-3)] border border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink-1)]",
+        "!rounded-t-[var(--r-3)] border border-[var(--border-subtle,var(--hairline))] bg-[var(--bg-surface,var(--surface))] text-[var(--text-primary,var(--ink-1))]",
         "flex flex-col shadow-[0_-18px_48px_-30px_var(--shadow-color)]",
         "transition-[height,border-radius,opacity,transform] duration-[var(--dur-2)] [transition-timing-function:var(--ease-paper)] motion-reduce:transition-none",
-        "focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[var(--accent)]",
+        "focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[var(--accent-primary,var(--accent))]",
         "forced-colors:border-[ButtonBorder] forced-colors:shadow-none",
         sideClasses,
         className
@@ -202,7 +216,7 @@ export function Sheet({
           }}
           className={cn(
             "flex min-h-11 min-w-16 cursor-row-resize touch-none items-center justify-center rounded-[var(--r-2)]",
-            "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)]",
+            "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent-primary,var(--accent))]",
             "forced-colors:focus-visible:outline-[Highlight]",
             "[&>span]:h-1 [&>span]:w-10 [&>span]:rounded-full [&>span]:bg-[var(--ink-3)]",
             "[@media(max-height:500px)]:cursor-col-resize"
@@ -215,21 +229,40 @@ export function Sheet({
           onClick={() => {
             if (!preventClose) onClose();
           }}
-          aria-label={`Close ${ariaLabel ?? "panel"}`}
+          aria-label={`Close ${title ?? ariaLabel ?? "panel"}`}
           disabled={preventClose}
           className={cn(
             "absolute right-2 top-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--r-2)]",
-            "text-[var(--ink-2)] hover:bg-[var(--surface-raised)] hover:text-[var(--ink-1)]",
-            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]",
-            "forced-colors:focus-visible:outline-[Highlight] disabled:pointer-events-none disabled:opacity-50"
+            "text-[var(--text-secondary,var(--ink-2))] hover:bg-[var(--bg-subtle,var(--surface-raised))] hover:text-[var(--text-primary,var(--ink-1))]",
+            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary,var(--accent))]",
+            "forced-colors:focus-visible:outline-[Highlight] disabled:pointer-events-none disabled:opacity-50 cursor-pointer"
           )}
         >
           <X aria-hidden="true" className="size-4" />
         </button>
       </div>
+      {title ? (
+        <div className="shrink-0 border-b border-[var(--border-subtle,var(--hairline))] px-4 pb-3">
+          <h2
+            id={resolvedLabelledBy}
+            className="font-editorial text-[length:var(--step-2)] font-medium leading-snug text-[var(--text-primary,var(--ink-1))]"
+          >
+            {title}
+          </h2>
+          {description ? (
+            <p className="mt-1 text-[length:var(--step--1)] text-[var(--text-secondary,var(--ink-2))]">
+              {description}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] pt-1">
         {children}
       </div>
     </dialog>
   );
 }
+
+export const Drawer = Sheet;
+export type DrawerProps = SheetProps;
+export type DrawerVariant = SheetVariant;

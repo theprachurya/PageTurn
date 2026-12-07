@@ -1,4 +1,40 @@
+import type { HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
+
+const SKELETON_ROUNDED_CLASSES = {
+  none: "rounded-none",
+  sm: "rounded-[var(--r-1)]",
+  md: "rounded-[var(--r-2)]",
+  lg: "rounded-[var(--r-3)]",
+  full: "rounded-full",
+} as const;
+
+export type SkeletonRounded = keyof typeof SKELETON_ROUNDED_CLASSES;
+
+export interface SkeletonProps extends HTMLAttributes<HTMLDivElement> {
+  rounded?: SkeletonRounded | boolean;
+}
+
+export function Skeleton({
+  rounded = "md",
+  className,
+  ...props
+}: SkeletonProps) {
+  const roundedKey: SkeletonRounded =
+    rounded === true ? "full" : rounded === false ? "none" : rounded;
+
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        "border border-[var(--border-subtle,var(--hairline))] bg-[color-mix(in_oklab,var(--text-primary,var(--ink-1))_8%,var(--bg-surface,var(--surface)))] motion-safe:animate-pulse motion-reduce:animate-none forced-colors:border-[ButtonBorder] forced-colors:bg-[GrayText]",
+        SKELETON_ROUNDED_CLASSES[roundedKey],
+        className
+      )}
+      {...props}
+    />
+  );
+}
 
 const LINE_WIDTH_CLASSES = {
   full: "w-full",

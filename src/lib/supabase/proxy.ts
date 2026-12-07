@@ -1,15 +1,15 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { classifyRoute } from "./routes";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
   });
 
-  const protectedPaths = ["/shelf", "/library", "/highlights", "/read", "/history", "/stats", "/settings"];
-  const isProtectedRoute = protectedPaths.some((path) =>
-    request.nextUrl.pathname.startsWith(path)
-  );
+  const routeType = classifyRoute(request.nextUrl.pathname);
+  const isProtectedRoute = routeType === "protected";
+  const isAuthEntryRoute = routeType === "auth-entry";
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -61,8 +61,8 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // If user is logged in and visits landing page, redirect to shelf
-  if (user && request.nextUrl.pathname === "/") {
+  // If user is logged in and visits landing/auth entry page, redirect to shelf
+  if (user && isAuthEntryRoute) {
     const url = request.nextUrl.clone();
     url.pathname = "/shelf";
     return NextResponse.redirect(url);

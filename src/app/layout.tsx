@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Newsreader, Plus_Jakarta_Sans } from "next/font/google";
+import { ThemeProvider } from "@/components/theme/theme-provider";
 import "./globals.css";
 
 const newsreader = Newsreader({
@@ -40,12 +41,12 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f6f1e7" },
-    { media: "(prefers-color-scheme: dark)", color: "#12100e" },
+    { media: "(prefers-color-scheme: light)", color: "#FAF8F5" },
+    { media: "(prefers-color-scheme: dark)", color: "#121110" },
   ],
 };
 
-const COLOR_SCHEME_INIT_SCRIPT = `try{var s=localStorage.getItem("color-scheme");if(s==="light"||s==="dark"){document.documentElement.dataset.theme=s;var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content=s;var c=s==="dark"?"#12100e":"#f6f1e7";var tc=document.querySelector('meta[name="theme-color"][data-pt-theme-override]')||document.querySelector('meta[name="theme-color"]:not([media])');if(!tc){tc=document.createElement("meta");tc.name="theme-color";tc.setAttribute("data-pt-theme-override","true");var first=document.querySelector('meta[name="theme-color"]');if(first&&first.parentNode){first.parentNode.insertBefore(tc,first);}else{document.head.appendChild(tc);}}tc.content=c;}}catch(e){}`;
+const COLOR_SCHEME_INIT_SCRIPT = `try{var s=localStorage.getItem("color-scheme");if(s==="light"||s==="dark"||s==="sepia"){document.documentElement.dataset.theme=s;var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content=s==="dark"?"dark":"light";var c=s==="dark"?"#121110":s==="sepia"?"#F4ECD8":"#FAF8F5";var tc=document.querySelector('meta[name="theme-color"][data-pt-theme-override]')||document.querySelector('meta[name="theme-color"]:not([media])');if(!tc){tc=document.createElement("meta");tc.name="theme-color";tc.setAttribute("data-pt-theme-override","true");var first=document.querySelector('meta[name="theme-color"]');if(first&&first.parentNode){first.parentNode.insertBefore(tc,first);}else{document.head.appendChild(tc);}}tc.content=c;}var f=localStorage.getItem("pageturn-ui-font");if(f==="sans"||f==="serif"){document.documentElement.dataset.uiFont=f;}}catch(e){}`;
 
 export default function RootLayout({
   children,
@@ -62,8 +63,8 @@ export default function RootLayout({
         <meta name="color-scheme" content="light dark" />
         <script dangerouslySetInnerHTML={{ __html: COLOR_SCHEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-full flex flex-col bg-[var(--paper)] text-[var(--ink-1)] selection:bg-[var(--accent)] selection:text-[var(--accent-ink)]">
-        {children}
+      <body className="min-h-full flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[var(--accent-primary)] selection:text-[var(--accent-ink)]">
+        <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
   );

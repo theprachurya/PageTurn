@@ -1,7 +1,9 @@
 "use client";
 
-import { useRef, type KeyboardEvent } from "react";
+import { useId, useRef, type KeyboardEvent } from "react";
 import { cn } from "@/lib/utils";
+
+export type TabsVariant = "underline" | "pills";
 
 export interface TabOption<T extends string> {
   value: T;
@@ -15,6 +17,7 @@ interface TabsBaseProps<T extends string> {
   value: T;
   onValueChange: (value: T) => void;
   orientation?: "horizontal" | "vertical";
+  variant?: TabsVariant;
   className?: string;
   tabClassName?: string;
 }
@@ -32,9 +35,11 @@ export function Tabs<T extends string>({
   ariaLabel,
   ariaLabelledBy,
   orientation = "horizontal",
+  variant = "underline",
   className,
   tabClassName,
 }: TabsProps<T>) {
+  const baseId = useId();
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const enabledIndices = tabs
     .map((tab, index) => (!tab.disabled ? index : -1))
@@ -96,15 +101,19 @@ export function Tabs<T extends string>({
       aria-labelledby={ariaLabelledBy}
       aria-orientation={orientation}
       className={cn(
-        "flex min-w-0 gap-1 border-b border-[var(--hairline)]",
-        orientation === "vertical" && "flex-col border-b-0 border-l",
+        "flex min-w-0 gap-1",
+        variant === "pills"
+          ? "inline-flex flex-wrap rounded-[var(--r-2)] border border-[var(--border-subtle,var(--hairline))] bg-[var(--bg-subtle,var(--surface-raised))] p-1"
+          : "border-b border-[var(--border-subtle,var(--hairline))]",
+        orientation === "vertical" &&
+          (variant === "pills" ? "flex-col" : "flex-col border-b-0 border-l"),
         "forced-colors:border-[ButtonBorder]",
         className
       )}
     >
       {tabs.map((tab, index) => {
         const selected = tab.value === value && !tab.disabled;
-        const tabId = `tab-${index}-${tab.panelId}`;
+        const tabId = `${baseId}-tab-${index}-${tab.panelId}`;
 
         return (
           <button
@@ -122,18 +131,29 @@ export function Tabs<T extends string>({
             onClick={() => onValueChange(tab.value)}
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={cn(
-              "relative -mb-px inline-flex min-h-10 shrink-0 items-center justify-center border-b-2 border-transparent px-3 text-[length:var(--step--1)] font-medium text-[var(--ink-2)]",
-              "transition-[color,border-color] duration-[var(--dur-1)] [transition-timing-function:var(--ease-paper)] motion-reduce:transition-none",
-              "hover:text-[var(--ink-1)]",
-              "focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent)]",
+              "relative inline-flex min-h-10 shrink-0 items-center justify-center px-3 text-[length:var(--step--1)] font-medium text-[var(--text-secondary,var(--ink-2))] cursor-pointer",
+              "transition-[color,border-color,background-color,box-shadow] duration-[var(--dur-1)] [transition-timing-function:var(--ease-paper)] motion-reduce:transition-none",
+              "hover:text-[var(--text-primary,var(--ink-1))]",
+              "focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent-primary,var(--accent))]",
               "forced-colors:focus-visible:outline-[Highlight] forced-colors:disabled:text-[GrayText]",
               "disabled:cursor-not-allowed disabled:opacity-50",
               "[@media(pointer:coarse)]:min-h-11",
-              selected &&
-                "border-[var(--accent)] text-[var(--ink-1)] forced-colors:border-[Highlight]",
-              orientation === "vertical" &&
-                "-ml-px -mb-0 justify-start border-b-0 border-l-2",
-              selected && orientation === "vertical" && "border-l-[var(--accent)]",
+              variant === "pills"
+                ? cn(
+                    "rounded-[calc(var(--r-2)-2px)] border border-transparent",
+                    selected &&
+                      "border-[var(--hairline-strong,var(--border-subtle))] bg-[var(--bg-surface,var(--surface))] text-[var(--text-primary,var(--ink-1))] shadow-[0_1px_2px_var(--shadow-color)] forced-colors:border-[Highlight] forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]"
+                  )
+                : cn(
+                    "-mb-px border-b-2 border-transparent",
+                    selected &&
+                      "border-[var(--accent-primary,var(--accent))] text-[var(--text-primary,var(--ink-1))] forced-colors:border-[Highlight]",
+                    orientation === "vertical" &&
+                      "-ml-px -mb-0 justify-start border-b-0 border-l-2",
+                    selected &&
+                      orientation === "vertical" &&
+                      "border-l-[var(--accent-primary,var(--accent))]"
+                  ),
               tabClassName
             )}
           >

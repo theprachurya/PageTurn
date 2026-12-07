@@ -1,11 +1,18 @@
 @import "tailwindcss";
 
 @theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-subtle: var(--bg-subtle);
+  --color-ink: var(--text-primary);
+  --color-ink-secondary: var(--text-secondary);
+  --color-accent: var(--accent-primary);
+  --color-sage: var(--accent-sage);
+  --color-border-subtle: var(--border-subtle);
+
   --color-background: var(--paper);
   --color-foreground: var(--ink-1);
-  --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
-  --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-border: var(--hairline);
   --color-muted: var(--ink-2);
@@ -19,72 +26,108 @@
 :root {
   color-scheme: light dark;
 
-  /* D1 Raw Light/Dark Color Values */
-  --paper-light: #f6f1e7;
-  --paper-dark: #12100e;
-  --surface-light: #fffdf8;
-  --surface-dark: #1b1815;
-  --surface-raised-light: #ede6d8;
-  --surface-raised-dark: #24201c;
-  --surface-sunken-light: #e5dccb;
-  --surface-sunken-dark: #0c0a09;
+  /* Raw Light / Dark / Sepia Color Values */
+  --bg-canvas-light: #FAF8F5;
+  --bg-canvas-dark: #121110;
+  --bg-canvas-sepia: #F4ECD8;
 
-  --ink-1-light: #1c1914;
-  --ink-1-dark: #f1ebe0;
-  --ink-2-light: #4e473e;
-  --ink-2-dark: #b5ab9c;
-  --ink-3-light: #6b6255;
-  --ink-3-dark: #93897b;
+  --bg-surface-light: #FFFFFF;
+  --bg-surface-dark: #1C1A18;
+  --bg-surface-sepia: #FAF3E3;
 
-  --accent-light: #8a2f25;
-  --accent-dark: #e0917f;
-  --accent-hover-light: #72251c;
-  --accent-hover-dark: #eaab9b;
-  --accent-ink-light: #fffdf8;
-  --accent-ink-dark: #16110e;
+  --bg-subtle-light: #F2EFE9;
+  --bg-subtle-dark: #262320;
+  --bg-subtle-sepia: #EAE0C8;
 
-  --sage-light: #2b6750;
-  --sage-dark: #6bc29d;
+  --surface-sunken-light: #EAE5DB;
+  --surface-sunken-dark: #0C0B0A;
+  --surface-sunken-sepia: #E0D3B7;
+
+  --text-primary-light: #1A1918;
+  --text-primary-dark: #F4F1EA;
+  --text-primary-sepia: #3B2D22;
+
+  --text-secondary-light: #5C5852;
+  --text-secondary-dark: #A39E93;
+  --text-secondary-sepia: #5B4636;
+
+  --ink-3-light: #6B6255;
+  --ink-3-dark: #9A9083;
+  --ink-3-sepia: #6B5442;
+
+  --accent-primary-light: #9E3B2E;
+  --accent-primary-dark: #E2A86B;
+  --accent-primary-sepia: #8A2F25;
+
+  --accent-hover-light: #822E23;
+  --accent-hover-dark: #ECC08E;
+  --accent-hover-sepia: #72251C;
+
+  --accent-ink-light: #FFFFFF;
+  --accent-ink-dark: #121110;
+  --accent-ink-sepia: #FAF3E3;
+
+  --accent-sage-light: #4A6B5D;
+  --accent-sage-dark: #6E9B87;
+  --accent-sage-sepia: #2B6750;
+
+  --border-subtle-light: #E6E1D8;
+  --border-subtle-dark: #2E2A26;
+  --border-subtle-sepia: #DDD0B6;
+
   --ochre-light: #805212;
-  --ochre-dark: #dfb05d;
-  --danger-light: #b42318;
-  --danger-dark: #f87171;
+  --ochre-dark: #DFB05D;
+  --ochre-sepia: #805212;
+
+  --danger-light: #B42318;
+  --danger-dark: #F87171;
+  --danger-sepia: #B42318;
 
   --mark-ochre-light: #f4e7c3;
   --mark-ochre-dark: #3d321c;
+  --mark-ochre-sepia: #ebd9ad;
   --mark-ochre-stroke-light: #9a6922;
   --mark-ochre-stroke-dark: #dfb05d;
+  --mark-ochre-stroke-sepia: #805212;
 
   --mark-sage-light: #dbeadd;
   --mark-sage-dark: #1f392c;
+  --mark-sage-sepia: #d5e2ce;
   --mark-sage-stroke-light: #2b6750;
   --mark-sage-stroke-dark: #6bc29d;
+  --mark-sage-stroke-sepia: #2b6750;
 
   --mark-rose-light: #f4dedb;
   --mark-rose-dark: #432624;
+  --mark-rose-sepia: #ecd3ce;
   --mark-rose-stroke-light: #8a2f25;
   --mark-rose-stroke-dark: #e0917f;
+  --mark-rose-stroke-sepia: #8a2f25;
 
   --mark-slate-light: #dfe6ee;
   --mark-slate-dark: #242f3b;
+  --mark-slate-sepia: #d6dde3;
   --mark-slate-stroke-light: #415a77;
   --mark-slate-stroke-dark: #8fb3d9;
+  --mark-slate-stroke-sepia: #415a77;
 
-  --shadow-light: rgba(28, 25, 20, 0.1);
+  --shadow-light: rgba(26, 25, 24, 0.1);
   --shadow-dark: rgba(0, 0, 0, 0.55);
+  --shadow-sepia: rgba(59, 45, 34, 0.12);
 
-  /* D1 Semantic Tokens (light fallback first, then dark query, then light-dark()) */
-  --paper: var(--paper-light);
-  --surface: var(--surface-light);
-  --surface-raised: var(--surface-raised-light);
+  /* Section 3 Semantic Tokens (light fallback first, then dark query, then light-dark()) */
+  --bg-canvas: var(--bg-canvas-light);
+  --bg-surface: var(--bg-surface-light);
+  --bg-subtle: var(--bg-subtle-light);
   --surface-sunken: var(--surface-sunken-light);
-  --ink-1: var(--ink-1-light);
-  --ink-2: var(--ink-2-light);
+  --text-primary: var(--text-primary-light);
+  --text-secondary: var(--text-secondary-light);
   --ink-3: var(--ink-3-light);
-  --accent: var(--accent-light);
+  --accent-primary: var(--accent-primary-light);
   --accent-hover: var(--accent-hover-light);
   --accent-ink: var(--accent-ink-light);
-  --sage: var(--sage-light);
+  --accent-sage: var(--accent-sage-light);
+  --border-subtle: var(--border-subtle-light);
   --ochre: var(--ochre-light);
   --danger: var(--danger-light);
   --mark-ochre: var(--mark-ochre-light);
@@ -98,17 +141,18 @@
   --shadow-color: var(--shadow-light);
 
   @media (prefers-color-scheme: dark) {
-    --paper: var(--paper-dark);
-    --surface: var(--surface-dark);
-    --surface-raised: var(--surface-raised-dark);
+    --bg-canvas: var(--bg-canvas-dark);
+    --bg-surface: var(--bg-surface-dark);
+    --bg-subtle: var(--bg-subtle-dark);
     --surface-sunken: var(--surface-sunken-dark);
-    --ink-1: var(--ink-1-dark);
-    --ink-2: var(--ink-2-dark);
+    --text-primary: var(--text-primary-dark);
+    --text-secondary: var(--text-secondary-dark);
     --ink-3: var(--ink-3-dark);
-    --accent: var(--accent-dark);
+    --accent-primary: var(--accent-primary-dark);
     --accent-hover: var(--accent-hover-dark);
     --accent-ink: var(--accent-ink-dark);
-    --sage: var(--sage-dark);
+    --accent-sage: var(--accent-sage-dark);
+    --border-subtle: var(--border-subtle-dark);
     --ochre: var(--ochre-dark);
     --danger: var(--danger-dark);
     --mark-ochre: var(--mark-ochre-dark);
@@ -123,19 +167,20 @@
   }
 
   @supports (color: light-dark(white, black)) {
-    --paper: light-dark(#f6f1e7, #12100e);
-    --surface: light-dark(#fffdf8, #1b1815);
-    --surface-raised: light-dark(#ede6d8, #24201c);
-    --surface-sunken: light-dark(#e5dccb, #0c0a09);
-    --ink-1: light-dark(#1c1914, #f1ebe0);
-    --ink-2: light-dark(#4e473e, #b5ab9c);
-    --ink-3: light-dark(#6b6255, #93897b);
-    --accent: light-dark(#8a2f25, #e0917f);
-    --accent-hover: light-dark(#72251c, #eaab9b);
-    --accent-ink: light-dark(#fffdf8, #16110e);
-    --sage: light-dark(#2b6750, #6bc29d);
-    --ochre: light-dark(#805212, #dfb05d);
-    --danger: light-dark(#b42318, #f87171);
+    --bg-canvas: light-dark(#FAF8F5, #121110);
+    --bg-surface: light-dark(#FFFFFF, #1C1A18);
+    --bg-subtle: light-dark(#F2EFE9, #262320);
+    --surface-sunken: light-dark(#EAE5DB, #0C0B0A);
+    --text-primary: light-dark(#1A1918, #F4F1EA);
+    --text-secondary: light-dark(#5C5852, #A39E93);
+    --ink-3: light-dark(#6B6255, #9A9083);
+    --accent-primary: light-dark(#9E3B2E, #E2A86B);
+    --accent-hover: light-dark(#822E23, #ECC08E);
+    --accent-ink: light-dark(#FFFFFF, #121110);
+    --accent-sage: light-dark(#4A6B5D, #6E9B87);
+    --border-subtle: light-dark(#E6E1D8, #2E2A26);
+    --ochre: light-dark(#805212, #DFB05D);
+    --danger: light-dark(#B42318, #F87171);
     --mark-ochre: light-dark(#f4e7c3, #3d321c);
     --mark-ochre-stroke: light-dark(#9a6922, #dfb05d);
     --mark-sage: light-dark(#dbeadd, #1f392c);
@@ -144,12 +189,20 @@
     --mark-rose-stroke: light-dark(#8a2f25, #e0917f);
     --mark-slate: light-dark(#dfe6ee, #242f3b);
     --mark-slate-stroke: light-dark(#415a77, #8fb3d9);
-    --shadow-color: light-dark(rgba(28, 25, 20, 0.1), rgba(0, 0, 0, 0.55));
+    --shadow-color: light-dark(rgba(26, 25, 24, 0.1), rgba(0, 0, 0, 0.55));
   }
 
-  --hairline: color-mix(in oklab, var(--ink-1) 12%, transparent);
-  --hairline-strong: color-mix(in oklab, var(--ink-1) 24%, transparent);
-  --accent-soft: color-mix(in oklab, var(--accent) 11%, transparent);
+  /* Legacy D1 Alias Mapping */
+  --paper: var(--bg-canvas);
+  --surface: var(--bg-surface);
+  --surface-raised: var(--bg-subtle);
+  --ink-1: var(--text-primary);
+  --ink-2: var(--text-secondary);
+  --accent: var(--accent-primary);
+  --sage: var(--accent-sage);
+  --hairline: var(--border-subtle);
+  --hairline-strong: color-mix(in oklab, var(--text-primary) 24%, transparent);
+  --accent-soft: color-mix(in oklab, var(--accent-primary) 11%, transparent);
 
   /* D2 Fluid Type Scale & Prose Measures */
   --step--1: clamp(0.8125rem, 0.79rem + 0.11vw, 0.875rem);
@@ -179,28 +232,28 @@
   --ease-settle: cubic-bezier(0.3, 1.2, 0.4, 1);
 
   /* Compat Layer: Legacy --pt-* Aliases */
-  --pt-bg: var(--paper);
-  --pt-surface: var(--surface);
-  --pt-surface-raised: var(--surface-raised);
+  --pt-bg: var(--bg-canvas);
+  --pt-surface: var(--bg-surface);
+  --pt-surface-raised: var(--bg-subtle);
   --pt-surface-sunken: var(--surface-sunken);
-  --pt-border: var(--hairline);
+  --pt-border: var(--border-subtle);
   --pt-border-strong: var(--hairline-strong);
-  --pt-ink: var(--ink-1);
-  --pt-ink-muted: var(--ink-2);
+  --pt-ink: var(--text-primary);
+  --pt-ink-muted: var(--text-secondary);
   --pt-ink-subtle: var(--ink-3);
-  --pt-accent: var(--accent);
+  --pt-accent: var(--accent-primary);
   --pt-accent-hover: var(--accent-hover);
   --pt-accent-ink: var(--accent-ink);
   --pt-accent-soft: var(--accent-soft);
-  --pt-sage: var(--sage);
+  --pt-sage: var(--accent-sage);
   --pt-ochre: var(--ochre);
   --pt-danger: var(--danger);
-  --pt-glass: color-mix(in oklab, var(--surface) 94%, transparent);
+  --pt-glass: color-mix(in oklab, var(--bg-surface) 94%, transparent);
   --pt-shadow: var(--shadow-color);
 }
 
 :root[data-theme="light"],
-:root:has(> head > meta[name="color-scheme"][content="light"]) {
+:root:not([data-theme="sepia"]):has(> head > meta[name="color-scheme"][content="light"]) {
   color-scheme: light;
 }
 
@@ -209,20 +262,48 @@
   color-scheme: dark;
 }
 
+:root[data-theme="sepia"] {
+  color-scheme: light;
+  --bg-canvas: var(--bg-canvas-sepia);
+  --bg-surface: var(--bg-surface-sepia);
+  --bg-subtle: var(--bg-subtle-sepia);
+  --surface-sunken: var(--surface-sunken-sepia);
+  --text-primary: var(--text-primary-sepia);
+  --text-secondary: var(--text-secondary-sepia);
+  --ink-3: var(--ink-3-sepia);
+  --accent-primary: var(--accent-primary-sepia);
+  --accent-hover: var(--accent-hover-sepia);
+  --accent-ink: var(--accent-ink-sepia);
+  --accent-sage: var(--accent-sage-sepia);
+  --border-subtle: var(--border-subtle-sepia);
+  --ochre: var(--ochre-sepia);
+  --danger: var(--danger-sepia);
+  --mark-ochre: var(--mark-ochre-sepia);
+  --mark-ochre-stroke: var(--mark-ochre-stroke-sepia);
+  --mark-sage: var(--mark-sage-sepia);
+  --mark-sage-stroke: var(--mark-sage-stroke-sepia);
+  --mark-rose: var(--mark-rose-sepia);
+  --mark-rose-stroke: var(--mark-rose-stroke-sepia);
+  --mark-slate: var(--mark-slate-sepia);
+  --mark-slate-stroke: var(--mark-slate-stroke-sepia);
+  --shadow-color: var(--shadow-sepia);
+}
+
 @supports not (color: light-dark(white, black)) {
   :root[data-theme="light"],
-  :root:has(> head > meta[name="color-scheme"][content="light"]) {
-    --paper: var(--paper-light);
-    --surface: var(--surface-light);
-    --surface-raised: var(--surface-raised-light);
+  :root:not([data-theme="sepia"]):has(> head > meta[name="color-scheme"][content="light"]) {
+    --bg-canvas: var(--bg-canvas-light);
+    --bg-surface: var(--bg-surface-light);
+    --bg-subtle: var(--bg-subtle-light);
     --surface-sunken: var(--surface-sunken-light);
-    --ink-1: var(--ink-1-light);
-    --ink-2: var(--ink-2-light);
+    --text-primary: var(--text-primary-light);
+    --text-secondary: var(--text-secondary-light);
     --ink-3: var(--ink-3-light);
-    --accent: var(--accent-light);
+    --accent-primary: var(--accent-primary-light);
     --accent-hover: var(--accent-hover-light);
     --accent-ink: var(--accent-ink-light);
-    --sage: var(--sage-light);
+    --accent-sage: var(--accent-sage-light);
+    --border-subtle: var(--border-subtle-light);
     --ochre: var(--ochre-light);
     --danger: var(--danger-light);
     --mark-ochre: var(--mark-ochre-light);
@@ -238,17 +319,18 @@
 
   :root[data-theme="dark"],
   :root:has(> head > meta[name="color-scheme"][content="dark"]) {
-    --paper: var(--paper-dark);
-    --surface: var(--surface-dark);
-    --surface-raised: var(--surface-raised-dark);
+    --bg-canvas: var(--bg-canvas-dark);
+    --bg-surface: var(--bg-surface-dark);
+    --bg-subtle: var(--bg-subtle-dark);
     --surface-sunken: var(--surface-sunken-dark);
-    --ink-1: var(--ink-1-dark);
-    --ink-2: var(--ink-2-dark);
+    --text-primary: var(--text-primary-dark);
+    --text-secondary: var(--text-secondary-dark);
     --ink-3: var(--ink-3-dark);
-    --accent: var(--accent-dark);
+    --accent-primary: var(--accent-primary-dark);
     --accent-hover: var(--accent-hover-dark);
     --accent-ink: var(--accent-ink-dark);
-    --sage: var(--sage-dark);
+    --accent-sage: var(--accent-sage-dark);
+    --border-subtle: var(--border-subtle-dark);
     --ochre: var(--ochre-dark);
     --danger: var(--danger-dark);
     --mark-ochre: var(--mark-ochre-dark);
@@ -294,12 +376,16 @@ html {
 }
 
 body {
-  background-color: var(--paper);
-  color: var(--ink-1);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: var(--step-0);
   line-height: 1.5;
   text-rendering: optimizeLegibility;
+}
+
+html[data-ui-font="serif"] body {
+  font-family: var(--font-serif);
 }
 
 h1,
@@ -344,10 +430,10 @@ h6 {
 }
 
 @media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]):not(:has(> head > meta[name="color-scheme"][content="light"])) .pt-show-dark {
+  html:not([data-theme="light"]):not([data-theme="sepia"]):not(:has(> head > meta[name="color-scheme"][content="light"])) .pt-show-dark {
     display: inline-flex;
   }
-  html:not([data-theme="light"]):not(:has(> head > meta[name="color-scheme"][content="light"])) .pt-show-light {
+  html:not([data-theme="light"]):not([data-theme="sepia"]):not(:has(> head > meta[name="color-scheme"][content="light"])) .pt-show-light {
     display: none;
   }
 }
@@ -575,6 +661,7 @@ dialog::backdrop,
    BOOK CAROUSEL & SCROLL-DRIVEN DEPTH EFFECTS
    ========================================================================= */
 .pt-carousel-track {
+  position: relative;
   display: flex;
   gap: 1.25rem;
   overflow-x: auto;
@@ -617,8 +704,8 @@ dialog::backdrop,
   scroll-snap-align: start;
 }
 
-.pt-carousel-track[data-align="center"]::before,
-.pt-carousel-track[data-align="center"]::after {
+.pt-carousel-track[data-align="center"]:not([data-infinite="true"])::before,
+.pt-carousel-track[data-align="center"]:not([data-infinite="true"])::after {
   content: "";
   flex: 0 0 max(0px, calc(50% - 155px));
   pointer-events: none;
@@ -742,9 +829,37 @@ dialog::backdrop,
   }
 }
 
+@keyframes pt-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .pt-enter {
     animation: pt-fade-rise var(--dur-3) var(--ease-paper) both;
+  }
+
+  .pt-fade-up {
+    animation: pt-fade-up 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .pt-book-hover {
+    transition:
+      transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (hover: hover) {
+    .pt-book-hover:hover {
+      transform: translateY(-0.25rem);
+    }
   }
 }
 
@@ -974,7 +1089,9 @@ dialog::backdrop,
   }
 
   .pt-book-card,
-  .pt-book-card:hover {
+  .pt-book-card:hover,
+  .pt-book-hover,
+  .pt-book-hover:hover {
     transform: none;
     transition-duration: var(--dur-1);
   }
@@ -985,6 +1102,7 @@ dialog::backdrop,
   }
 
   .pt-enter,
+  .pt-fade-up,
   .page-turn-anim-next,
   .page-turn-anim-prev,
   .paper-shadow-sweep-next,
@@ -1007,19 +1125,29 @@ dialog::backdrop,
    FORCED COLORS MODE (D1 & D3)
    ========================================================================= */
 @media (forced-colors: active) {
-  :root {
+  :root,
+  :root[data-theme] {
+    --bg-canvas: Canvas;
+    --bg-surface: Canvas;
+    --bg-subtle: Canvas;
+    --surface-sunken: Canvas;
+    --text-primary: CanvasText;
+    --text-secondary: CanvasText;
+    --ink-3: GrayText;
+    --border-subtle: ButtonBorder;
+    --hairline: ButtonBorder;
+    --hairline-strong: ButtonBorder;
+    --accent-primary: LinkText;
+    --accent-hover: LinkText;
+    --accent-ink: HighlightText;
+    --accent-sage: LinkText;
     --paper: Canvas;
     --surface: Canvas;
     --surface-raised: Canvas;
-    --surface-sunken: Canvas;
     --ink-1: CanvasText;
     --ink-2: CanvasText;
-    --ink-3: GrayText;
-    --hairline: ButtonBorder;
-    --hairline-strong: ButtonBorder;
     --accent: LinkText;
-    --accent-hover: LinkText;
-    --accent-ink: HighlightText;
+    --sage: LinkText;
   }
 
   .pt-paper-grain {

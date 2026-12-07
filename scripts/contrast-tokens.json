@@ -1,219 +1,381 @@
 {
   "pairs": [
     {
-      "name": "d1-light: ink-1 on paper",
-      "fg": "#1c1914",
-      "bg": "#f6f1e7",
+      "name": "archival-light: text-primary on bg-canvas",
+      "fg": "#1A1918",
+      "bg": "#FAF8F5",
       "minRatio": 7.0
     },
     {
-      "name": "d1-light: ink-1 on surface",
-      "fg": "#1c1914",
-      "bg": "#fffdf8",
+      "name": "archival-light: text-primary on bg-surface",
+      "fg": "#1A1918",
+      "bg": "#FFFFFF",
       "minRatio": 7.0
     },
     {
-      "name": "d1-light: ink-1 on surface-raised",
-      "fg": "#1c1914",
-      "bg": "#ede6d8",
+      "name": "archival-light: text-primary on bg-subtle",
+      "fg": "#1A1918",
+      "bg": "#F2EFE9",
       "minRatio": 7.0
     },
     {
-      "name": "d1-light: ink-2 on paper",
-      "fg": "#4e473e",
-      "bg": "#f6f1e7",
-      "minRatio": 7.0
-    },
-    {
-      "name": "d1-light: ink-2 on surface",
-      "fg": "#4e473e",
-      "bg": "#fffdf8",
-      "minRatio": 7.0
-    },
-    {
-      "name": "d1-light: ink-3 on paper",
-      "fg": "#6b6255",
-      "bg": "#f6f1e7",
+      "name": "archival-light: text-secondary on bg-canvas",
+      "fg": "#5C5852",
+      "bg": "#FAF8F5",
       "minRatio": 4.5
     },
     {
-      "name": "d1-light: ink-3 on surface",
-      "fg": "#6b6255",
-      "bg": "#fffdf8",
+      "name": "archival-light: text-secondary on bg-surface",
+      "fg": "#5C5852",
+      "bg": "#FFFFFF",
       "minRatio": 4.5
     },
     {
-      "name": "d1-light: accent on paper",
-      "fg": "#8a2f25",
-      "bg": "#f6f1e7",
+      "name": "archival-light: text-secondary on bg-subtle",
+      "fg": "#5C5852",
+      "bg": "#F2EFE9",
       "minRatio": 4.5
     },
     {
-      "name": "d1-light: accent on surface",
-      "fg": "#8a2f25",
-      "bg": "#fffdf8",
+      "name": "archival-light: ink-3 on bg-canvas",
+      "fg": "#6B6255",
+      "bg": "#FAF8F5",
       "minRatio": 4.5
     },
     {
-      "name": "d1-light: accent-hover on paper",
-      "fg": "#72251c",
-      "bg": "#f6f1e7",
+      "name": "archival-light: ink-3 on bg-surface",
+      "fg": "#6B6255",
+      "bg": "#FFFFFF",
       "minRatio": 4.5
     },
     {
-      "name": "d1-light: accent-ink on accent",
-      "fg": "#fffdf8",
-      "bg": "#8a2f25",
+      "name": "archival-light: accent-primary on bg-canvas",
+      "fg": "#9E3B2E",
+      "bg": "#FAF8F5",
       "minRatio": 4.5
     },
     {
-      "name": "d1-light: sage on paper",
-      "fg": "#2b6750",
-      "bg": "#f6f1e7",
+      "name": "archival-light: accent-primary on bg-surface",
+      "fg": "#9E3B2E",
+      "bg": "#FFFFFF",
       "minRatio": 4.5
     },
     {
-      "name": "d1-light: ochre on paper",
+      "name": "archival-light: accent-primary on bg-subtle",
+      "fg": "#9E3B2E",
+      "bg": "#F2EFE9",
+      "minRatio": 4.5
+    },
+    {
+      "name": "archival-light: accent-hover on bg-canvas",
+      "fg": "#822E23",
+      "bg": "#FAF8F5",
+      "minRatio": 4.5
+    },
+    {
+      "name": "archival-light: accent-ink on accent-primary",
+      "fg": "#FFFFFF",
+      "bg": "#9E3B2E",
+      "minRatio": 4.5
+    },
+    {
+      "name": "archival-light: accent-sage on bg-canvas",
+      "fg": "#4A6B5D",
+      "bg": "#FAF8F5",
+      "minRatio": 4.5
+    },
+    {
+      "name": "archival-light: accent-sage on bg-surface",
+      "fg": "#4A6B5D",
+      "bg": "#FFFFFF",
+      "minRatio": 4.5
+    },
+    {
+      "name": "archival-light: ochre on bg-canvas",
       "fg": "#805212",
-      "bg": "#f6f1e7",
+      "bg": "#FAF8F5",
       "minRatio": 4.5
     },
     {
-      "name": "d1-light: danger on paper",
-      "fg": "#b42318",
-      "bg": "#f6f1e7",
+      "name": "archival-light: danger on bg-canvas",
+      "fg": "#B42318",
+      "bg": "#FAF8F5",
       "minRatio": 4.5
     },
     {
-      "name": "d1-light: ink-1 on mark-ochre",
-      "fg": "#1c1914",
+      "name": "archival-light: text-primary on mark-ochre",
+      "fg": "#1A1918",
       "bg": "#f4e7c3",
       "minRatio": 7.0
     },
     {
-      "name": "d1-light: ink-1 on mark-sage",
-      "fg": "#1c1914",
+      "name": "archival-light: text-primary on mark-sage",
+      "fg": "#1A1918",
       "bg": "#dbeadd",
       "minRatio": 7.0
     },
     {
-      "name": "d1-light: ink-1 on mark-rose",
-      "fg": "#1c1914",
+      "name": "archival-light: text-primary on mark-rose",
+      "fg": "#1A1918",
       "bg": "#f4dedb",
       "minRatio": 7.0
     },
     {
-      "name": "d1-light: ink-1 on mark-slate",
-      "fg": "#1c1914",
+      "name": "archival-light: text-primary on mark-slate",
+      "fg": "#1A1918",
       "bg": "#dfe6ee",
       "minRatio": 7.0
     },
     {
-      "name": "d1-dark: ink-1 on paper",
-      "fg": "#f1ebe0",
-      "bg": "#12100e",
+      "name": "midnight-study: text-primary on bg-canvas",
+      "fg": "#F4F1EA",
+      "bg": "#121110",
       "minRatio": 7.0
     },
     {
-      "name": "d1-dark: ink-1 on surface",
-      "fg": "#f1ebe0",
-      "bg": "#1b1815",
+      "name": "midnight-study: text-primary on bg-surface",
+      "fg": "#F4F1EA",
+      "bg": "#1C1A18",
       "minRatio": 7.0
     },
     {
-      "name": "d1-dark: ink-1 on surface-raised",
-      "fg": "#f1ebe0",
-      "bg": "#24201c",
+      "name": "midnight-study: text-primary on bg-subtle",
+      "fg": "#F4F1EA",
+      "bg": "#262320",
       "minRatio": 7.0
     },
     {
-      "name": "d1-dark: ink-2 on paper",
-      "fg": "#b5ab9c",
-      "bg": "#12100e",
-      "minRatio": 7.0
-    },
-    {
-      "name": "d1-dark: ink-2 on surface",
-      "fg": "#b5ab9c",
-      "bg": "#1b1815",
-      "minRatio": 7.0
-    },
-    {
-      "name": "d1-dark: ink-3 on paper",
-      "fg": "#93897b",
-      "bg": "#12100e",
+      "name": "midnight-study: text-secondary on bg-canvas",
+      "fg": "#A39E93",
+      "bg": "#121110",
       "minRatio": 4.5
     },
     {
-      "name": "d1-dark: ink-3 on surface",
-      "fg": "#93897b",
-      "bg": "#1b1815",
+      "name": "midnight-study: text-secondary on bg-surface",
+      "fg": "#A39E93",
+      "bg": "#1C1A18",
       "minRatio": 4.5
     },
     {
-      "name": "d1-dark: accent on paper",
-      "fg": "#e0917f",
-      "bg": "#12100e",
+      "name": "midnight-study: text-secondary on bg-subtle",
+      "fg": "#A39E93",
+      "bg": "#262320",
       "minRatio": 4.5
     },
     {
-      "name": "d1-dark: accent on surface",
-      "fg": "#e0917f",
-      "bg": "#1b1815",
+      "name": "midnight-study: ink-3 on bg-canvas",
+      "fg": "#9A9083",
+      "bg": "#121110",
       "minRatio": 4.5
     },
     {
-      "name": "d1-dark: accent-hover on paper",
-      "fg": "#eaab9b",
-      "bg": "#12100e",
+      "name": "midnight-study: ink-3 on bg-surface",
+      "fg": "#9A9083",
+      "bg": "#1C1A18",
       "minRatio": 4.5
     },
     {
-      "name": "d1-dark: accent-ink on accent",
-      "fg": "#16110e",
-      "bg": "#e0917f",
+      "name": "midnight-study: accent-primary on bg-canvas",
+      "fg": "#E2A86B",
+      "bg": "#121110",
       "minRatio": 4.5
     },
     {
-      "name": "d1-dark: sage on paper",
-      "fg": "#6bc29d",
-      "bg": "#12100e",
+      "name": "midnight-study: accent-primary on bg-surface",
+      "fg": "#E2A86B",
+      "bg": "#1C1A18",
       "minRatio": 4.5
     },
     {
-      "name": "d1-dark: ochre on paper",
-      "fg": "#dfb05d",
-      "bg": "#12100e",
+      "name": "midnight-study: accent-primary on bg-subtle",
+      "fg": "#E2A86B",
+      "bg": "#262320",
       "minRatio": 4.5
     },
     {
-      "name": "d1-dark: danger on paper",
-      "fg": "#f87171",
-      "bg": "#12100e",
+      "name": "midnight-study: accent-hover on bg-canvas",
+      "fg": "#ECC08E",
+      "bg": "#121110",
       "minRatio": 4.5
     },
     {
-      "name": "d1-dark: ink-1 on mark-ochre",
-      "fg": "#f1ebe0",
+      "name": "midnight-study: accent-ink on accent-primary",
+      "fg": "#121110",
+      "bg": "#E2A86B",
+      "minRatio": 4.5
+    },
+    {
+      "name": "midnight-study: accent-sage on bg-canvas",
+      "fg": "#6E9B87",
+      "bg": "#121110",
+      "minRatio": 4.5
+    },
+    {
+      "name": "midnight-study: accent-sage on bg-surface",
+      "fg": "#6E9B87",
+      "bg": "#1C1A18",
+      "minRatio": 4.5
+    },
+    {
+      "name": "midnight-study: ochre on bg-canvas",
+      "fg": "#DFB05D",
+      "bg": "#121110",
+      "minRatio": 4.5
+    },
+    {
+      "name": "midnight-study: danger on bg-canvas",
+      "fg": "#F87171",
+      "bg": "#121110",
+      "minRatio": 4.5
+    },
+    {
+      "name": "midnight-study: text-primary on mark-ochre",
+      "fg": "#F4F1EA",
       "bg": "#3d321c",
       "minRatio": 7.0
     },
     {
-      "name": "d1-dark: ink-1 on mark-sage",
-      "fg": "#f1ebe0",
+      "name": "midnight-study: text-primary on mark-sage",
+      "fg": "#F4F1EA",
       "bg": "#1f392c",
       "minRatio": 7.0
     },
     {
-      "name": "d1-dark: ink-1 on mark-rose",
-      "fg": "#f1ebe0",
+      "name": "midnight-study: text-primary on mark-rose",
+      "fg": "#F4F1EA",
       "bg": "#432624",
       "minRatio": 7.0
     },
     {
-      "name": "d1-dark: ink-1 on mark-slate",
-      "fg": "#f1ebe0",
+      "name": "midnight-study: text-primary on mark-slate",
+      "fg": "#F4F1EA",
       "bg": "#242f3b",
+      "minRatio": 7.0
+    },
+    {
+      "name": "sepia: text-primary on bg-canvas",
+      "fg": "#3B2D22",
+      "bg": "#F4ECD8",
+      "minRatio": 7.0
+    },
+    {
+      "name": "sepia: text-primary on bg-surface",
+      "fg": "#3B2D22",
+      "bg": "#FAF3E3",
+      "minRatio": 7.0
+    },
+    {
+      "name": "sepia: text-primary on bg-subtle",
+      "fg": "#3B2D22",
+      "bg": "#EAE0C8",
+      "minRatio": 7.0
+    },
+    {
+      "name": "sepia: text-secondary on bg-canvas",
+      "fg": "#5B4636",
+      "bg": "#F4ECD8",
+      "minRatio": 4.5
+    },
+    {
+      "name": "sepia: text-secondary on bg-surface",
+      "fg": "#5B4636",
+      "bg": "#FAF3E3",
+      "minRatio": 4.5
+    },
+    {
+      "name": "sepia: text-secondary on bg-subtle",
+      "fg": "#5B4636",
+      "bg": "#EAE0C8",
+      "minRatio": 4.5
+    },
+    {
+      "name": "sepia: ink-3 on bg-canvas",
+      "fg": "#6B5442",
+      "bg": "#F4ECD8",
+      "minRatio": 4.5
+    },
+    {
+      "name": "sepia: ink-3 on bg-surface",
+      "fg": "#6B5442",
+      "bg": "#FAF3E3",
+      "minRatio": 4.5
+    },
+    {
+      "name": "sepia: accent-primary on bg-canvas",
+      "fg": "#8A2F25",
+      "bg": "#F4ECD8",
+      "minRatio": 4.5
+    },
+    {
+      "name": "sepia: accent-primary on bg-surface",
+      "fg": "#8A2F25",
+      "bg": "#FAF3E3",
+      "minRatio": 4.5
+    },
+    {
+      "name": "sepia: accent-primary on bg-subtle",
+      "fg": "#8A2F25",
+      "bg": "#EAE0C8",
+      "minRatio": 4.5
+    },
+    {
+      "name": "sepia: accent-hover on bg-canvas",
+      "fg": "#72251C",
+      "bg": "#F4ECD8",
+      "minRatio": 4.5
+    },
+    {
+      "name": "sepia: accent-ink on accent-primary",
+      "fg": "#FAF3E3",
+      "bg": "#8A2F25",
+      "minRatio": 4.5
+    },
+    {
+      "name": "sepia: accent-sage on bg-canvas",
+      "fg": "#2B6750",
+      "bg": "#F4ECD8",
+      "minRatio": 4.5
+    },
+    {
+      "name": "sepia: accent-sage on bg-surface",
+      "fg": "#2B6750",
+      "bg": "#FAF3E3",
+      "minRatio": 4.5
+    },
+    {
+      "name": "sepia: ochre on bg-canvas",
+      "fg": "#805212",
+      "bg": "#F4ECD8",
+      "minRatio": 4.5
+    },
+    {
+      "name": "sepia: danger on bg-canvas",
+      "fg": "#B42318",
+      "bg": "#F4ECD8",
+      "minRatio": 4.5
+    },
+    {
+      "name": "sepia: text-primary on mark-ochre",
+      "fg": "#3B2D22",
+      "bg": "#ebd9ad",
+      "minRatio": 7.0
+    },
+    {
+      "name": "sepia: text-primary on mark-sage",
+      "fg": "#3B2D22",
+      "bg": "#d5e2ce",
+      "minRatio": 7.0
+    },
+    {
+      "name": "sepia: text-primary on mark-rose",
+      "fg": "#3B2D22",
+      "bg": "#ecd3ce",
+      "minRatio": 7.0
+    },
+    {
+      "name": "sepia: text-primary on mark-slate",
+      "fg": "#3B2D22",
+      "bg": "#d6dde3",
       "minRatio": 7.0
     },
     {

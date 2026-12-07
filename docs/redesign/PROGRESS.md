@@ -33,3 +33,28 @@ Baseline tag: `redesign-baseline`
 - UI primitives are implemented in `src/components/ui/`. Lane B added `Field`, native `Select`, and `Tabs`; Lane C added `Whisper` and a tested `WhisperStore`.
 - No interactive viewport walkthrough was completed in this batch. Batch 1.3 gallery QA will verify the E3 matrix in light and dark themes.
 - Next batch: Phase 1.3 (Gallery and QA harness).
+
+## Phases 2-6. Shell, Core Pages, Expansion, and QA (Complete)
+
+| Batch | Status | Summary |
+|---|---|---|
+| P2 Responsive Shell | DONE | Added `AppShell`, `SidebarRail`, `TopHeader`, `MobileBottomDock`, and a rebuilt `CommandPalette`. Retired `nav-dock` and the old palette. Desktop rail persists collapsed state and carries an active reading widget; mobile uses a safe-area bottom dock. |
+| P3 Core Pages | DONE | Rebuilt `/shelf` as the Reading Desk (currently reading hero, curated carousels, literary spark), `/library` as the Vault (grid, spine shelf, table, filters, custom shelves), and `/book/[bookId]` as the Dossier (sticky cover column, progress, marginalia, spoiler-safe reviews). |
+| P4 Scope Expansion | DONE | Added `/studio` (Pomodoro/stopwatch, session logging, quote capture), `/chronicle` (challenge ring, heatmap, charts, snapshot card), and `/clubs` (buddy reads, chapter-gated spoilers, activity feed). New stores use user-scoped local persistence with test coverage. |
+| P5 Profile, Settings, Auth | DONE | Added `/profile` (Top 5, stats, pinned quotes), rebuilt `/settings` (appearance, UI font, goals, offline vault, exports, account), and added editorial split-screen `/login` and `/register` views. `EmptyState` and skeletons cover async and empty views. |
+| P6 QA and Cleanup | DONE | Archived audit and master plan under `docs/redesign/`. Removed orphaned history widgets, the legacy shelves sidebar, and unused primitives. Added regression tests for stable `useSyncExternalStore` snapshots before auth scope is available. |
+
+### Final QA Gate (2026-12-08)
+
+| Check | Command | Result |
+|---|---|---|
+| Typecheck | `npx tsc --noEmit` | PASS |
+| Lint | `npm run lint` | PASS |
+| Unit tests | `npm test` | PASS, 101 tests across 21 suites |
+| Copy and contrast guard | `npm run guard` | PASS, 75 contrast pairs |
+| Production build | `npm run build` | PASS, 19 routes plus proxy |
+
+- Playwright walkthrough covered `/`, `/login`, `/register`, `/shelf`, `/library`, `/studio`, `/chronicle`, `/clubs`, `/highlights`, `/profile`, `/settings`, and `/book/[bookId]` at 360px, 768px, 1024px, and 1440px. No horizontal overflow or runtime console errors were found.
+- Fixed a real crash on `/clubs` and `/profile`: uncached fallback snapshots caused React to report `getSnapshot should be cached to avoid an infinite loop` before a signed-in user scope existed.
+- Command palette verification covers `Ctrl+K` open, search ranking, Enter navigation, Escape close, and theme switching. Search now leads with the category containing the strongest match so an exact page title outranks a command that only mentions the term.
+- Authenticated data flows still require real Supabase environment variables. Visual QA used empty-state rendering for protected routes; no backend contracts were changed.

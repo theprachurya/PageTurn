@@ -25,6 +25,10 @@ import {
   Download,
   Columns2,
   ScanLine,
+  Expand,
+  Shrink,
+  Pause,
+  Play,
 } from "lucide-react";
 import type { ReaderSettings } from "@/lib/reader-settings";
 import { cn } from "@/lib/utils";
@@ -74,6 +78,12 @@ interface ReaderToolbarProps {
   isBookmarked: boolean;
   distractionFree?: boolean;
   onToggleDistractionFree?: () => void;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
+  sessionSeconds?: number;
+  isTimerPaused?: boolean;
+  onToggleTimerPaused?: () => void;
+  onOpenQuickCapture?: () => void;
   onNavigate: (cfi: string) => void;
   onNextChapter?: () => void;
   onPrevChapter?: () => void;
@@ -117,6 +127,24 @@ function HighlightedExcerpt({ excerpt, query }: { excerpt: string; query?: strin
   );
 }
 
+function formatSessionClock(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const hrs = Math.floor(safe / 3600);
+  const mins = Math.floor((safe % 3600) / 60);
+  const secs = safe % 60;
+  if (hrs > 0) {
+    return `${hrs}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  }
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+const EDITORIAL_MARK_BORDER: Record<string, string> = {
+  ochre: "var(--mark-ochre-stroke, #9a6922)",
+  sage: "var(--mark-sage-stroke, #2b6750)",
+  rose: "var(--mark-rose-stroke, #8a2f25)",
+  slate: "var(--mark-slate-stroke, #415a77)",
+};
+
 const SURFACE_OPTIONS = [
   {
     value: "light" as const,
@@ -128,16 +156,16 @@ const SURFACE_OPTIONS = [
   {
     value: "sepia" as const,
     label: "Paper",
-    swatchBg: "#f4ecd8",
-    swatchInk: "#5b4636",
-    swatchBorder: "#d8c7a4",
+    swatchBg: "#F4ECD8",
+    swatchInk: "#3B2D22",
+    swatchBorder: "#DDD0B6",
   },
   {
     value: "dark" as const,
-    label: "Dark",
-    swatchBg: "#12100e",
-    swatchInk: "#f2ede4",
-    swatchBorder: "#3a332b",
+    label: "Midnight",
+    swatchBg: "#121110",
+    swatchInk: "#F4F1EA",
+    swatchBorder: "#2E2A26",
   },
   {
     value: "eink" as const,
@@ -163,6 +191,12 @@ export function ReaderToolbar({
   isBookmarked,
   distractionFree = false,
   onToggleDistractionFree,
+  isFullscreen = false,
+  onToggleFullscreen,
+  sessionSeconds,
+  isTimerPaused = false,
+  onToggleTimerPaused,
+  onOpenQuickCapture,
   onNavigate,
   onNextChapter,
   onPrevChapter,
@@ -202,8 +236,8 @@ export function ReaderToolbar({
               type="button"
               onClick={() => router.push("/shelf")}
               className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full text-[var(--pt-ink-muted)] hover:bg-[var(--pt-surface-raised)] hover:text-[var(--pt-ink)] transition-colors cursor-pointer"
-              title="Back to Shelf"
-              aria-label="Back to Shelf"
+              title="Back to Salon"
+              aria-label="Back to Salon"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
@@ -275,6 +309,45 @@ export function ReaderToolbar({
           </div>
 
           <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+            {sessionSeconds !== undefined && (
+              <div className="hidden md:inline-flex items-center gap-1 rounded-full border border-[var(--pt-border)] bg-[var(--pt-bg)] px-2.5 py-1 text-[11px] font-mono text-[var(--pt-ink)] mr-0.5">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "size-1.5 rounded-full shrink-0",
+                    isTimerPaused ? "bg-[var(--pt-ink-subtle)]" : "bg-[var(--pt-sage)]"
+                  )}
+                />
+                <span className="tabular-nums">{formatSessionClock(sessionSeconds)}</span>
+                {onToggleTimerPaused && (
+                  <button
+                    type="button"
+                    onClick={onToggleTimerPaused}
+                    className="p-0.5 rounded-full text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)] transition-colors cursor-pointer"
+                    title={isTimerPaused ? "Resume reading timer" : "Pause reading timer"}
+                    aria-label={isTimerPaused ? "Resume reading timer" : "Pause reading timer"}
+                  >
+                    {isTimerPaused ? (
+                      <Play className="w-3 h-3" />
+                    ) : (
+                      <Pause className="w-3 h-3" />
+                    )}
+                  </button>
+                )}
+                {onOpenQuickCapture && (
+                  <button
+                    type="button"
+                    onClick={onOpenQuickCapture}
+                    className="p-0.5 rounded-full text-[var(--pt-ink-muted)] hover:text-[var(--pt-accent)] transition-colors cursor-pointer"
+                    title="Quick quote capture"
+                    aria-label="Quick quote capture"
+                  >
+                    <Highlighter className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+            )}
+
             <button
               type="button"
               onClick={onToggleBookmark}
@@ -337,6 +410,27 @@ export function ReaderToolbar({
                   <Minimize2 className="w-4 h-4" />
                 ) : (
                   <Maximize2 className="w-4 h-4" />
+                )}
+              </button>
+            )}
+
+            {onToggleFullscreen && (
+              <button
+                type="button"
+                onClick={onToggleFullscreen}
+                className={cn(
+                  "hidden sm:flex h-9 w-9 items-center justify-center rounded-full transition-colors cursor-pointer",
+                  isFullscreen
+                    ? "bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]"
+                    : "text-[var(--pt-ink-muted)] hover:bg-[var(--pt-surface-raised)] hover:text-[var(--pt-ink)]"
+                )}
+                title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+                aria-label={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+              >
+                {isFullscreen ? (
+                  <Shrink className="w-4 h-4" />
+                ) : (
+                  <Expand className="w-4 h-4" />
                 )}
               </button>
             )}
@@ -489,7 +583,10 @@ export function ReaderToolbar({
                       style={{
                         borderLeftWidth: "3px",
                         borderLeftColor:
-                          HIGHLIGHT_COLORS[hl.color as HighlightColor] || hl.color || "#b24327",
+                          HIGHLIGHT_COLORS[hl.color as HighlightColor] ||
+                          EDITORIAL_MARK_BORDER[hl.color] ||
+                          hl.color ||
+                          "#b24327",
                       }}
                     >
                       {hl.text && (

@@ -1,45 +1,70 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
 import {
-  LogOut,
-  Save,
-  Target,
-  User as UserIcon,
-  Loader2,
+  ArrowUpRight,
+  BookOpen,
+  Check,
   Download,
   FileText,
   HardDrive,
+  LogOut,
+  Palette,
   RefreshCw,
+  Save,
+  Target,
   Trash2,
-  Sun,
-  Moon,
-  Monitor,
-  Check,
+  Type,
+  User as UserIcon,
 } from "lucide-react";
 import { exportAllUserData } from "@/app/actions/stats.actions";
-import { clearEpubCache, getCacheStats } from "@/lib/epub-cache";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { useTheme } from "@/components/theme/theme-provider";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
-  clearQueue,
-  flushQueue,
-  pendingCount,
-  positionStore,
-  bookmarksStore,
-  highlightsStore,
-  appliedStore,
-} from "@/lib/offline-queue";
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { ModalDialog } from "@/components/ui/modal-dialog";
+import { Segmented, type SegmentedOption } from "@/components/ui/segmented";
+import { SkeletonBlock, SkeletonLine } from "@/components/ui/skeleton";
+import { DEFAULT_YEARLY_BOOK_GOAL } from "@/lib/chronicle-helpers";
+import { clearEpubCache, getCacheStats } from "@/lib/epub-cache";
 import { formatAnnotationsMarkdown, type ExportPayload } from "@/lib/export-markdown";
 import {
-  applyColorScheme,
-  getResolvedColorScheme,
-  getStoredColorScheme,
-  subscribeColorScheme,
-  type ColorSchemePreference,
-} from "@/lib/theme";
+  appliedStore,
+  bookmarksStore,
+  clearQueue,
+  flushQueue,
+  highlightsStore,
+  pendingCount,
+  positionStore,
+} from "@/lib/offline-queue";
+import { createClient } from "@/lib/supabase/client";
+import {
+  getStoredYearlyGoal,
+  saveStoredYearlyGoal,
+  subscribeStoredYearlyGoal,
+} from "@/lib/yearly-goal-store";
+import { setLocalUserScope } from "@/lib/local-user-scope";
+import type { UiFontPreference } from "@/lib/theme";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+
+const DAILY_PRESETS = [15, 30, 45, 60, 90] as const;
+const YEARLY_PRESETS = [12, 24, 36, 52] as const;
+
+const UI_FONT_OPTIONS: readonly SegmentedOption<UiFontPreference>[] = [
+  { value: "sans", label: "Plus Jakarta Sans" },
+  { value: "serif", label: "Newsreader Serif" },
+];
 
 function triggerDownload(filename: string, content: string, mimeType: string) {
   const blob = new Blob([content], { type: mimeType });
@@ -53,62 +78,119 @@ function triggerDownload(filename: string, content: string, mimeType: string) {
   URL.revokeObjectURL(url);
 }
 
+function SettingsSkeleton() {
+  return (
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-10 space-y-6">
+      <div className="space-y-2 border-b border-[var(--border-subtle)] pb-6">
+        <SkeletonLine width="1/4" height="sm" />
+        <SkeletonLine width="1/3" height="lg" />
+        <SkeletonLine width="1/2" height="md" />
+      </div>
+
+      <SkeletonBlock className="h-56" />
+      <SkeletonBlock className="h-64" />
+      <SkeletonBlock className="h-48" />
+      <SkeletonBlock className="h-40" />
+      <SkeletonBlock className="h-36" />
+    </div>
+  );
+}
+
+const LINK_BUTTON_CLASSES = cn(
+  "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[var(--r-2)] border border-[var(--hairline-strong,var(--border-subtle))]",
+  "bg-[var(--bg-surface)] px-3.5 py-1.5 text-[length:var(--step--1)] font-medium text-[var(--text-primary)]",
+  "hover:bg-[var(--bg-subtle)] hover:border-[var(--ink-3)] transition-colors",
+  "focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[var(--accent-primary)]"
+);
+
 export default function SettingsPage() {
-  const [dailyGoal, setDailyGoal] = useState(60);
+  const router = useRouter();
+  const { resolvedTheme, uiFont, setUiFont } = useTheme();
+
+  const [loading, setLoading] = useState(true);
   const [email, setEmail] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [exporting, setExporting] = useState(false);
-  const [exportingMarkdown, setExportingMarkdown] = useState(false);
-  const [syncingNow, setSyncingNow] = useState(false);
-  const [clearingCache, setClearingCache] = useState(false);
+  const [dailyGoal, setDailyGoal] = useState(60);
+  const [yearlyGoalInput, setYearlyGoalInput] = useState(
+    String(DEFAULT_YEARLY_BOOK_GOAL)
+  );
+  const [yearlyGoalError, setYearlyGoalError] = useState<string | undefined>(
+    undefined
+  );
+
+  const [savingGoals, setSavingGoals] = useState(false);
+  const [goalsSaved, setGoalsSaved] = useState(false);
+
   const [cachedBooksCount, setCachedBooksCount] = useState(0);
   const [maxCacheCapacity, setMaxCacheCapacity] = useState(10);
   const [queuedActionsCount, setQueuedActionsCount] = useState(0);
-  const [colorSchemePref, setColorSchemePref] = useState<ColorSchemePreference>("system");
-  const [systemSchemeLabel, setSystemSchemeLabel] = useState<"Light" | "Dark">("Light");
-  const [loading, setLoading] = useState(true);
-  const router = useRouter();
+  const [syncingNow, setSyncingNow] = useState(false);
+  const [clearingCache, setClearingCache] = useState(false);
+  const [clearCacheDialogOpen, setClearCacheDialogOpen] = useState(false);
+
+  const [exportingJson, setExportingJson] = useState(false);
+  const [exportingMarkdown, setExportingMarkdown] = useState(false);
+
+  const [signOutDialogOpen, setSignOutDialogOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   const refreshOfflineTelemetry = useCallback(async () => {
-    const [cacheStats, pending] = await Promise.all([getCacheStats(), pendingCount()]);
+    const [cacheStats, pending] = await Promise.all([
+      getCacheStats(),
+      pendingCount(),
+    ]);
     setCachedBooksCount(cacheStats.cachedCount);
     setMaxCacheCapacity(cacheStats.maxCapacity);
     setQueuedActionsCount(pending);
   }, []);
 
   useEffect(() => {
-    const syncScheme = () => {
-      setColorSchemePref(getStoredColorScheme());
-      setSystemSchemeLabel(getResolvedColorScheme("system") === "dark" ? "Dark" : "Light");
+    const syncYearlyFromStorage = () => {
+      setYearlyGoalInput(String(getStoredYearlyGoal()));
     };
-    syncScheme();
-    return subscribeColorScheme(syncScheme);
+    syncYearlyFromStorage();
+    return subscribeStoredYearlyGoal(syncYearlyFromStorage);
   }, []);
 
   useEffect(() => {
     let ignore = false;
 
     async function loadSettings() {
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user || ignore) {
-        if (!ignore) setLoading(false);
-        return;
+      try {
+        const supabase = createClient();
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+
+        if (!user || ignore) {
+          if (!ignore) {
+            await refreshOfflineTelemetry();
+            setLoading(false);
+          }
+          return;
+        }
+
+        setEmail(user.email || "");
+
+        const [{ data: profile }] = await Promise.all([
+          supabase
+            .from("profiles")
+            .select("daily_goal_minutes")
+            .eq("id", user.id)
+            .maybeSingle(),
+          refreshOfflineTelemetry(),
+        ]);
+
+        if (ignore) return;
+        if (profile && typeof profile.daily_goal_minutes === "number") {
+          setDailyGoal(profile.daily_goal_minutes);
+        }
+      } catch (err) {
+        console.error("Failed to load settings:", err);
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+        }
       }
-
-      setEmail(user.email || "");
-
-      const [{ data: profile }] = await Promise.all([
-        supabase.from("profiles").select("daily_goal_minutes").eq("id", user.id).single(),
-        refreshOfflineTelemetry(),
-      ]);
-
-      if (ignore) return;
-      if (profile) setDailyGoal(profile.daily_goal_minutes);
-      setLoading(false);
     }
 
     void loadSettings();
@@ -117,20 +199,43 @@ export default function SettingsPage() {
     };
   }, [refreshOfflineTelemetry]);
 
-  const handleSelectAppearance = (pref: ColorSchemePreference) => {
-    applyColorScheme(pref);
-    setColorSchemePref(pref);
-    setSystemSchemeLabel(getResolvedColorScheme("system") === "dark" ? "Dark" : "Light");
+  const handleUiFontChange = (nextFont: UiFontPreference) => {
+    setUiFont(nextFont);
+    toast.success(
+      nextFont === "serif"
+        ? "Workspace typography switched to Newsreader Serif"
+        : "Workspace typography switched to Plus Jakarta Sans"
+    );
   };
 
-  const handleSave = async () => {
-    setSaving(true);
+  const handleSaveGoals = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setYearlyGoalError(undefined);
+
+    const parsedYearly = Number(yearlyGoalInput);
+    if (
+      !Number.isFinite(parsedYearly) ||
+      !Number.isInteger(parsedYearly) ||
+      parsedYearly < 1 ||
+      parsedYearly > 365
+    ) {
+      setYearlyGoalError("Enter a whole number between 1 and 365 books.");
+      return;
+    }
+
+    const savedYearly = saveStoredYearlyGoal(parsedYearly);
+    setYearlyGoalInput(String(savedYearly));
+
+    setSavingGoals(true);
     try {
       const supabase = createClient();
       const {
         data: { user },
       } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user) {
+        toast.error("Sign in to sync your daily goal to your account");
+        return;
+      }
 
       const { error } = await supabase
         .from("profiles")
@@ -138,63 +243,14 @@ export default function SettingsPage() {
 
       if (error) throw error;
 
-      setSaved(true);
-      toast.success("Daily reading goal updated");
-      setTimeout(() => setSaved(false), 2000);
+      setGoalsSaved(true);
+      toast.success("Reading goals updated");
+      setTimeout(() => setGoalsSaved(false), 2000);
     } catch (err) {
-      console.error("Failed to save settings:", err);
-      toast.error("Failed to save daily goal");
+      console.error("Failed to save reading goals:", err);
+      toast.error("Yearly goal saved locally, but daily goal failed to sync");
     } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleSignOut = async () => {
-    const supabase = createClient();
-    await Promise.allSettled([
-      clearEpubCache(),
-      clearQueue(),
-      positionStore.clear(),
-      bookmarksStore.clear(),
-      highlightsStore.clear(),
-      appliedStore.clear(),
-      supabase.auth.signOut(),
-    ]);
-    router.push("/");
-  };
-
-  const handleExportData = async () => {
-    setExporting(true);
-    try {
-      const data = await exportAllUserData();
-      const dateStamp = new Date().toISOString().split("T")[0];
-      triggerDownload(
-        `pageturn-export-${dateStamp}.json`,
-        JSON.stringify(data, null, 2),
-        "application/json"
-      );
-      toast.success("Backup exported as JSON");
-    } catch (err) {
-      console.error("Failed to export data:", err);
-      toast.error("Failed to export data. Please try again.");
-    } finally {
-      setExporting(false);
-    }
-  };
-
-  const handleExportMarkdown = async () => {
-    setExportingMarkdown(true);
-    try {
-      const data = (await exportAllUserData()) as unknown as ExportPayload;
-      const markdown = formatAnnotationsMarkdown(data);
-      const dateStamp = new Date().toISOString().split("T")[0];
-      triggerDownload(`pageturn-notes-${dateStamp}.md`, markdown, "text/markdown");
-      toast.success("Highlights & bookmarks exported as Markdown");
-    } catch (err) {
-      console.error("Failed to export Markdown notes:", err);
-      toast.error("Failed to export Markdown notes.");
-    } finally {
-      setExportingMarkdown(false);
+      setSavingGoals(false);
     }
   };
 
@@ -219,18 +275,12 @@ export default function SettingsPage() {
     }
   };
 
-  const handleClearCache = async () => {
-    if (
-      !confirm(
-        "Remove all locally cached EPUB files? Books remain safely stored in your cloud library."
-      )
-    ) {
-      return;
-    }
+  const handleConfirmClearCache = async () => {
     setClearingCache(true);
     try {
       await clearEpubCache();
       await refreshOfflineTelemetry();
+      setClearCacheDialogOpen(false);
       toast.success("Local EPUB cache cleared");
     } catch {
       toast.error("Failed to clear local EPUB cache");
@@ -239,272 +289,517 @@ export default function SettingsPage() {
     }
   };
 
+  const handleExportJson = async () => {
+    setExportingJson(true);
+    try {
+      const data = await exportAllUserData();
+      const dateStamp = new Date().toISOString().split("T")[0];
+      triggerDownload(
+        `pageturn-export-${dateStamp}.json`,
+        JSON.stringify(data, null, 2),
+        "application/json"
+      );
+      toast.success("Backup exported as JSON");
+    } catch (err) {
+      console.error("Failed to export JSON backup:", err);
+      toast.error("Failed to export data. Please try again.");
+    } finally {
+      setExportingJson(false);
+    }
+  };
+
+  const handleExportMarkdown = async () => {
+    setExportingMarkdown(true);
+    try {
+      const data = (await exportAllUserData()) as unknown as ExportPayload;
+      const markdown = formatAnnotationsMarkdown(data);
+      const dateStamp = new Date().toISOString().split("T")[0];
+      triggerDownload(
+        `pageturn-notes-${dateStamp}.md`,
+        markdown,
+        "text/markdown"
+      );
+      toast.success("Highlights & bookmarks exported as Markdown");
+    } catch (err) {
+      console.error("Failed to export Markdown notes:", err);
+      toast.error("Failed to export Markdown notes.");
+    } finally {
+      setExportingMarkdown(false);
+    }
+  };
+
+  const handleConfirmSignOut = async () => {
+    setSigningOut(true);
+    try {
+      const supabase = createClient();
+      setLocalUserScope(null);
+      await Promise.allSettled([
+        clearEpubCache(),
+        clearQueue(),
+        positionStore.clear(),
+        bookmarksStore.clear(),
+        highlightsStore.clear(),
+        appliedStore.clear(),
+        supabase.auth.signOut(),
+      ]);
+      setSignOutDialogOpen(false);
+      router.push("/");
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-6 h-6 animate-spin text-[var(--pt-accent)]" />
-      </div>
-    );
+    return <SettingsSkeleton />;
   }
 
+  const resolvedThemeLabel =
+    resolvedTheme === "dark"
+      ? "Midnight Study"
+      : resolvedTheme === "sepia"
+        ? "Warm Sepia"
+        : "Archival Light";
+
   return (
-    <div className="max-w-3xl mx-auto px-5 sm:px-8 py-7 sm:py-10 space-y-6">
-      <div>
-        <h1 className="font-editorial text-3xl sm:text-4xl font-medium tracking-tight text-[var(--pt-ink)]">
-          Preferences
-        </h1>
-        <p className="text-sm text-[var(--pt-ink-muted)] mt-1">
-          Appearance, reading goal, offline vault, and data portability.
-        </p>
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-10 space-y-6">
+      {/* Page Intro */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-6">
+        <div className="space-y-1.5">
+          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--accent-primary)]">
+            Workspace Preferences
+          </p>
+          <h1 className="font-editorial text-[length:var(--step-4)] font-medium tracking-tight leading-[1.08] text-[var(--text-primary)]">
+            Settings
+          </h1>
+          <p className="text-[length:var(--step-0)] text-[var(--text-secondary)] max-w-[54ch]">
+            Theme atmosphere, workspace typography, reading targets, offline vault, and data portability.
+          </p>
+        </div>
+
+        <Link href="/profile" className={LINK_BUTTON_CLASSES}>
+          <BookOpen className="size-4 text-[var(--accent-primary)]" aria-hidden="true" />
+          <span>Reader&apos;s Study</span>
+          <ArrowUpRight className="size-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
+        </Link>
       </div>
 
-      {/* Appearance Override (System / Light / Dark) */}
-      <section className="pt-surface rounded-2xl p-6 space-y-4">
-        <div>
-          <h2 className="font-editorial text-xl font-medium text-[var(--pt-ink)]">
-            Studio Appearance
-          </h2>
-          <p className="text-xs text-[var(--pt-ink-muted)] mt-0.5">
-            Follow your system preference or lock Daylight Linen or Nocturnal Ink.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          {(
-            [
-              {
-                id: "system" as const,
-                label: `System (${systemSchemeLabel})`,
-                icon: Monitor,
-              },
-              { id: "light" as const, label: "Daylight Linen", icon: Sun },
-              { id: "dark" as const, label: "Nocturnal Ink", icon: Moon },
-            ] as const
-          ).map((option) => {
-            const Icon = option.icon;
-            const active = colorSchemePref === option.id;
-            return (
-              <button
-                key={option.id}
-                type="button"
-                onClick={() => handleSelectAppearance(option.id)}
-                aria-pressed={active}
-                className={cn(
-                  "flex items-center gap-2.5 px-4 py-3 rounded-xl border text-xs font-medium transition-colors cursor-pointer",
-                  active
-                    ? "bg-[var(--pt-accent-soft)] border-[var(--pt-accent)] text-[var(--pt-accent)] font-semibold"
-                    : "bg-[var(--pt-bg)] border-[var(--pt-border)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
-                )}
-              >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span className="truncate">{option.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Account */}
-      <section className="pt-surface rounded-2xl p-6 space-y-3">
-        <div className="flex items-center gap-2">
-          <UserIcon className="w-4 h-4 text-[var(--pt-accent)]" />
-          <h2 className="font-editorial text-xl font-medium text-[var(--pt-ink)]">Account</h2>
-        </div>
-        <div>
-          <p className="text-xs font-mono uppercase tracking-wider text-[var(--pt-ink-subtle)] mb-1.5">
-            Signed in as
-          </p>
-          <div className="px-4 py-2.5 rounded-xl bg-[var(--pt-bg)] border border-[var(--pt-border)] text-sm font-mono text-[var(--pt-ink)]">
-            {email || "Unavailable offline"}
+      {/* Appearance & Typography */}
+      <Card variant="surface">
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Palette className="size-4 text-[var(--accent-primary)]" aria-hidden="true" />
+              <CardTitle as="h2">Appearance &amp; Typography</CardTitle>
+            </div>
+            <Badge tone="neutral" size="sm">
+              Active: {resolvedThemeLabel}
+            </Badge>
           </div>
-        </div>
-      </section>
+          <CardDescription>
+            Choose your reading environment palette and workspace typeface across PageTurn.
+          </CardDescription>
+        </CardHeader>
 
-      {/* Daily Goal */}
-      <section className="pt-surface rounded-2xl p-6 space-y-4">
-        <div className="flex items-center gap-2">
-          <Target className="w-4 h-4 text-[var(--pt-accent)]" />
-          <h2 className="font-editorial text-xl font-medium text-[var(--pt-ink)]">
-            Daily Reading Goal
-          </h2>
-        </div>
+        <CardContent className="space-y-6">
+          <div className="space-y-2.5">
+            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--text-secondary)]">
+              Color Palette
+            </p>
+            <ThemeToggle variant="segmented" ariaLabel="Color palette" />
+          </div>
 
-        <div className="space-y-3">
-          <div className="flex items-center gap-4">
-            <input
-              type="range"
-              min={5}
-              max={180}
-              step={5}
-              aria-label="Daily reading goal in minutes"
-              value={dailyGoal}
-              onChange={(e) => setDailyGoal(Number(e.target.value))}
-              className="flex-1 cursor-pointer"
-            />
-            <div className="w-16 text-center px-3 py-1.5 rounded-full bg-[var(--pt-accent-soft)] text-[var(--pt-accent)] font-semibold text-xs font-mono tabular-nums">
-              {dailyGoal}m
+          <div className="border-t border-[var(--border-subtle)] pt-5 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2">
+                  <Type className="size-4 text-[var(--accent-sage)]" aria-hidden="true" />
+                  <p
+                    id="ui-font-label"
+                    className="text-sm font-medium text-[var(--text-primary)]"
+                  >
+                    UI Typography Preference
+                  </p>
+                </div>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Switch interface labels and navigation between humanist sans and literary serif.
+                </p>
+              </div>
+
+              <Segmented
+                ariaLabelledBy="ui-font-label"
+                size="sm"
+                options={UI_FONT_OPTIONS}
+                value={uiFont}
+                onValueChange={handleUiFontChange}
+              />
+            </div>
+
+            <div className="rounded-[var(--r-2)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs text-[var(--text-secondary)]">
+                Current workspace voice:{" "}
+                <strong className="font-medium text-[var(--text-primary)]">
+                  {uiFont === "serif" ? "Newsreader Literary Serif" : "Plus Jakarta Sans"}
+                </strong>
+              </span>
+              <span className="font-editorial italic text-sm text-[var(--text-primary)]">
+                &ldquo;A room without books is like a body without a soul.&rdquo;
+              </span>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Reading Goals */}
+      <Card variant="surface">
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Target className="size-4 text-[var(--accent-primary)]" aria-hidden="true" />
+              <CardTitle as="h2">Reading Goals</CardTitle>
+            </div>
+            <Link
+              href="/chronicle"
+              className="inline-flex items-center gap-1 font-mono text-xs text-[var(--accent-primary)] hover:underline"
+            >
+              <span>View in The Chronicle</span>
+              <ArrowUpRight className="size-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+          <CardDescription>
+            Daily focus target syncs to your Supabase profile. Yearly book target stays synced with The Chronicle.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent>
+          <form onSubmit={handleSaveGoals} className="space-y-6">
+            {/* Daily Goal */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm font-medium text-[var(--text-primary)]">
+                  Daily Reading Minutes
+                </span>
+                <Badge tone="accent" size="md">
+                  {dailyGoal}m / day
+                </Badge>
+              </div>
+
+              <div className="flex items-center gap-4">
+                <input
+                  type="range"
+                  min={5}
+                  max={180}
+                  step={5}
+                  aria-label="Daily reading goal in minutes"
+                  value={dailyGoal}
+                  onChange={(event) => setDailyGoal(Number(event.target.value))}
+                  className="flex-1 cursor-pointer accent-[var(--accent-primary)]"
+                />
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {DAILY_PRESETS.map((preset) => {
+                  const active = dailyGoal === preset;
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setDailyGoal(preset)}
+                      className={cn(
+                        "px-3 py-1 rounded-full text-xs font-mono border transition-colors cursor-pointer",
+                        active
+                          ? "bg-[var(--text-primary)] text-[var(--bg-canvas)] border-transparent font-medium"
+                          : "bg-[var(--bg-subtle)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--hairline-strong)]"
+                      )}
+                    >
+                      {preset}m
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Yearly Books Goal */}
+            <div className="border-t border-[var(--border-subtle)] pt-5 space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+                <Input
+                  label="Yearly Books Challenge"
+                  type="number"
+                  min={1}
+                  max={365}
+                  step={1}
+                  value={yearlyGoalInput}
+                  onChange={(event) => {
+                    setYearlyGoalInput(event.target.value);
+                    if (yearlyGoalError) setYearlyGoalError(undefined);
+                  }}
+                  error={yearlyGoalError}
+                  hint="Stored locally and synced with your Chronicle ring."
+                />
+
+                <div className="space-y-1.5 sm:pt-6">
+                  <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--text-secondary)]">
+                    Quick Targets
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {YEARLY_PRESETS.map((preset) => {
+                      const active = Number(yearlyGoalInput) === preset;
+                      return (
+                        <button
+                          key={preset}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => {
+                            setYearlyGoalInput(String(preset));
+                            setYearlyGoalError(undefined);
+                          }}
+                          className={cn(
+                            "px-3 py-1 rounded-full text-xs font-mono border transition-colors cursor-pointer",
+                            active
+                              ? "bg-[var(--text-primary)] text-[var(--bg-canvas)] border-transparent font-medium"
+                              : "bg-[var(--bg-subtle)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--hairline-strong)]"
+                          )}
+                        >
+                          {preset} books
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
+              <span className="text-xs text-[var(--text-secondary)]">
+                {goalsSaved ? "Changes saved to your study." : "Save to update both daily and annual targets."}
+              </span>
+              <Button
+                type="submit"
+                variant="strong"
+                loading={savingGoals}
+                icon={goalsSaved ? <Check /> : <Save />}
+              >
+                {goalsSaved ? "Saved" : "Save Goals"}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+
+      {/* Offline Vault & Sync */}
+      <Card variant="surface">
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <HardDrive className="size-4 text-[var(--accent-primary)]" aria-hidden="true" />
+            <CardTitle as="h2">Offline Vault &amp; Sync</CardTitle>
+          </div>
+          <CardDescription>
+            Manage locally cached EPUB files and replay queued offline progress or marginalia.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="rounded-[var(--r-2)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4">
+              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--text-secondary)]">
+                Cached EPUBs
+              </p>
+              <p className="mt-1 font-editorial text-2xl font-medium text-[var(--text-primary)] tabular-nums">
+                {cachedBooksCount}{" "}
+                <span className="font-mono text-xs font-normal text-[var(--text-secondary)]">
+                  / {maxCacheCapacity} LRU
+                </span>
+              </p>
+            </div>
+
+            <div className="rounded-[var(--r-2)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4">
+              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--text-secondary)]">
+                Pending Queue
+              </p>
+              <p className="mt-1 font-editorial text-2xl font-medium text-[var(--accent-primary)] tabular-nums">
+                {queuedActionsCount}{" "}
+                <span className="font-mono text-xs font-normal text-[var(--text-secondary)]">
+                  {queuedActionsCount === 1 ? "action" : "actions"}
+                </span>
+              </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            {[15, 30, 45, 60, 90].map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                onClick={() => setDailyGoal(preset)}
-                className={cn(
-                  "px-3 py-1 rounded-full text-xs font-mono border transition-colors cursor-pointer",
-                  dailyGoal === preset
-                    ? "bg-[var(--pt-ink)] text-[var(--pt-bg)] border-transparent font-medium"
-                    : "bg-[var(--pt-bg)] border-[var(--pt-border)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
-                )}
+          <div className="flex flex-wrap gap-2.5">
+            <Button
+              variant="standard"
+              loading={syncingNow}
+              icon={<RefreshCw />}
+              onClick={handleSyncNow}
+            >
+              {syncingNow ? "Syncing..." : "Sync Pending Now"}
+            </Button>
+
+            <Button
+              variant="standard"
+              disabled={clearingCache || cachedBooksCount === 0}
+              icon={<Trash2 />}
+              onClick={() => setClearCacheDialogOpen(true)}
+            >
+              Clear Local Cache
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Data Portability */}
+      <Card variant="surface">
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <Download className="size-4 text-[var(--accent-primary)]" aria-hidden="true" />
+            <CardTitle as="h2">Data Portability</CardTitle>
+          </div>
+          <CardDescription>
+            Download a complete JSON archive of your reading history or export highlights and bookmarks as Markdown.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent>
+          <div className="flex flex-wrap gap-2.5">
+            <Button
+              variant="standard"
+              loading={exportingJson}
+              icon={<Download />}
+              onClick={handleExportJson}
+            >
+              {exportingJson ? "Exporting..." : "Export JSON Backup"}
+            </Button>
+
+            <Button
+              variant="standard"
+              loading={exportingMarkdown}
+              icon={<FileText />}
+              onClick={handleExportMarkdown}
+            >
+              {exportingMarkdown ? "Exporting..." : "Export Notes (Markdown)"}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Account & Session */}
+      <Card variant="surface">
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <UserIcon className="size-4 text-[var(--accent-primary)]" aria-hidden="true" />
+            <CardTitle as="h2">Account &amp; Session</CardTitle>
+          </div>
+          <CardDescription>
+            Your signed-in credentials, Reader&apos;s Study profile, and browser session controls.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent className="space-y-4">
+          <div className="space-y-1.5">
+            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink-3)]">
+              Signed in as
+            </p>
+            <div className="rounded-[var(--r-2)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-2.5 font-mono text-sm text-[var(--text-primary)] break-all">
+              {email || "Unavailable offline"}
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-[var(--border-subtle)] pt-4">
+            <div className="space-y-1">
+              <p className="text-sm font-medium text-[var(--text-primary)]">
+                Browser Session &amp; Offline Stores
+              </p>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Signing out clears locally cached EPUBs and offline IndexedDB stores on this browser.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <Link href="/profile" className={LINK_BUTTON_CLASSES}>
+                <BookOpen className="size-4 text-[var(--accent-primary)]" aria-hidden="true" />
+                <span>Open Reader&apos;s Study</span>
+              </Link>
+
+              <Button
+                variant="danger"
+                icon={<LogOut />}
+                onClick={() => setSignOutDialogOpen(true)}
               >
-                {preset}m
-              </button>
-            ))}
+                Sign Out
+              </Button>
+            </div>
           </div>
+        </CardContent>
+      </Card>
 
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={saving}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--pt-accent)] hover:bg-[var(--pt-accent-hover)] text-[var(--pt-accent-ink)] font-semibold text-xs transition-colors disabled:opacity-50 cursor-pointer"
-          >
-            {saving ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : saved ? (
-              <Check className="w-3.5 h-3.5" />
-            ) : (
-              <Save className="w-3.5 h-3.5" />
-            )}
-            <span>{saved ? "Saved" : "Save Goal"}</span>
-          </button>
-        </div>
-      </section>
-
-      {/* Offline Vault & Sync */}
-      <section className="pt-surface rounded-2xl p-6 space-y-4">
-        <div className="flex items-center gap-2">
-          <HardDrive className="w-4 h-4 text-[var(--pt-accent)]" />
-          <h2 className="font-editorial text-xl font-medium text-[var(--pt-ink)]">
-            Offline Vault &amp; Sync
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <div className="p-3.5 rounded-xl bg-[var(--pt-bg)] border border-[var(--pt-border)]">
-            <p className="text-[11px] font-mono uppercase text-[var(--pt-ink-subtle)]">
-              Cached EPUBs
-            </p>
-            <p className="text-xl font-editorial font-medium text-[var(--pt-ink)] mt-1 tabular-nums">
-              {cachedBooksCount}{" "}
-              <span className="text-xs font-mono text-[var(--pt-ink-muted)]">
-                / {maxCacheCapacity} LRU
-              </span>
-            </p>
-          </div>
-          <div className="p-3.5 rounded-xl bg-[var(--pt-bg)] border border-[var(--pt-border)]">
-            <p className="text-[11px] font-mono uppercase text-[var(--pt-ink-subtle)]">
-              Pending Queue
-            </p>
-            <p className="text-xl font-editorial font-medium text-[var(--pt-accent)] mt-1 tabular-nums">
-              {queuedActionsCount}{" "}
-              <span className="text-xs font-mono text-[var(--pt-ink-muted)]">actions</span>
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap gap-2.5">
-          <button
-            type="button"
-            onClick={handleSyncNow}
-            disabled={syncingNow}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--pt-surface-raised)] border border-[var(--pt-border)] hover:border-[var(--pt-border-strong)] text-xs font-medium text-[var(--pt-ink)] transition-colors disabled:opacity-50 cursor-pointer"
-          >
-            {syncingNow ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <RefreshCw className="w-3.5 h-3.5" />
-            )}
-            <span>{syncingNow ? "Syncing..." : "Sync Pending Now"}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleClearCache}
-            disabled={clearingCache || cachedBooksCount === 0}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--pt-surface-raised)] border border-[var(--pt-border)] hover:border-[var(--pt-border-strong)] text-xs font-medium text-[var(--pt-ink-muted)] transition-colors disabled:opacity-40 cursor-pointer"
-          >
-            {clearingCache ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Trash2 className="w-3.5 h-3.5" />
-            )}
-            <span>Clear Local Cache</span>
-          </button>
-        </div>
-      </section>
-
-      {/* Export Data */}
-      <section className="pt-surface rounded-2xl p-6 space-y-4">
-        <div className="flex items-center gap-2">
-          <Download className="w-4 h-4 text-[var(--pt-accent)]" />
-          <h2 className="font-editorial text-xl font-medium text-[var(--pt-ink)]">
-            Export Library Data
-          </h2>
-        </div>
-        <p className="text-xs text-[var(--pt-ink-muted)] leading-relaxed">
-          Download a complete JSON archive of your reading history or export highlights and bookmarks as Markdown.
-        </p>
-
-        <div className="flex flex-wrap gap-2.5">
-          <button
-            type="button"
-            onClick={handleExportData}
-            disabled={exporting}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--pt-surface-raised)] border border-[var(--pt-border)] hover:border-[var(--pt-border-strong)] text-xs font-medium text-[var(--pt-ink)] transition-colors disabled:opacity-50 cursor-pointer"
-          >
-            {exporting ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Download className="w-3.5 h-3.5" />
-            )}
-            <span>{exporting ? "Exporting..." : "Export JSON Backup"}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleExportMarkdown}
-            disabled={exportingMarkdown}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--pt-surface-raised)] border border-[var(--pt-border)] hover:border-[var(--pt-border-strong)] text-xs font-medium text-[var(--pt-ink)] transition-colors disabled:opacity-50 cursor-pointer"
-          >
-            {exportingMarkdown ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <FileText className="w-3.5 h-3.5" />
-            )}
-            <span>{exportingMarkdown ? "Exporting..." : "Export Notes (Markdown)"}</span>
-          </button>
-        </div>
-      </section>
-
-      {/* Sign Out */}
-      <div className="pt-surface rounded-2xl p-6 flex items-center justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-[var(--pt-ink)]">Session</p>
-          <p className="text-xs text-[var(--pt-ink-muted)]">
-            Clears local offline storage on this browser when signing out.
+      {/* Clear Cache Confirmation Modal */}
+      <ModalDialog
+        open={clearCacheDialogOpen}
+        onClose={() => setClearCacheDialogOpen(false)}
+        preventClose={clearingCache}
+        title="Clear Local EPUB Cache?"
+        description="Your books and annotations remain safely stored in your cloud library."
+        size="sm"
+      >
+        <div className="space-y-5">
+          <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+            This will remove {cachedBooksCount} cached{" "}
+            {cachedBooksCount === 1 ? "volume" : "volumes"} from browser storage. You can re-download any book whenever you open it online.
           </p>
+
+          <div className="flex items-center justify-end gap-2">
+            <Button
+              variant="quiet"
+              disabled={clearingCache}
+              onClick={() => setClearCacheDialogOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              loading={clearingCache}
+              icon={<Trash2 />}
+              onClick={handleConfirmClearCache}
+            >
+              Clear Cache
+            </Button>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={handleSignOut}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-red-500/35 bg-red-500/10 text-[var(--pt-danger)] text-xs font-medium hover:bg-red-500/20 transition-colors cursor-pointer shrink-0"
-        >
-          <LogOut className="w-3.5 h-3.5" />
-          <span>Sign Out</span>
-        </button>
-      </div>
+      </ModalDialog>
+
+      {/* Sign Out Confirmation Modal */}
+      <ModalDialog
+        open={signOutDialogOpen}
+        onClose={() => setSignOutDialogOpen(false)}
+        preventClose={signingOut}
+        title="Sign Out of PageTurn?"
+        description="Local offline storage on this browser will be cleared."
+        size="sm"
+      >
+        <div className="space-y-5">
+          <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+            Cached EPUB files, offline reading positions, and pending local queue entries in this browser will be cleared before ending your session.
+          </p>
+
+          <div className="flex items-center justify-end gap-2">
+            <Button
+              variant="quiet"
+              disabled={signingOut}
+              onClick={() => setSignOutDialogOpen(false)}
+            >
+              Stay Signed In
+            </Button>
+            <Button
+              variant="danger"
+              loading={signingOut}
+              icon={<LogOut />}
+              onClick={handleConfirmSignOut}
+            >
+              Sign Out
+            </Button>
+          </div>
+        </div>
+      </ModalDialog>
     </div>
   );
 }
