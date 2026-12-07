@@ -17,6 +17,7 @@ type ReaderHandlersListener = (handlers: ReaderCommandHandlers | null) => void;
 const openCommandPaletteListeners = new Set<AppEventListener>();
 const openUploaderListeners = new Set<AppEventListener>();
 const bookUploadedListeners = new Set<AppEventListener>();
+const progressUpdatedListeners = new Set<AppEventListener>();
 const readerHandlersListeners = new Set<ReaderHandlersListener>();
 
 let currentReaderHandlers: ReaderCommandHandlers | null = null;
@@ -47,6 +48,15 @@ export const appEvents = {
     bookUploadedListeners.add(fn);
     return () => {
       bookUploadedListeners.delete(fn);
+    };
+  },
+  notifyProgressUpdated() {
+    progressUpdatedListeners.forEach((fn) => fn());
+  },
+  onProgressUpdated(fn: AppEventListener) {
+    progressUpdatedListeners.add(fn);
+    return () => {
+      progressUpdatedListeners.delete(fn);
     };
   },
   setReaderHandlers(handlers: ReaderCommandHandlers | null) {

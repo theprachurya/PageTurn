@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { BookOpen, ImageIcon, Loader2, Save, X } from "lucide-react";
+import { ImageIcon, Save } from "lucide-react";
 import { updateBookMetadata, type BookMetadata } from "@/app/actions/library.actions";
+import { Button } from "@/components/ui/button";
+import { Input, Textarea } from "@/components/ui/input";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 
-interface EditBookMetadataDialogProps {
+export interface EditBookMetadataDialogProps {
   bookId: string;
   initialMetadata: BookMetadata;
   onClose: () => void;
@@ -52,116 +54,82 @@ export function EditBookMetadataDialog({
       open={true}
       onClose={onClose}
       preventClose={saving}
-      ariaLabelledBy="edit-metadata-title"
-      className="max-w-lg overflow-hidden"
+      size="md"
+      title="Edit Book Details"
+      description="Update how this volume appears across your shelves."
     >
-      <div className="bg-[var(--pt-surface)] text-[var(--pt-ink)] max-h-[calc(100dvh-2rem)] overflow-y-auto">
-        <div className="flex items-center justify-between border-b border-[var(--pt-border)] px-5 py-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--pt-accent-soft)] text-[var(--pt-accent)]">
-              <BookOpen className="h-4 w-4" />
-            </div>
-            <div>
-              <h2 id="edit-metadata-title" className="font-editorial text-lg font-medium">
-                Edit Book Details
-              </h2>
-              <p className="text-xs text-[var(--pt-ink-muted)]">
-                Update how this volume appears across your shelves.
-              </p>
-            </div>
-          </div>
-          <button
+      <form onSubmit={handleSave} className="space-y-4">
+        <Input
+          label="Title"
+          required
+          surface="subtle"
+          value={metadata.title}
+          onChange={(event) => setField("title", event.target.value)}
+          placeholder="Book title"
+          disabled={saving}
+        />
+
+        <Input
+          label="Author"
+          surface="subtle"
+          value={metadata.author}
+          onChange={(event) => setField("author", event.target.value)}
+          placeholder="Author name"
+          disabled={saving}
+        />
+
+        <Textarea
+          label="Description"
+          surface="subtle"
+          value={metadata.description}
+          onChange={(event) => setField("description", event.target.value)}
+          rows={4}
+          placeholder="Book synopsis or editorial note"
+          disabled={saving}
+        />
+
+        <Input
+          label="Cover Image URL"
+          type="url"
+          surface="subtle"
+          leadingIcon={<ImageIcon />}
+          value={metadata.cover_url}
+          onChange={(event) => setField("cover_url", event.target.value)}
+          placeholder="https://example.com/cover.jpg"
+          disabled={saving}
+        />
+
+        {error && (
+          <p
+            role="alert"
+            className="rounded-[var(--r-2)] border border-[color-mix(in_oklab,var(--danger)_35%,transparent)] bg-[color-mix(in_oklab,var(--danger)_10%,var(--bg-surface))] px-3.5 py-2.5 text-xs text-[var(--danger)]"
+          >
+            {error}
+          </p>
+        )}
+
+        <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--border-subtle)] pt-4">
+          <Button
             type="button"
+            variant="standard"
+            size="sm"
             onClick={onClose}
             disabled={saving}
-            className="rounded-lg p-2 text-[var(--pt-ink-muted)] hover:bg-[var(--pt-surface-raised)] hover:text-[var(--pt-ink)] disabled:opacity-50 cursor-pointer"
-            aria-label="Close"
           >
-            <X className="h-4 w-4" />
-          </button>
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            variant="strong"
+            size="sm"
+            loading={saving}
+            disabled={!metadata.title.trim()}
+            icon={<Save />}
+          >
+            {saving ? "Saving..." : "Save Details"}
+          </Button>
         </div>
-
-        <form onSubmit={handleSave} className="space-y-4 p-5">
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--pt-ink-muted)]">
-              Title *
-            </label>
-            <input
-              required
-              value={metadata.title}
-              onChange={(event) => setField("title", event.target.value)}
-              className="w-full rounded-xl border border-[var(--pt-border)] bg-[var(--pt-bg)] px-3.5 py-2.5 text-sm text-[var(--pt-ink)] outline-none placeholder:text-[var(--pt-ink-subtle)] focus:border-[var(--pt-accent)]"
-              placeholder="Book title"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--pt-ink-muted)]">
-              Author
-            </label>
-            <input
-              value={metadata.author}
-              onChange={(event) => setField("author", event.target.value)}
-              className="w-full rounded-xl border border-[var(--pt-border)] bg-[var(--pt-bg)] px-3.5 py-2.5 text-sm text-[var(--pt-ink)] outline-none placeholder:text-[var(--pt-ink-subtle)] focus:border-[var(--pt-accent)]"
-              placeholder="Author name"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--pt-ink-muted)]">
-              Description
-            </label>
-            <textarea
-              value={metadata.description}
-              onChange={(event) => setField("description", event.target.value)}
-              rows={4}
-              className="w-full resize-none rounded-xl border border-[var(--pt-border)] bg-[var(--pt-bg)] px-3.5 py-2.5 text-sm text-[var(--pt-ink)] outline-none placeholder:text-[var(--pt-ink-subtle)] focus:border-[var(--pt-accent)]"
-              placeholder="Book description"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--pt-ink-muted)]">
-              Cover Image URL
-            </label>
-            <div className="relative">
-              <ImageIcon className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--pt-ink-subtle)]" />
-              <input
-                type="url"
-                value={metadata.cover_url}
-                onChange={(event) => setField("cover_url", event.target.value)}
-                className="w-full rounded-xl border border-[var(--pt-border)] bg-[var(--pt-bg)] py-2.5 pl-10 pr-3.5 text-sm text-[var(--pt-ink)] outline-none placeholder:text-[var(--pt-ink-subtle)] focus:border-[var(--pt-accent)]"
-                placeholder="https://example.com/cover.jpg"
-              />
-            </div>
-          </div>
-
-          {error && (
-            <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-[var(--pt-danger)]">
-              {error}
-            </p>
-          )}
-
-          <div className="flex justify-end gap-2 border-t border-[var(--pt-border)] pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={saving}
-              className="rounded-full border border-[var(--pt-border)] px-4 py-2 text-xs font-medium text-[var(--pt-ink-muted)] hover:bg-[var(--pt-surface-raised)] disabled:opacity-50 cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={saving || !metadata.title.trim()}
-              className="inline-flex items-center gap-2 rounded-full bg-[var(--pt-accent)] px-5 py-2 text-xs font-semibold text-[var(--pt-accent-ink)] transition-colors hover:bg-[var(--pt-accent-hover)] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-            >
-              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-              <span>{saving ? "Saving..." : "Save Details"}</span>
-            </button>
-          </div>
-        </form>
-      </div>
+      </form>
     </ModalDialog>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 const CLOTH_PALETTES = [
@@ -20,12 +21,14 @@ function hashTitle(title: string): number {
   return (hash >>> 0) % CLOTH_PALETTES.length;
 }
 
-interface BookCoverProps {
+export interface BookCoverProps {
   title: string;
   author?: string | null;
   coverUrl?: string | null;
   showRibbon?: boolean;
   size?: "sm" | "md" | "lg";
+  interactive?: boolean;
+  viewTransitionName?: string;
   className?: string;
 }
 
@@ -35,14 +38,21 @@ export function BookCover({
   coverUrl,
   showRibbon = false,
   size = "md",
+  interactive = false,
+  viewTransitionName,
   className,
 }: BookCoverProps) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const palette = CLOTH_PALETTES[hashTitle(title || "PageTurn")];
+  const hasValidCover = Boolean(coverUrl && failedUrl !== coverUrl);
 
   return (
     <div
+      style={viewTransitionName ? { viewTransitionName } : undefined}
       className={cn(
-        "relative aspect-[2/3] w-full overflow-hidden rounded-r-[10px] rounded-l-[3px] bg-[var(--pt-surface-sunken)] select-none",
+        "relative aspect-[2/3] w-full overflow-hidden rounded-r-[10px] rounded-l-[3px] bg-[var(--bg-subtle,var(--surface-sunken))] select-none",
+        interactive &&
+          "transition-transform duration-[var(--dur-2)] [transition-timing-function:var(--ease-paper)] hover:-translate-y-1 group-hover:-translate-y-1 motion-reduce:transition-none motion-reduce:transform-none motion-reduce:hover:translate-y-0 motion-reduce:group-hover:translate-y-0",
         className
       )}
     >
@@ -66,23 +76,28 @@ export function BookCover({
       {showRibbon && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-0 right-4 z-30 h-9 w-3 bg-[var(--pt-accent)] shadow-sm transition-transform duration-300 group-hover:translate-y-0.5"
+          className="pointer-events-none absolute top-0 right-4 z-30 h-9 w-3 bg-[var(--accent-primary,var(--accent))] shadow-sm transition-transform duration-300 group-hover:translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
         >
           <div className="absolute inset-x-0 bottom-0 h-2 bg-black/25 clip-ribbon-tip" />
         </div>
       )}
 
-      {coverUrl ? (
+      {hasValidCover && coverUrl ? (
         /* eslint-disable-next-line @next/next/no-img-element */
         <img
           src={coverUrl}
           alt={title}
           loading="lazy"
-          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+          decoding="async"
+          onError={() => setFailedUrl(coverUrl)}
+          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
         />
       ) : (
         <div
-          className="relative flex h-full w-full flex-col justify-between p-4"
+          className={cn(
+            "relative flex h-full w-full flex-col justify-between",
+            size === "sm" ? "p-2.5" : "p-4"
+          )}
           style={{ backgroundColor: palette.bg, color: palette.ink }}
         >
           {/* Archival cloth weave & circular embossing */}
@@ -107,14 +122,18 @@ export function BookCover({
             >
               Edition
             </span>
-            <span className="h-px flex-1 ml-2" style={{ backgroundColor: palette.band }} />
+            <span className="ml-2 h-px flex-1" style={{ backgroundColor: palette.band }} />
           </div>
 
-          <div className="relative z-10 pl-2 my-auto">
+          <div className="relative z-10 my-auto pl-2">
             <p
               className={cn(
                 "font-editorial font-medium leading-[1.08] tracking-tight line-clamp-4",
-                size === "lg" ? "text-xl sm:text-2xl" : size === "sm" ? "text-xs" : "text-sm sm:text-base"
+                size === "lg"
+                  ? "text-xl sm:text-2xl"
+                  : size === "sm"
+                    ? "text-xs"
+                    : "text-sm sm:text-base"
               )}
             >
               {title}

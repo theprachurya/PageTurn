@@ -1,33 +1,37 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { X, Plus, Tag as TagIcon, Folder, Loader2, Trash2, Check } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { useEffect, useState } from "react";
+import { Check, Folder, Loader2, Plus, Trash2 } from "lucide-react";
 import {
+  addBookToShelf,
+  applyTagToBook,
+  createShelf,
   createTag,
   deleteTag,
-  applyTagToBook,
-  removeTagFromBook,
-  createShelf,
-  addBookToShelf,
   removeBookFromShelf,
+  removeTagFromBook,
 } from "@/app/actions/library.actions";
+import type { BookShelf, BookTag } from "@/components/books/book-card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { ModalDialog } from "@/components/ui/modal-dialog";
+import { Tabs, type TabOption } from "@/components/ui/tabs";
+import { createClient } from "@/lib/supabase/client";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import type { BookTag, BookShelf } from "@/components/books/book-card";
 
-interface Tag {
+interface TagRecord {
   id: string;
   name: string;
   color: string;
 }
-interface Shelf {
+
+interface ShelfRecord {
   id: string;
   name: string;
 }
 
-interface ManageCollectionsDialogProps {
+export interface ManageCollectionsDialogProps {
   bookId: string;
   bookTitle: string;
   initialTags: BookTag[];
@@ -36,7 +40,19 @@ interface ManageCollectionsDialogProps {
   onUpdate: () => void;
 }
 
-const TAG_PALETTE = ["#b24327", "#2b6750", "#9a6922", "#3b6588", "#6d4c7d", "#c46d3b"];
+const TAG_PALETTE = [
+  "#9E3B2E",
+  "#4A6B5D",
+  "#805212",
+  "#3B6588",
+  "#6D4C7D",
+  "#C46D3B",
+] as const;
+
+const COLLECTION_TABS: readonly TabOption<"tags" | "shelves">[] = [
+  { value: "tags", label: "Tags", panelId: "collections-tags-panel" },
+  { value: "shelves", label: "Shelves", panelId: "collections-shelves-panel" },
+];
 
 export function ManageCollectionsDialog({
   bookId,
@@ -48,18 +64,21 @@ export function ManageCollectionsDialog({
 }: ManageCollectionsDialogProps) {
   const [activeTab, setActiveTab] = useState<"tags" | "shelves">("tags");
 
-  const [allTags, setAllTags] = useState<Tag[]>([]);
-  const [allShelves, setAllShelves] = useState<Shelf[]>([]);
+  const [allTags, setAllTags] = useState<TagRecord[]>([]);
+  const [allShelves, setAllShelves] = useState<ShelfRecord[]>([]);
 
-  const [bookTags, setBookTags] = useState<Set<string>>(new Set(initialTags.map((t) => t.id)));
+  const [bookTags, setBookTags] = useState<Set<string>>(
+    () => new Set(initialTags.map((t) => t.id))
+  );
   const [bookShelves, setBookShelves] = useState<Set<string>>(
-    new Set(initialShelves.map((s) => s.id))
+    () => new Set(initialShelves.map((s) => s.id))
   );
 
   const [loading, setLoading] = useState(true);
   const [newItemName, setNewItemName] = useState("");
-  const [selectedColor, setSelectedColor] = useState(TAG_PALETTE[0]);
+  const [selectedColor, setSelectedColor] = useState<string>(TAG_PALETTE[0]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [confirmDeleteTagId, setConfirmDeleteTagId] = useState<string | null>(null);
 
   useEffect(() => {
     let ignore = false;
@@ -75,8 +94,8 @@ export function ManageCollectionsDialog({
       }
 
       const [tagsRes, shelvesRes] = await Promise.all([
-        supabase.from("tags").select("*").eq("user_id", user.id).order("name"),
-        supabase.from("shelves").select("*").eq("user_id", user.id).order("name"),
+        supabase.from("tags").select("id, name, color").eq("user_id", user.id).order("name"),
+        supabase.from("shelves").select("id, name").eq("user_id", user.id).order("name"),
       ]);
 
       if (ignore) return;
@@ -96,18 +115,19 @@ export function ManageCollectionsDialog({
     try {
       if (bookTags.has(tagId)) {
         await removeTagFromBook(bookId, tagId);
-        const next = new Set(bookTags);
-        next.delete(tagId);
-        setBookTags(next);
+        setBookTags((prev) => {
+          const next = new Set(prev);
+          next.delete(tagId);
+          return next;
+        });
       } else {
         await applyTagToBook(bookId, tagId);
-        const next = new Set(bookTags);
-        next.add(tagId);
-        setBookTags(next);
+        setBookTags((prev) => new Set(prev).add(tagId));
       }
       onUpdate();
-    } catch (e) {
-      console.error(e);
+    } catch (err) {
+      console.error("Failed to toggle tag", err);
+      toast.error("Failed to update tag");
     } finally {
       setIsSubmitting(false);
     }
@@ -118,53 +138,56 @@ export function ManageCollectionsDialog({
     try {
       if (bookShelves.has(shelfId)) {
         await removeBookFromShelf(bookId, shelfId);
-        const next = new Set(bookShelves);
-        next.delete(shelfId);
-        setBookShelves(next);
+        setBookShelves((prev) => {
+          const next = new Set(prev);
+          next.delete(shelfId);
+          return next;
+        });
       } else {
         await addBookToShelf(bookId, shelfId);
-        const next = new Set(bookShelves);
-        next.add(shelfId);
-        setBookShelves(next);
+        setBookShelves((prev) => new Set(prev).add(shelfId));
       }
       onUpdate();
-    } catch (e) {
-      console.error(e);
+    } catch (err) {
+      console.error("Failed to toggle shelf", err);
+      toast.error("Failed to update shelf");
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newItemName.trim()) return;
+  const handleCreate = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const trimmed = newItemName.trim();
+    if (!trimmed) return;
 
     setIsSubmitting(true);
     try {
       if (activeTab === "tags") {
-        const newTag = await createTag(newItemName.trim(), selectedColor);
+        const newTag = await createTag(trimmed, selectedColor);
         setAllTags((prev) => [...prev, newTag].sort((a, b) => a.name.localeCompare(b.name)));
         await applyTagToBook(bookId, newTag.id);
         setBookTags((prev) => new Set(prev).add(newTag.id));
       } else {
-        const newShelf = await createShelf(newItemName.trim());
-        setAllShelves((prev) => [...prev, newShelf].sort((a, b) => a.name.localeCompare(b.name)));
+        const newShelf = await createShelf(trimmed);
+        setAllShelves((prev) =>
+          [...prev, newShelf].sort((a, b) => a.name.localeCompare(b.name))
+        );
         await addBookToShelf(bookId, newShelf.id);
         setBookShelves((prev) => new Set(prev).add(newShelf.id));
       }
 
       setNewItemName("");
       onUpdate();
-    } catch (e) {
-      console.error(e);
+    } catch (err) {
+      console.error("Failed to create item", err);
       toast.error("Failed to create item");
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleDeleteTag = async (tagId: string, tagName: string) => {
-    if (!confirm(`Delete tag "${tagName}" from all books?`)) return;
+  const handleConfirmDeleteTag = async (tagId: string, tagName: string) => {
     setIsSubmitting(true);
     try {
       await deleteTag(tagId);
@@ -174,167 +197,188 @@ export function ManageCollectionsDialog({
         next.delete(tagId);
         return next;
       });
+      setConfirmDeleteTagId(null);
       onUpdate();
       toast.success(`Deleted tag "${tagName}"`);
-    } catch (e) {
-      console.error(e);
+    } catch (err) {
+      console.error("Failed to delete tag", err);
       toast.error("Failed to delete tag");
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const pendingDeleteTag = confirmDeleteTagId
+    ? allTags.find((t) => t.id === confirmDeleteTagId) ?? null
+    : null;
+
   return (
     <ModalDialog
       open={true}
       onClose={onClose}
-      ariaLabelledBy="manage-collections-title"
-      className="max-w-md overflow-hidden"
+      preventClose={isSubmitting}
+      size="md"
+      title="Organize Volume"
+      description={bookTitle}
     >
-      <div className="bg-[var(--pt-surface)] text-[var(--pt-ink)] max-h-[calc(100dvh-2rem)] overflow-y-auto">
-        <div className="p-4 border-b border-[var(--pt-border)] flex items-center justify-between">
-          <div className="min-w-0 pr-3">
-            <h2 id="manage-collections-title" className="font-editorial text-lg font-medium">
-              Organize Volume
-            </h2>
-            <p className="text-xs text-[var(--pt-ink-muted)] truncate">{bookTitle}</p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="p-1.5 text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)] hover:bg-[var(--pt-surface-raised)] rounded-lg cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+      <div className="space-y-4">
+        <Tabs
+          ariaLabel="Collection type"
+          tabs={COLLECTION_TABS}
+          value={activeTab}
+          onValueChange={(next) => {
+            setActiveTab(next);
+            setConfirmDeleteTagId(null);
+          }}
+        />
 
-        <div className="px-4 pt-3 border-b border-[var(--pt-border)] flex gap-5">
-          <button
-            type="button"
-            onClick={() => setActiveTab("tags")}
-            className={cn(
-              "pb-2.5 text-xs font-medium border-b-2 transition-colors cursor-pointer flex items-center gap-1.5",
-              activeTab === "tags"
-                ? "border-[var(--pt-accent)] text-[var(--pt-accent)] font-semibold"
-                : "border-transparent text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
-            )}
-          >
-            <TagIcon className="w-3.5 h-3.5" />
-            <span>Tags</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("shelves")}
-            className={cn(
-              "pb-2.5 text-xs font-medium border-b-2 transition-colors cursor-pointer flex items-center gap-1.5",
-              activeTab === "shelves"
-                ? "border-[var(--pt-accent)] text-[var(--pt-accent)] font-semibold"
-                : "border-transparent text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
-            )}
-          >
-            <Folder className="w-3.5 h-3.5" />
-            <span>Shelves</span>
-          </button>
-        </div>
-
-        <div className="p-4 border-b border-[var(--pt-border)] space-y-2.5">
-          <form onSubmit={handleCreate} className="flex gap-2">
-            <input
-              type="text"
+        <div className="space-y-3 border-b border-[var(--border-subtle)] pb-4">
+          <form onSubmit={handleCreate} className="flex items-center gap-2">
+            <Input
+              surface="subtle"
               placeholder={`Create new ${activeTab === "tags" ? "tag" : "shelf"}...`}
+              aria-label={`New ${activeTab === "tags" ? "tag" : "shelf"} name`}
               value={newItemName}
-              onChange={(e) => setNewItemName(e.target.value)}
-              className="flex-1 px-3 py-2 rounded-xl bg-[var(--pt-bg)] border border-[var(--pt-border)] text-sm text-[var(--pt-ink)] focus:outline-none focus:border-[var(--pt-accent)] placeholder:text-[var(--pt-ink-subtle)]"
+              onChange={(event) => setNewItemName(event.target.value)}
               disabled={isSubmitting}
+              containerClassName="flex-1"
             />
-            <button
+            <Button
               type="submit"
-              disabled={isSubmitting || !newItemName.trim()}
+              variant="strong"
+              size="md"
+              loading={isSubmitting}
+              disabled={!newItemName.trim()}
               aria-label={`Add ${activeTab === "tags" ? "tag" : "shelf"}`}
-              className="px-3.5 py-2 bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] rounded-xl hover:bg-[var(--pt-accent-hover)] disabled:opacity-50 transition-colors cursor-pointer"
+              icon={<Plus />}
             >
-              <Plus className="w-4 h-4" />
-            </button>
+              Add
+            </Button>
           </form>
 
           {activeTab === "tags" && (
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-mono text-[var(--pt-ink-subtle)]">Ink:</span>
-              <div className="flex items-center gap-1.5">
-                {TAG_PALETTE.map((hex) => (
-                  <button
-                    key={hex}
-                    type="button"
-                    onClick={() => setSelectedColor(hex)}
-                    aria-label={`Select tag color ${hex}`}
-                    className={cn(
-                      "w-4 h-4 rounded-full border-2 transition-transform cursor-pointer",
-                      selectedColor === hex
-                        ? "scale-110 border-[var(--pt-ink)]"
-                        : "border-transparent opacity-75 hover:opacity-100"
-                    )}
-                    style={{ backgroundColor: hex }}
-                  />
-                ))}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-3)]">
+                Ink
+              </span>
+              <div className="flex items-center gap-2">
+                {TAG_PALETTE.map((hex) => {
+                  const selected = selectedColor === hex;
+                  return (
+                    <button
+                      key={hex}
+                      type="button"
+                      onClick={() => setSelectedColor(hex)}
+                      aria-label={`Select tag color ${hex}`}
+                      aria-pressed={selected}
+                      className={cn(
+                        "size-5 rounded-full border-2 transition-transform cursor-pointer",
+                        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]",
+                        selected
+                          ? "scale-110 border-[var(--text-primary)]"
+                          : "border-transparent opacity-80 hover:opacity-100"
+                      )}
+                      style={{ backgroundColor: hex }}
+                    />
+                  );
+                })}
               </div>
             </div>
           )}
         </div>
 
-        <div className="p-4 max-h-64 overflow-y-auto">
+        <div
+          id={activeTab === "tags" ? "collections-tags-panel" : "collections-shelves-panel"}
+          role="tabpanel"
+          className="max-h-64 overflow-y-auto pr-0.5"
+        >
           {loading ? (
-            <div className="flex justify-center p-4">
-              <Loader2 className="w-5 h-5 animate-spin text-[var(--pt-accent)]" />
+            <div className="flex justify-center py-6">
+              <Loader2 className="size-5 animate-spin text-[var(--accent-primary)]" />
             </div>
           ) : activeTab === "tags" ? (
             allTags.length === 0 ? (
-              <p className="text-center text-xs text-[var(--pt-ink-subtle)] py-4">
+              <p className="py-5 text-center text-xs text-[var(--ink-3)]">
                 No tags created yet.
               </p>
             ) : (
-              <div className="flex flex-wrap gap-2">
-                {allTags.map((tag) => {
-                  const isActive = bookTags.has(tag.id);
-                  return (
-                    <div
-                      key={tag.id}
-                      className={cn(
-                        "inline-flex items-center rounded-full border transition-colors",
-                        isActive
-                          ? "bg-[var(--pt-accent-soft)] border-[var(--pt-accent)] text-[var(--pt-accent)] font-medium"
-                          : "bg-[var(--pt-bg)] border-[var(--pt-border)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
-                      )}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => handleToggleTag(tag.id)}
-                        disabled={isSubmitting}
-                        className="pl-3 pr-2 py-1.5 text-xs cursor-pointer flex items-center gap-1.5"
+              <div className="space-y-3">
+                <div className="flex flex-wrap gap-2">
+                  {allTags.map((tag) => {
+                    const isActive = bookTags.has(tag.id);
+                    return (
+                      <div
+                        key={tag.id}
+                        className={cn(
+                          "inline-flex items-center rounded-full border transition-colors",
+                          isActive
+                            ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] font-medium text-[var(--accent-primary)]"
+                            : "border-[var(--hairline-strong)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        )}
                       >
-                        <span
-                          className="w-2 h-2 rounded-full"
-                          style={{ backgroundColor: tag.color || "#b24327" }}
-                        />
-                        {isActive && <Check className="w-3 h-3" />}
-                        <span>{tag.name}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleDeleteTag(tag.id, tag.name)}
+                        <button
+                          type="button"
+                          onClick={() => void handleToggleTag(tag.id)}
+                          disabled={isSubmitting}
+                          aria-pressed={isActive}
+                          className="flex min-h-9 items-center gap-1.5 rounded-l-full py-1 pl-3 pr-2 text-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="size-2 rounded-full"
+                            style={{ backgroundColor: tag.color || "var(--accent-primary)" }}
+                          />
+                          {isActive && <Check className="size-3" aria-hidden="true" />}
+                          <span>{tag.name}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setConfirmDeleteTagId((prev) => (prev === tag.id ? null : tag.id))
+                          }
+                          disabled={isSubmitting}
+                          aria-label={`Delete tag ${tag.name}`}
+                          aria-expanded={confirmDeleteTagId === tag.id}
+                          className="inline-flex min-h-9 items-center rounded-r-full py-1 pl-1 pr-2.5 text-[var(--ink-3)] hover:text-[var(--danger)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--danger)]"
+                        >
+                          <Trash2 className="size-3" aria-hidden="true" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {pendingDeleteTag && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--r-2)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2.5">
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      Delete tag &ldquo;{pendingDeleteTag.name}&rdquo; from all volumes?
+                    </p>
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        variant="quiet"
+                        size="sm"
+                        onClick={() => setConfirmDeleteTagId(null)}
                         disabled={isSubmitting}
-                        aria-label={`Delete tag ${tag.name}`}
-                        className="pr-2.5 pl-1 py-1.5 text-[var(--pt-ink-subtle)] hover:text-red-500 transition-colors cursor-pointer"
                       >
-                        <Trash2 className="w-3 h-3" />
-                      </button>
+                        Cancel
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        loading={isSubmitting}
+                        onClick={() =>
+                          void handleConfirmDeleteTag(pendingDeleteTag.id, pendingDeleteTag.name)
+                        }
+                      >
+                        Delete
+                      </Button>
                     </div>
-                  );
-                })}
+                  </div>
+                )}
               </div>
             )
           ) : allShelves.length === 0 ? (
-            <p className="text-center text-xs text-[var(--pt-ink-subtle)] py-4">
+            <p className="py-5 text-center text-xs text-[var(--ink-3)]">
               No shelves created yet.
             </p>
           ) : (
@@ -345,18 +389,20 @@ export function ManageCollectionsDialog({
                   <button
                     key={shelf.id}
                     type="button"
-                    onClick={() => handleToggleShelf(shelf.id)}
+                    aria-pressed={isActive}
+                    onClick={() => void handleToggleShelf(shelf.id)}
                     disabled={isSubmitting}
                     className={cn(
-                      "w-full px-3.5 py-2.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer flex items-center gap-2.5",
+                      "flex min-h-11 w-full items-center gap-2.5 rounded-[var(--r-2)] border px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer",
+                      "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]",
                       isActive
-                        ? "bg-[var(--pt-accent-soft)] border-[var(--pt-accent)] text-[var(--pt-accent)] font-semibold"
-                        : "bg-[var(--pt-bg)] border-[var(--pt-border)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
+                        ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] font-semibold text-[var(--accent-primary)]"
+                        : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
                     )}
                   >
-                    <Folder className="w-4 h-4 shrink-0" />
-                    <span className="flex-1 text-left">{shelf.name}</span>
-                    {isActive && <Check className="w-4 h-4 shrink-0" />}
+                    <Folder className="size-4 shrink-0" aria-hidden="true" />
+                    <span className="flex-1 text-left truncate">{shelf.name}</span>
+                    {isActive && <Check className="size-4 shrink-0" aria-hidden="true" />}
                   </button>
                 );
               })}
@@ -364,14 +410,10 @@ export function ManageCollectionsDialog({
           )}
         </div>
 
-        <div className="p-4 border-t border-[var(--pt-border)] flex justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-5 py-2 rounded-full bg-[var(--pt-surface-raised)] border border-[var(--pt-border)] text-xs font-medium text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)] cursor-pointer"
-          >
+        <div className="flex justify-end border-t border-[var(--border-subtle)] pt-4">
+          <Button variant="standard" size="sm" onClick={onClose}>
             Done
-          </button>
+          </Button>
         </div>
       </div>
     </ModalDialog>

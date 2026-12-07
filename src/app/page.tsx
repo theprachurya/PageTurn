@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
+import Link from "next/link";
 import {
   ArrowRight,
   BookOpen,
@@ -10,21 +11,14 @@ import {
   CloudOff,
   Highlighter,
   LineChart,
-  Moon,
   RefreshCw,
-  Sun,
   Type,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { BookCarousel, type CarouselSlideItem } from "@/components/books/book-carousel";
 import { BookCover } from "@/components/books/book-cover";
 import { ProgressRing } from "@/components/books/progress-ring";
-import {
-  applyColorScheme,
-  getStoredColorScheme,
-  subscribeColorScheme,
-  type ColorSchemePreference,
-} from "@/lib/theme";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { cn } from "@/lib/utils";
 
 interface SpecimenVolume {
@@ -204,11 +198,6 @@ export default function LandingPage() {
   const [activePillar, setActivePillar] = useState<string>("offline");
   const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
-  const schemePref = useSyncExternalStore<ColorSchemePreference>(
-    subscribeColorScheme,
-    getStoredColorScheme,
-    () => "system"
-  );
 
   const stepSpecimen = (dir: -1 | 1) => {
     setFlipDirection(dir > 0 ? "next" : "prev");
@@ -221,19 +210,16 @@ export default function LandingPage() {
     setSelectedIdx(idx);
   };
 
-  const handleToggleScheme = () => {
-    const isCurrentlyDark =
-      schemePref === "dark" ||
-      (schemePref === "system" &&
-        typeof window !== "undefined" &&
-        window.matchMedia("(prefers-color-scheme: dark)").matches);
-    const next: ColorSchemePreference = isCurrentlyDark ? "light" : "dark";
-    applyColorScheme(next);
-  };
-
   const handleSignIn = async () => {
-    setSigningIn(true);
     setAuthError(null);
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+      setAuthError(
+        "Supabase authentication is not configured in this environment. Use local configuration or check your environment variables."
+      );
+      return;
+    }
+
+    setSigningIn(true);
     try {
       const supabase = createClient();
       const { error } = await supabase.auth.signInWithOAuth({
@@ -267,10 +253,10 @@ export default function LandingPage() {
           onClick={() => selectSpecimen(idx)}
           data-snap-highlight="true"
           className={cn(
-            "pt-book-card pt-surface group w-full text-left flex flex-col rounded-2xl p-3.5 transition-all cursor-pointer",
+            "pt-book-card group w-full text-left flex flex-col rounded-2xl border bg-[var(--bg-surface)] p-3.5 shadow-[0_12px_32px_-22px_var(--shadow-color)] transition-all cursor-pointer",
             isSelected
-              ? "border-[var(--pt-accent)] ring-1 ring-[var(--pt-accent)]"
-              : "hover:border-[var(--pt-border-strong)]"
+              ? "border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]"
+              : "border-[var(--border-subtle)] hover:border-[var(--hairline-strong)]"
           )}
         >
           <div className="relative overflow-hidden rounded-r-[10px] rounded-l-[3px] shadow-[0_14px_26px_-14px_rgba(0,0,0,0.45)]">
@@ -279,17 +265,17 @@ export default function LandingPage() {
               author={vol.author}
               showRibbon={vol.progress > 0 && vol.progress < 100}
             />
-            <div className="absolute bottom-2.5 right-2.5 rounded-full pt-glass p-0.5">
+            <div className="absolute bottom-2.5 right-2.5 rounded-full border border-[var(--border-subtle)] bg-[color-mix(in_oklab,var(--bg-surface)_94%,transparent)] p-0.5 shadow-sm">
               <ProgressRing percentage={vol.progress} size={34} strokeWidth={3} />
             </div>
           </div>
 
           <div className="mt-3 flex flex-col gap-1">
-            <h3 className="font-editorial text-base font-medium leading-snug text-[var(--pt-ink)] group-hover:text-[var(--pt-accent)] transition-colors line-clamp-2">
+            <h3 className="font-editorial text-base font-medium leading-snug text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors line-clamp-2">
               {vol.title}
             </h3>
-            <p className="text-xs text-[var(--pt-ink-muted)] truncate">{vol.author}</p>
-            <div className="mt-2 pt-2 border-t border-[var(--pt-border)] flex items-center justify-between text-[11px] font-mono text-[var(--pt-ink-subtle)]">
+            <p className="text-xs text-[var(--text-secondary)] truncate">{vol.author}</p>
+            <div className="mt-2 pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between text-[11px] font-mono text-[var(--ink-3)]">
               <span>{vol.progress === 100 ? "Finished" : "Reading"}</span>
               <span className="tabular-nums">{vol.progress}%</span>
             </div>
@@ -300,109 +286,139 @@ export default function LandingPage() {
   });
 
   return (
-    <div className="min-h-[100dvh] pt-paper-grain bg-[var(--pt-bg)] text-[var(--pt-ink)] overflow-x-clip">
+    <div className="min-h-[100dvh] pt-paper-grain bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-x-clip">
       <main className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12 py-7 sm:py-10 lg:py-12 space-y-14 lg:space-y-18">
-        {/* Inline identity strip (no full-width header bar) */}
+        {/* Inline identity strip */}
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="inline-flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] font-editorial text-lg font-semibold shadow-sm">
+          <Link
+            href="/"
+            className="inline-flex min-h-11 items-center gap-3 rounded-[var(--r-2)] pr-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+          >
+            <span className="flex h-9 w-9 items-center justify-center rounded-[var(--r-2)] bg-[var(--accent-primary)] text-[var(--accent-ink)] font-editorial text-lg font-semibold shadow-sm">
               P
             </span>
-            <span className="font-editorial text-xl font-medium tracking-tight text-[var(--pt-ink)]">
+            <span className="font-editorial text-xl font-medium tracking-tight text-[var(--text-primary)]">
               PageTurn
             </span>
-          </div>
+          </Link>
 
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={handleToggleScheme}
-              aria-label="Toggle light or dark appearance"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)] hover:border-[var(--pt-border-strong)] transition-colors cursor-pointer"
+          <nav aria-label="Account actions" className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+            <ThemeToggle variant="compact" />
+
+            <Link
+              href="/login"
+              className="inline-flex min-h-11 items-center justify-center rounded-[var(--r-2)] px-3.5 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] transition-colors"
             >
-              <Sun className="h-4 w-4 pt-show-light" />
-              <Moon className="h-4 w-4 pt-show-dark" />
-            </button>
+              Sign In
+            </Link>
+
+            <Link
+              href="/register"
+              className="inline-flex min-h-11 items-center justify-center rounded-[var(--r-2)] border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
+            >
+              Create Account
+            </Link>
 
             <button
               type="button"
               onClick={handleSignIn}
               disabled={signingIn}
-              className="inline-flex items-center gap-2 rounded-full bg-[var(--pt-accent)] hover:bg-[var(--pt-accent-hover)] text-[var(--pt-accent-ink)] px-5 py-2.5 text-sm font-semibold transition-all cursor-pointer disabled:opacity-60"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-ink)] px-5 py-2.5 text-sm font-semibold transition-all cursor-pointer disabled:opacity-60"
             >
               <span>{signingIn ? "Connecting..." : "Open Library"}</span>
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
-          </div>
+          </nav>
         </div>
 
         {/* Hero + Live Reader Specimen Split */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-5 space-y-6 pt-enter">
-            <p className="inline-flex items-center gap-2 rounded-full border border-[var(--pt-border)] bg-[var(--pt-surface)] px-3.5 py-1.5 text-xs font-mono text-[var(--pt-ink-muted)]">
-              <BookOpen className="h-3.5 w-3.5 text-[var(--pt-accent)]" />
+            <p className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-mono text-[var(--text-secondary)]">
+              <BookOpen className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
               Personal EPUB Reading Studio
             </p>
 
-            <h1 className="font-editorial text-4xl sm:text-5xl xl:text-[3.75rem] font-medium leading-[1.03] tracking-tight text-[var(--pt-ink)]">
-              A quiet, tactile home for <em className="italic text-[var(--pt-accent)]">every</em> book you keep.
+            <h1 className="font-editorial text-4xl sm:text-5xl xl:text-[3.75rem] font-medium leading-[1.03] tracking-tight text-[var(--text-primary)]">
+              A quiet, tactile home for <em className="italic text-[var(--accent-primary)]">every</em> book you keep.
             </h1>
 
-            <p className="text-base sm:text-lg text-[var(--pt-ink-muted)] leading-relaxed max-w-xl">
+            <p className="text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed max-w-xl">
               Read EPUB editions offline, annotate passages across books, and pick up on the exact sentence across devices.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <button
-                type="button"
-                onClick={handleSignIn}
-                disabled={signingIn}
-                className="inline-flex items-center gap-2.5 rounded-full bg-[var(--pt-accent)] hover:bg-[var(--pt-accent-hover)] text-[var(--pt-accent-ink)] px-6 py-3 text-sm font-semibold shadow-sm transition-all cursor-pointer disabled:opacity-60"
-              >
-                <span>{signingIn ? "Signing in with Google..." : "Continue with Google"}</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
+            <div className="space-y-3 pt-1">
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleSignIn}
+                  disabled={signingIn}
+                  className="inline-flex min-h-11 items-center gap-2.5 rounded-full bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-ink)] px-6 py-3 text-sm font-semibold shadow-sm transition-all cursor-pointer disabled:opacity-60"
+                >
+                  <span>{signingIn ? "Signing in with Google..." : "Continue with Google"}</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </button>
 
-              <a
-                href="#specimen-carousel"
-                className="inline-flex items-center gap-2 rounded-full border border-[var(--pt-border-strong)] bg-[var(--pt-surface)] hover:bg-[var(--pt-surface-raised)] text-[var(--pt-ink)] px-5 py-3 text-sm font-medium transition-colors"
-              >
-                Explore the Shelf
-              </a>
+                <a
+                  href="#specimen-carousel"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--hairline-strong)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] text-[var(--text-primary)] px-5 py-3 text-sm font-medium transition-colors"
+                >
+                  Explore the Shelf
+                </a>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-secondary)]">
+                <span>Or use email and password:</span>
+                <div className="inline-flex items-center gap-2.5">
+                  <Link
+                    href="/login"
+                    className="font-medium text-[var(--accent-primary)] hover:text-[var(--accent-hover)] underline-offset-4 hover:underline"
+                  >
+                    Sign In
+                  </Link>
+                  <span aria-hidden="true" className="text-[var(--ink-3)]">/</span>
+                  <Link
+                    href="/register"
+                    className="font-medium text-[var(--accent-primary)] hover:text-[var(--accent-hover)] underline-offset-4 hover:underline"
+                  >
+                    Create Account
+                  </Link>
+                </div>
+              </div>
             </div>
 
-            {authError && (
-              <p role="alert" className="text-xs text-[var(--pt-danger)] font-medium">
+            {authError ? (
+              <p role="alert" className="text-xs text-[var(--danger)] font-medium">
                 {authError}
               </p>
-            )}
+            ) : null}
 
-            <div className="grid grid-cols-3 gap-3 sm:gap-4 pt-4 border-t border-[var(--pt-border)] max-w-md">
+            <div className="grid grid-cols-3 gap-3 sm:gap-4 pt-4 border-t border-[var(--border-subtle)] max-w-md">
               <div>
-                <p className="font-editorial text-xl sm:text-2xl font-medium text-[var(--pt-ink)]">4</p>
-                <p className="text-xs text-[var(--pt-ink-muted)]">Reader Surfaces</p>
+                <p className="font-editorial text-xl sm:text-2xl font-medium text-[var(--text-primary)]">4</p>
+                <p className="text-xs text-[var(--text-secondary)]">Reader Surfaces</p>
               </div>
               <div>
-                <p className="font-editorial text-xl sm:text-2xl font-medium text-[var(--pt-ink)]">Offline</p>
-                <p className="text-xs text-[var(--pt-ink-muted)]">IndexedDB Vault</p>
+                <p className="font-editorial text-xl sm:text-2xl font-medium text-[var(--text-primary)]">Offline</p>
+                <p className="text-xs text-[var(--text-secondary)]">IndexedDB Vault</p>
               </div>
               <div>
-                <p className="font-editorial text-xl sm:text-2xl font-medium text-[var(--pt-ink)]">Markdown</p>
-                <p className="text-xs text-[var(--pt-ink-muted)]">Portable Notes</p>
+                <p className="font-editorial text-xl sm:text-2xl font-medium text-[var(--text-primary)]">Markdown</p>
+                <p className="text-xs text-[var(--text-secondary)]">Portable Notes</p>
               </div>
             </div>
           </div>
 
           {/* Interactive Live Reader Specimen */}
           <div className="lg:col-span-7">
-            <div className="pt-surface rounded-3xl p-4 sm:p-6 space-y-4">
+            <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[0_12px_32px_-22px_var(--shadow-color)] p-4 sm:p-6 space-y-4">
               {/* Specimen Toolbar */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--pt-border)]">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border-subtle)]">
                 <div className="min-w-0">
-                  <p className="text-xs font-mono text-[var(--pt-ink-subtle)] truncate">
+                  <p className="text-xs font-mono text-[var(--ink-3)] truncate">
                     {activeVolume.chapter}
                   </p>
-                  <p className="font-editorial text-lg font-medium text-[var(--pt-ink)] truncate">
+                  <p className="font-editorial text-lg font-medium text-[var(--text-primary)] truncate">
                     {activeVolume.title}
                   </p>
                 </div>
@@ -418,8 +434,8 @@ export default function LandingPage() {
                         className={cn(
                           "min-h-[30px] px-2.5 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer",
                           active
-                            ? "bg-[var(--pt-accent)] text-[var(--pt-accent-ink)] border-transparent"
-                            : "bg-[var(--pt-bg)] text-[var(--pt-ink-muted)] border-[var(--pt-border)] hover:text-[var(--pt-ink)]"
+                            ? "bg-[var(--accent-primary)] text-[var(--accent-ink)] border-transparent"
+                            : "bg-[var(--bg-canvas)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]"
                         )}
                       >
                         {SPECIMEN_THEMES[key].label}
@@ -457,7 +473,7 @@ export default function LandingPage() {
                         className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-opacity hover:opacity-80 cursor-pointer"
                         style={{ borderColor: themeStyle.border }}
                       >
-                        <ChevronLeft className="h-3.5 w-3.5" />
+                        <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                       <span className="tabular-nums px-1">
                         Page {activeVolume.page} / {activeVolume.pagesTotal}
@@ -469,55 +485,55 @@ export default function LandingPage() {
                         className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-opacity hover:opacity-80 cursor-pointer"
                         style={{ borderColor: themeStyle.border }}
                       >
-                        <ChevronRight className="h-3.5 w-3.5" />
+                        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
 
-                <div
-                  className={cn(
-                    "space-y-4 leading-relaxed transition-all duration-200",
-                    specimenFont === "serif" && "font-editorial",
-                    specimenFont === "sans" && "font-sans",
-                    specimenFont === "mono" && "font-mono",
-                    specimenSize === "sm" && "text-sm",
-                    specimenSize === "md" && "text-base sm:text-[17px]",
-                    specimenSize === "lg" && "text-lg sm:text-xl"
-                  )}
-                >
-                  <p>{activeVolume.body[0]}</p>
-                  <p>
-                    <mark
-                      className="rounded px-1 py-0.5 transition-colors"
-                      style={{
-                        backgroundColor: highlightActive ? themeStyle.highlight : "transparent",
-                        color: "inherit",
-                      }}
-                    >
-                      {activeVolume.quote}
-                    </mark>{" "}
-                    {activeVolume.body[1].replace(activeVolume.quote, "").trim()}
-                  </p>
-                </div>
+                  <div
+                    className={cn(
+                      "space-y-4 leading-relaxed transition-all duration-200",
+                      specimenFont === "serif" && "font-editorial",
+                      specimenFont === "sans" && "font-sans",
+                      specimenFont === "mono" && "font-mono",
+                      specimenSize === "sm" && "text-sm",
+                      specimenSize === "md" && "text-base sm:text-[17px]",
+                      specimenSize === "lg" && "text-lg sm:text-xl"
+                    )}
+                  >
+                    <p>{activeVolume.body[0]}</p>
+                    <p>
+                      <mark
+                        className="rounded px-1 py-0.5 transition-colors"
+                        style={{
+                          backgroundColor: highlightActive ? themeStyle.highlight : "transparent",
+                          color: "inherit",
+                        }}
+                      >
+                        {activeVolume.quote}
+                      </mark>{" "}
+                      {activeVolume.body[1].replace(activeVolume.quote, "").trim()}
+                    </p>
+                  </div>
 
-                {/* Inline specimen marginalia note */}
-                <div
-                  className="mt-6 pt-4 border-t flex flex-wrap items-center justify-between gap-3 text-xs"
-                  style={{ borderColor: themeStyle.border, color: themeStyle.muted }}
-                >
-                  <span className="flex items-center gap-1.5">
-                    <Highlighter className="h-3.5 w-3.5" />
-                    {activeVolume.note}
-                  </span>
-                  <span className="font-mono tabular-nums">{activeVolume.progress}% complete</span>
-                </div>
+                  {/* Inline specimen marginalia note */}
+                  <div
+                    className="mt-6 pt-4 border-t flex flex-wrap items-center justify-between gap-3 text-xs"
+                    style={{ borderColor: themeStyle.border, color: themeStyle.muted }}
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <Highlighter className="h-3.5 w-3.5" aria-hidden="true" />
+                      {activeVolume.note}
+                    </span>
+                    <span className="font-mono tabular-nums">{activeVolume.progress}% complete</span>
+                  </div>
                 </div>
               </div>
 
               {/* Typography & Highlight Interactive Controls */}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <div className="flex items-center gap-1.5">
-                  <Type className="h-3.5 w-3.5 text-[var(--pt-ink-subtle)] mr-1" />
+                  <Type className="h-3.5 w-3.5 text-[var(--ink-3)] mr-1" aria-hidden="true" />
                   {(
                     [
                       { id: "serif" as const, label: "Serif" },
@@ -532,8 +548,8 @@ export default function LandingPage() {
                       className={cn(
                         "min-h-[30px] px-2.5 py-1 rounded-lg text-xs border transition-colors cursor-pointer",
                         specimenFont === font.id
-                          ? "bg-[var(--pt-surface-raised)] border-[var(--pt-border-strong)] text-[var(--pt-ink)] font-semibold"
-                          : "border-transparent text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)]"
+                          ? "bg-[var(--bg-subtle)] border-[var(--hairline-strong)] text-[var(--text-primary)] font-semibold"
+                          : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                       )}
                     >
                       {font.label}
@@ -542,7 +558,7 @@ export default function LandingPage() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <div className="inline-flex items-center rounded-lg border border-[var(--pt-border)] bg-[var(--pt-bg)] p-0.5">
+                  <div className="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5">
                     {(["sm", "md", "lg"] as const).map((sz) => (
                       <button
                         key={sz}
@@ -552,8 +568,8 @@ export default function LandingPage() {
                         className={cn(
                           "min-h-[28px] min-w-[30px] px-2.5 py-1 text-xs font-mono uppercase rounded-md transition-colors cursor-pointer",
                           specimenSize === sz
-                            ? "bg-[var(--pt-surface)] text-[var(--pt-ink)] font-semibold shadow-xs"
-                            : "text-[var(--pt-ink-muted)]"
+                            ? "bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold shadow-xs"
+                            : "text-[var(--text-secondary)]"
                         )}
                       >
                         {sz}
@@ -567,11 +583,11 @@ export default function LandingPage() {
                     className={cn(
                       "min-h-[30px] inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs border transition-colors cursor-pointer",
                       highlightActive
-                        ? "bg-[var(--pt-accent-soft)] border-[var(--pt-accent)] text-[var(--pt-accent)] font-medium"
-                        : "border-[var(--pt-border)] text-[var(--pt-ink-muted)]"
+                        ? "bg-[var(--accent-soft)] border-[var(--accent-primary)] text-[var(--accent-primary)] font-medium"
+                        : "border-[var(--border-subtle)] text-[var(--text-secondary)]"
                     )}
                   >
-                    <Check className="h-3 w-3" />
+                    <Check className="h-3 w-3" aria-hidden="true" />
                     Highlight
                   </button>
                 </div>
@@ -595,8 +611,8 @@ export default function LandingPage() {
           />
         </section>
 
-        {/* Interactive Craft Architecture Selector (replaces static SaaS boxes) */}
-        <section className="pt-surface rounded-3xl p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        {/* Interactive Craft Architecture Selector */}
+        <section className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[0_12px_32px_-22px_var(--shadow-color)] p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div
             role="tablist"
             aria-label="Architecture capabilities"
@@ -629,23 +645,23 @@ export default function LandingPage() {
                   className={cn(
                     "w-full text-left flex items-center gap-3.5 rounded-2xl p-3.5 border transition-all cursor-pointer",
                     isSelected
-                      ? "bg-[var(--pt-surface-raised)] border-[var(--pt-accent)] shadow-xs"
-                      : "border-transparent hover:bg-[var(--pt-surface-raised)]/60"
+                      ? "bg-[var(--bg-subtle)] border-[var(--accent-primary)] shadow-xs"
+                      : "border-transparent hover:bg-[var(--bg-subtle)]/60"
                   )}
                 >
                   <div
                     className={cn(
                       "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors",
                       isSelected
-                        ? "bg-[var(--pt-accent)] text-[var(--pt-accent-ink)]"
-                        : "bg-[var(--pt-bg)] text-[var(--pt-ink-muted)] border border-[var(--pt-border)]"
+                        ? "bg-[var(--accent-primary)] text-[var(--accent-ink)]"
+                        : "bg-[var(--bg-canvas)] text-[var(--text-secondary)] border border-[var(--border-subtle)]"
                     )}
                   >
-                    <Icon className="h-4 w-4" />
+                    <Icon className="h-4 w-4" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
-                    <p className="font-medium text-sm text-[var(--pt-ink)]">{pillar.title}</p>
-                    <p className="text-xs text-[var(--pt-ink-muted)] truncate">{pillar.metric}</p>
+                    <p className="font-medium text-sm text-[var(--text-primary)]">{pillar.title}</p>
+                    <p className="text-xs text-[var(--text-secondary)] truncate">{pillar.metric}</p>
                   </div>
                 </button>
               );
@@ -656,30 +672,36 @@ export default function LandingPage() {
             id="craft-pillar-panel"
             role="tabpanel"
             aria-labelledby={`pillar-tab-${currentPillar.id}`}
-            className="lg:col-span-7 rounded-2xl bg-[var(--pt-bg)] border border-[var(--pt-border)] p-6 sm:p-8 space-y-4"
+            className="lg:col-span-7 rounded-2xl bg-[var(--bg-canvas)] border border-[var(--border-subtle)] p-6 sm:p-8 space-y-4"
           >
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--pt-accent-soft)] px-3 py-1 font-mono text-[11px] font-medium text-[var(--pt-accent)]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 font-mono text-[11px] font-medium text-[var(--accent-primary)]">
               {currentPillar.metric}
             </span>
-            <h2 className="font-editorial text-2xl sm:text-3xl font-medium text-[var(--pt-ink)]">
+            <h2 className="font-editorial text-2xl sm:text-3xl font-medium text-[var(--text-primary)]">
               {currentPillar.title}
             </h2>
-            <p className="text-sm sm:text-base text-[var(--pt-ink-muted)] leading-relaxed">
+            <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
               {currentPillar.summary}
             </p>
-            <p className="text-sm text-[var(--pt-ink-subtle)] leading-relaxed pt-2 border-t border-[var(--pt-border)]">
+            <p className="text-sm text-[var(--ink-3)] leading-relaxed pt-2 border-t border-[var(--border-subtle)]">
               {currentPillar.detail}
             </p>
-            <div className="pt-2">
+            <div className="flex flex-wrap items-center gap-4 pt-2">
               <button
                 type="button"
                 onClick={handleSignIn}
                 disabled={signingIn}
-                className="min-h-[32px] py-1.5 inline-flex items-center gap-2 text-sm font-semibold text-[var(--pt-accent)] hover:text-[var(--pt-accent-hover)] transition-colors cursor-pointer"
+                className="min-h-[32px] py-1.5 inline-flex items-center gap-2 text-sm font-semibold text-[var(--accent-primary)] hover:text-[var(--accent-hover)] transition-colors cursor-pointer"
               >
                 <span>Start reading with your own EPUBs</span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
+              <Link
+                href="/register"
+                className="min-h-[32px] py-1.5 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+              >
+                <span>Or create an email account</span>
+              </Link>
             </div>
           </div>
         </section>

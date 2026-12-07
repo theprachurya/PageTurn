@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "A personal web-based EPUB reading studio with offline caching, annotations, and reading rhythm analytics.",
     start_url: "/shelf",
     display: "standalone",
-    background_color: "#f6f1e7",
-    theme_color: "#b24327",
+    background_color: "#FAF8F5",
+    theme_color: "#9E3B2E",
     orientation: "any",
     categories: ["books", "education", "productivity"],
     icons: [

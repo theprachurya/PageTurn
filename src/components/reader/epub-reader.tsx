@@ -18,7 +18,18 @@ import {
 } from "@/lib/offline-queue";
 import { getBookmarks } from "@/app/actions/reader.actions";
 import { updateReadingStatus } from "@/app/actions/library.actions";
-import { ArrowLeft, ArrowRight, CheckCircle2, Pause, Play, Square, Volume2, X } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Highlighter,
+  Pause,
+  Play,
+  Square,
+  Volume2,
+  X,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatAnnotationsMarkdown } from "@/lib/export-markdown";
 import {
@@ -46,8 +57,31 @@ interface EpubReaderProps {
   initialProgress?: number;
 }
 
+const EDITORIAL_MARK_FILL: Record<string, string> = {
+  ochre: "#f4e7c3",
+  sage: "#dbeadd",
+  rose: "#f4dedb",
+  slate: "#dfe6ee",
+};
+
 function resolveHighlightHex(color: string): string {
-  return HIGHLIGHT_COLORS[color as HighlightColor] || color || HIGHLIGHT_COLORS.yellow;
+  return (
+    HIGHLIGHT_COLORS[color as HighlightColor] ||
+    EDITORIAL_MARK_FILL[color] ||
+    color ||
+    HIGHLIGHT_COLORS.yellow
+  );
+}
+
+function formatTimerPill(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const hrs = Math.floor(safe / 3600);
+  const mins = Math.floor((safe % 3600) / 60);
+  const secs = safe % 60;
+  if (hrs > 0) {
+    return `${hrs}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  }
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
 export function EpubReader({
@@ -76,6 +110,13 @@ export function EpubReader({
   const [showToolbar, setShowToolbar] = useState(false);
   const [showSidebar, setShowSidebar] = useState(false);
   const [distractionFree, setDistractionFree] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [timerPaused, setTimerPaused] = useState(false);
+  const [sessionElapsedSec, setSessionElapsedSec] = useState(0);
+  const [showQuickCapture, setShowQuickCapture] = useState(false);
+  const [quickQuoteText, setQuickQuoteText] = useState("");
+  const [quickQuoteNote, setQuickQuoteNote] = useState("");
+  const [quickQuoteSaving, setQuickQuoteSaving] = useState(false);
   const [flipDirection, setFlipDirection] = useState<"next" | "prev" | null>(null);
   const [currentCfi, setCurrentCfi] = useState(initialCfi || "");
   const [progress, setProgress] = useState(initialProgress);
@@ -93,6 +134,19 @@ export function EpubReader({
   useEffect(() => {
     settingsRef.current = settings;
   }, [settings]);
+
+  const timerPausedRef = useRef(timerPaused);
+  useEffect(() => {
+    timerPausedRef.current = timerPaused;
+  }, [timerPaused]);
+
+  const isMountedRef = useRef(true);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const progressRef = useRef(progress);
   useEffect(() => {
@@ -191,18 +245,41 @@ export function EpubReader({
     initOfflineSync();
   }, []);
 
-  // Accumulate active reading time (only when tab is visible and user interacted within last 2 mins)
+  // Accumulate active reading time (only when tab is visible, user interacted within last 2 mins, and timer not paused)
   const accumulateReadingTime = useCallback(() => {
     const now = Date.now();
     const isVisible = typeof document !== "undefined" && document.visibilityState === "visible";
     const lastActivity = lastActivityRef.current || now;
     const lastTick = lastTickRef.current || now;
     const isIdle = now - lastActivity > 120_000;
-    if (isVisible && !isIdle) {
+    if (isVisible && !isIdle && !timerPausedRef.current) {
       activeReadingMsRef.current += Math.max(0, now - lastTick);
     }
     lastTickRef.current = now;
   }, []);
+
+  // Native Fullscreen listener
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
+    };
+  }, []);
+
+  // Live reading timer pill readout (1s interval synced with activeReadingMsRef)
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (timerPausedRef.current) return;
+      accumulateReadingTime();
+      setSessionElapsedSec(Math.floor(activeReadingMsRef.current / 1000));
+    }, 1000);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [accumulateReadingTime]);
 
   // Load Bookmarks via Server Actions + Local Queue Merge
   useEffect(() => {
@@ -327,8 +404,8 @@ export function EpubReader({
       },
       dark: {
         body: {
-          background: "#0f0f12",
-          color: "#f4f4f5",
+          background: "#121110",
+          color: "#F4F1EA",
           padding: "2rem 5% !important",
           "overflow-x": "hidden !important",
         },
@@ -337,8 +414,8 @@ export function EpubReader({
       },
       sepia: {
         body: {
-          background: "#f4ecd8",
-          color: "#5b4636",
+          background: "#F4ECD8",
+          color: "#3B2D22",
           padding: "2rem 5% !important",
           "overflow-x": "hidden !important",
         },
@@ -421,6 +498,9 @@ export function EpubReader({
       sessionWordsReadRef.current = 0;
       sessionStartRef.current = new Date();
       lastTickRef.current = Date.now();
+      if (isMountedRef.current) {
+        setSessionElapsedSec(0);
+      }
 
       if (durationMs < 30000) return;
 
@@ -772,6 +852,7 @@ export function EpubReader({
         setDistractionFree(false);
         setShowToolbar(false);
         setShowSidebar(false);
+        setShowQuickCapture(false);
         setDictionaryWord(null);
         setSelection(null);
         setActiveHighlightId(null);
@@ -1275,12 +1356,68 @@ export function EpubReader({
     };
   }, [handleToggleBookmark, handleToggleTTS, navigateTo, toc, updateSettings]);
 
+  const handleToggleFullscreen = useCallback(async () => {
+    if (typeof document === "undefined") return;
+    try {
+      if (!document.fullscreenElement) {
+        if (typeof document.documentElement.requestFullscreen === "function") {
+          await document.documentElement.requestFullscreen();
+        } else {
+          toast.show("Fullscreen mode is unavailable in this browser.");
+        }
+      } else if (typeof document.exitFullscreen === "function") {
+        await document.exitFullscreen();
+      }
+    } catch {
+      toast.show("Fullscreen mode is unavailable in this view.");
+    }
+  }, []);
+
+  const handleToggleTimerPaused = useCallback(() => {
+    accumulateReadingTime();
+    lastActivityRef.current = Date.now();
+    lastTickRef.current = Date.now();
+    setTimerPaused((prev) => !prev);
+    setSessionElapsedSec(Math.floor(activeReadingMsRef.current / 1000));
+  }, [accumulateReadingTime]);
+
+  const handleQuickCaptureSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedText = quickQuoteText.trim();
+    if (!trimmedText) return;
+    setQuickQuoteSaving(true);
+    try {
+      await addHighlight({
+        book_id: bookId,
+        cfi_range: currentCfi || `reader-note-${Date.now()}`,
+        color: "ochre",
+        note: quickQuoteNote.trim() || undefined,
+        text: trimmedText,
+      });
+      toast.success("Quote saved to marginalia");
+      setQuickQuoteText("");
+      setQuickQuoteNote("");
+      setShowQuickCapture(false);
+    } catch (err) {
+      console.error("Quick quote capture failed", err);
+      toast.error("Could not save quote");
+    } finally {
+      setQuickQuoteSaving(false);
+    }
+  };
+
   const bgColors = {
     light: "bg-[#f2ede3]",
-    dark: "bg-[#0e0c0a]",
-    sepia: "bg-[#e7decb]",
+    dark: "bg-[#1C1A18]",
+    sepia: "bg-[#EAE0C8]",
     eink: "bg-[#e9e9e4]",
   };
+  const canvasThemeStyle =
+    settings.theme === "dark"
+      ? ({ "--paper": "#121110", "--ink-1": "#F4F1EA" } as React.CSSProperties)
+      : settings.theme === "sepia"
+        ? ({ "--paper": "#F4ECD8", "--ink-1": "#3B2D22" } as React.CSSProperties)
+        : undefined;
   const widthClasses = {
     narrow: "max-w-2xl",
     balanced: "max-w-4xl",
@@ -1477,6 +1614,112 @@ export function EpubReader({
         </aside>
       )}
 
+      {/* Compact Live Reading Timer Pill (when toolbar is hidden) */}
+      {!showToolbar && !distractionFree && !showQuickCapture && (
+        <aside
+          aria-label="Live reading session timer"
+          className="pt-glass fixed bottom-5 right-4 z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono text-[var(--pt-ink)] opacity-80 hover:opacity-100 transition-opacity"
+        >
+          <span
+            aria-hidden="true"
+            className={cn(
+              "size-1.5 rounded-full shrink-0",
+              timerPaused ? "bg-[var(--pt-ink-subtle)]" : "bg-[var(--pt-sage)]"
+            )}
+          />
+          <span className="text-[11px] tabular-nums">{formatTimerPill(sessionElapsedSec)}</span>
+          <button
+            type="button"
+            onClick={handleToggleTimerPaused}
+            className="p-1 rounded-full hover:bg-[var(--pt-surface-raised)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-ink)] cursor-pointer"
+            title={timerPaused ? "Resume reading timer" : "Pause reading timer"}
+            aria-label={timerPaused ? "Resume reading timer" : "Pause reading timer"}
+          >
+            {timerPaused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowQuickCapture(true)}
+            className="p-1 rounded-full hover:bg-[var(--pt-surface-raised)] text-[var(--pt-ink-muted)] hover:text-[var(--pt-accent)] cursor-pointer"
+            title="Quick quote capture"
+            aria-label="Quick quote capture"
+          >
+            <Highlighter className="w-3 h-3" />
+          </button>
+        </aside>
+      )}
+
+      {/* Quick Quote Capture Popover */}
+      {showQuickCapture && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Quick quote capture"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setShowQuickCapture(false);
+          }}
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/35 p-4"
+        >
+          <form
+            onSubmit={(e) => void handleQuickCaptureSubmit(e)}
+            className="pt-glass w-full max-w-md rounded-3xl p-5 text-[var(--pt-ink)] space-y-3.5"
+          >
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--pt-border)]">
+              <div className="flex items-center gap-2">
+                <Highlighter className="w-4 h-4 text-[var(--pt-accent)]" />
+                <span className="font-editorial text-base font-medium">Quick Quote Capture</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowQuickCapture(false)}
+                aria-label="Close quick quote capture"
+                className="p-1.5 rounded-full text-[var(--pt-ink-muted)] hover:bg-[var(--pt-surface-raised)] hover:text-[var(--pt-ink)] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <textarea
+              autoFocus
+              rows={3}
+              placeholder="Paste or jot a passage..."
+              value={quickQuoteText}
+              onChange={(e) => setQuickQuoteText(e.target.value)}
+              disabled={quickQuoteSaving}
+              className="w-full p-3 text-xs bg-[var(--pt-bg)] border border-[var(--pt-border)] rounded-2xl focus:outline-none focus:border-[var(--pt-accent)] resize-none text-[var(--pt-ink)] placeholder:text-[var(--pt-ink-subtle)]"
+            />
+
+            <input
+              type="text"
+              placeholder="Optional margin note..."
+              value={quickQuoteNote}
+              onChange={(e) => setQuickQuoteNote(e.target.value)}
+              disabled={quickQuoteSaving}
+              className="w-full px-3 py-2 text-xs bg-[var(--pt-bg)] border border-[var(--pt-border)] rounded-xl focus:outline-none focus:border-[var(--pt-accent)] text-[var(--pt-ink)] placeholder:text-[var(--pt-ink-subtle)]"
+            />
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowQuickCapture(false)}
+                disabled={quickQuoteSaving}
+                className="px-3.5 py-1.5 rounded-full text-xs text-[var(--pt-ink-muted)] hover:bg-[var(--pt-surface-raised)] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={!quickQuoteText.trim() || quickQuoteSaving}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[var(--pt-accent)] hover:bg-[var(--pt-accent-hover)] text-[var(--pt-accent-ink)] text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                <Check className="w-3.5 h-3.5" />
+                <span>{quickQuoteSaving ? "Saving..." : "Save Quote"}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
       {/* Reader Floating Instrument Toolbar */}
       <ReaderToolbar
         visible={showToolbar && !distractionFree}
@@ -1493,6 +1736,15 @@ export function EpubReader({
         settings={settings}
         distractionFree={distractionFree}
         onToggleDistractionFree={() => setDistractionFree(!distractionFree)}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={() => void handleToggleFullscreen()}
+        sessionSeconds={sessionElapsedSec}
+        isTimerPaused={timerPaused}
+        onToggleTimerPaused={handleToggleTimerPaused}
+        onOpenQuickCapture={() => {
+          setShowToolbar(false);
+          setShowQuickCapture(true);
+        }}
         onSettingsChange={updateSettings}
         isBookmarked={isBookmarked}
         onNavigate={navigateTo}
@@ -1522,6 +1774,7 @@ export function EpubReader({
       >
         <div
           data-reader-theme={settings.theme}
+          style={canvasThemeStyle}
           className={cn(
             "reader-book-canvas relative w-full h-full flex flex-col overflow-hidden",
             canvasWidthClass,
@@ -1564,7 +1817,7 @@ export function EpubReader({
 
       {/* Ambient Reading Progress Hairline */}
       {!distractionFree && (
-        <div className={settings.theme === "dark" ? "h-1 bg-[#1b1815]" : "h-1 bg-black/10"}>
+        <div className={settings.theme === "dark" ? "h-1 bg-[#121110]" : "h-1 bg-black/10"}>
           <div
             className="h-full bg-[var(--pt-accent)] transition-all duration-300"
             style={{ width: `${progress}%` }}

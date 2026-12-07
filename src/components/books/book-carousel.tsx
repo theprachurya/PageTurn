@@ -2,6 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  computeCopiesPerSide,
+  computeNormalizationShift,
+  findNearestCopyDomIndex,
+  isInfiniteLoopActive,
+  resolveCarouselStep,
+  toCanonicalDomIndex,
+  toLogicalIndex,
+} from "@/lib/ui/carousel-loop";
 import { cn } from "@/lib/utils";
 
 export interface CarouselSlideItem {
@@ -43,6 +52,21 @@ export function BookCarousel({
   const prevBtnRef = useRef<HTMLButtonElement>(null);
   const nextBtnRef = useRef<HTMLButtonElement>(null);
 
+  const isInfinite = isInfiniteLoopActive(loop, items.length);
+  const itemsSignature = useMemo(() => items.map((item) => item.id).join("\0"), [items]);
+  const layoutSignature = `${variant}:${align}:${items.length}:${isInfinite ? 1 : 0}`;
+  const defaultCopies = isInfinite ? computeCopiesPerSide(items.length, 0, 0) : 0;
+
+  const [copiesOverride, setCopiesOverride] = useState<{
+    signature: string;
+    count: number;
+  } | null>(null);
+  const copiesPerSide = isInfinite
+    ? copiesOverride?.signature === layoutSignature
+      ? copiesOverride.count
+      : defaultCopies
+    : 0;
+
   const [uncontrolledSlide, setUncontrolledSlide] = useState(0);
   const activeSlide =
     controlledIndex !== undefined &&
@@ -59,14 +83,55 @@ export function BookCarousel({
   const pendingTargetRef = useRef<number | null>(null);
   const requestedScrollLeftRef = useRef<number | null>(null);
   const hasUserInteractedRef = useRef(false);
-  const hasMountedRef = useRef(false);
   const suppressInitialSyncRef = useRef(true);
+  const isCompensatingScrollRef = useRef(false);
   const lastControlledRef = useRef<number | undefined>(controlledIndex);
+  const lastAnnouncedRef = useRef<number | null>(null);
+  const alignedStateRef = useRef<{ signature: string; copies: number } | null>(null);
   const dragStateRef = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
   const suppressNextClickRef = useRef(false);
   const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dragSettleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingClearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rafRef = useRef<number | null>(null);
+
+  const renderedSlides = useMemo(() => {
+    if (items.length === 0) return [];
+    if (!isInfinite || copiesPerSide <= 0) {
+      return items.map((item, idx) => ({
+        key: item.id,
+        item,
+        logicalIndex: idx,
+        copyIndex: 0,
+        isCanonical: true,
+      }));
+    }
+
+    const totalCopies = copiesPerSide * 2 + 1;
+    const slides: Array<{
+      key: string;
+      item: CarouselSlideItem;
+      logicalIndex: number;
+      copyIndex: number;
+      isCanonical: boolean;
+    }> = [];
+
+    for (let copyIndex = 0; copyIndex < totalCopies; copyIndex += 1) {
+      const isCanonical = copyIndex === copiesPerSide;
+      for (let idx = 0; idx < items.length; idx += 1) {
+        const item = items[idx];
+        slides.push({
+          key: `${copyIndex}:${item.id}`,
+          item,
+          logicalIndex: idx,
+          copyIndex,
+          isCanonical,
+        });
+      }
+    }
+
+    return slides;
+  }, [copiesPerSide, isInfinite, items]);
 
   const getSlides = useCallback((): HTMLElement[] => {
     const track = trackRef.current;
@@ -76,28 +141,63 @@ export function BookCarousel({
     );
   }, []);
 
+  const getTrackPaddingLeft = useCallback((track: HTMLElement): number => {
+    const parsed = Number.parseFloat(getComputedStyle(track).paddingLeft);
+    return Number.isFinite(parsed) ? parsed : 6;
+  }, []);
+
+  const getTargetScrollLeft = useCallback(
+    (targetDomIndex: number): number | null => {
+      const track = trackRef.current;
+      const slides = getSlides();
+      const targetSlide = slides[targetDomIndex];
+      if (!track || !targetSlide) return null;
+
+      const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+      const paddingLeft = getTrackPaddingLeft(track);
+      const rawLeft =
+        align === "center"
+          ? targetSlide.offsetLeft + targetSlide.offsetWidth / 2 - track.clientWidth / 2
+          : targetSlide.offsetLeft - paddingLeft;
+      return Math.max(0, Math.min(maxScroll, rawLeft));
+    },
+    [align, getSlides, getTrackPaddingLeft]
+  );
+
+  const getCycleStride = useCallback((): number => {
+    if (!isInfinite || items.length === 0) return 0;
+    const slides = getSlides();
+    const canonicalFirst = slides[copiesPerSide * items.length];
+    const suffixFirst = slides[(copiesPerSide + 1) * items.length];
+    if (!canonicalFirst || !suffixFirst) return 0;
+    return Math.max(0, suffixFirst.offsetLeft - canonicalFirst.offsetLeft);
+  }, [copiesPerSide, getSlides, isInfinite, items.length]);
+
   const getNearestDomIndex = useCallback((): number => {
     const track = trackRef.current;
     const slides = getSlides();
     if (!track || slides.length === 0) return 0;
 
-    const trackRect = track.getBoundingClientRect();
+    const paddingLeft = getTrackPaddingLeft(track);
     const targetAnchor =
-      align === "center" ? trackRect.left + trackRect.width / 2 : trackRect.left + 24;
+      align === "center"
+        ? track.scrollLeft + track.clientWidth / 2
+        : track.scrollLeft + paddingLeft;
 
     let bestIndex = 0;
     let bestDistance = Number.POSITIVE_INFINITY;
-    slides.forEach((slide, idx) => {
-      const rect = slide.getBoundingClientRect();
-      const slideAnchor = align === "center" ? rect.left + rect.width / 2 : rect.left;
+    for (let idx = 0; idx < slides.length; idx += 1) {
+      const slide = slides[idx];
+      const slideAnchor =
+        align === "center" ? slide.offsetLeft + slide.offsetWidth / 2 : slide.offsetLeft;
       const dist = Math.abs(slideAnchor - targetAnchor);
       if (dist < bestDistance) {
         bestDistance = dist;
         bestIndex = idx;
       }
-    });
+    }
     return bestIndex;
-  }, [align, getSlides]);
+  }, [align, getSlides, getTrackPaddingLeft]);
 
   const syncBoundaryButtons = useCallback(() => {
     const track = trackRef.current;
@@ -120,38 +220,99 @@ export function BookCarousel({
     setAtEnd(nextAtEnd);
   }, [items.length, loop]);
 
+  const syncResponsiveCopies = useCallback(() => {
+    const track = trackRef.current;
+    if (!track || !isInfinite || items.length < 3 || track.clientWidth <= 0) return;
+    const slides = getSlides();
+    const canonicalStart = copiesPerSide * items.length;
+    const canonicalFirst = slides[canonicalStart];
+    const nextCycleFirst = slides[canonicalStart + items.length];
+    const measuredCycle =
+      canonicalFirst && nextCycleFirst
+        ? nextCycleFirst.offsetLeft - canonicalFirst.offsetLeft
+        : 0;
+    if (measuredCycle <= 0) return;
+
+    const needed = computeCopiesPerSide(items.length, measuredCycle, track.clientWidth);
+    if (needed !== copiesPerSide) {
+      setCopiesOverride({ signature: layoutSignature, count: needed });
+    }
+  }, [copiesPerSide, getSlides, isInfinite, items.length, layoutSignature]);
+
+  const instantShiftBy = useCallback((delta: number) => {
+    const track = trackRef.current;
+    if (!track || Math.abs(delta) < 0.5) return;
+    const prevBehavior = track.style.scrollBehavior;
+    const prevSnap = track.style.scrollSnapType;
+    isCompensatingScrollRef.current = true;
+    track.style.scrollBehavior = "auto";
+    track.style.scrollSnapType = "none";
+    track.scrollLeft = track.scrollLeft + delta;
+    requestAnimationFrame(() => {
+      isCompensatingScrollRef.current = false;
+      requestAnimationFrame(() => {
+        if (trackRef.current) {
+          trackRef.current.style.scrollSnapType = prevSnap;
+          trackRef.current.style.scrollBehavior = prevBehavior;
+        }
+      });
+    });
+  }, []);
+
+  const commitActiveIndex = useCallback(
+    (nextLogicalIndex: number) => {
+      const normalized = toLogicalIndex(nextLogicalIndex, items.length);
+      setUncontrolledSlide(normalized);
+      lastControlledRef.current = normalized;
+      onActiveIndexChange?.(normalized);
+      if (hasUserInteractedRef.current && lastAnnouncedRef.current !== normalized) {
+        lastAnnouncedRef.current = normalized;
+        setStatusMessage(
+          `Slide ${normalized + 1} of ${items.length}: ${items[normalized]?.label || ""}`
+        );
+      }
+    },
+    [items, onActiveIndexChange]
+  );
+
   const scrollToDomIndex = useCallback(
     (targetDomIndex: number, instant = false) => {
       const track = trackRef.current;
-      const slides = getSlides();
-      const targetSlide = slides[targetDomIndex];
-      if (!track || !targetSlide) return;
+      if (!track || items.length === 0) return;
 
-      const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
-      const rawLeft =
-        align === "center"
-          ? targetSlide.offsetLeft + targetSlide.offsetWidth / 2 - track.clientWidth / 2
-          : targetSlide.offsetLeft - 6;
-      const targetLeft = Math.max(0, Math.min(maxScroll, rawLeft));
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const shouldInstant = instant || reduced;
+      const effectiveDomIndex =
+        shouldInstant && isInfinite
+          ? toCanonicalDomIndex(
+              toLogicalIndex(targetDomIndex, items.length),
+              items.length,
+              copiesPerSide
+            )
+          : targetDomIndex;
 
-      requestedScrollLeftRef.current = targetLeft;
-      pendingTargetRef.current = targetDomIndex;
+      const targetLeft = getTargetScrollLeft(effectiveDomIndex);
+      if (targetLeft === null) return;
 
       if (pendingClearTimerRef.current) {
         clearTimeout(pendingClearTimerRef.current);
+        pendingClearTimerRef.current = null;
       }
 
-      if (instant) {
+      if (shouldInstant) {
+        pendingTargetRef.current = null;
+        requestedScrollLeftRef.current = null;
         const prevBehavior = track.style.scrollBehavior;
+        const prevSnap = track.style.scrollSnapType;
+        isCompensatingScrollRef.current = true;
         track.style.scrollBehavior = "auto";
         track.style.scrollSnapType = "none";
         track.scrollTo({ left: targetLeft, behavior: "instant" });
-        pendingTargetRef.current = null;
-        requestedScrollLeftRef.current = null;
         requestAnimationFrame(() => {
+          isCompensatingScrollRef.current = false;
           requestAnimationFrame(() => {
             if (trackRef.current) {
-              trackRef.current.style.scrollSnapType = "";
+              trackRef.current.style.scrollSnapType = prevSnap;
               trackRef.current.style.scrollBehavior = prevBehavior;
             }
           });
@@ -159,31 +320,82 @@ export function BookCarousel({
         return;
       }
 
-      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      track.scrollTo({ left: targetLeft, behavior: reduced ? "instant" : "smooth" });
-      pendingClearTimerRef.current = setTimeout(() => {
+      if (Math.abs(track.scrollLeft - targetLeft) <= 2) {
         pendingTargetRef.current = null;
         requestedScrollLeftRef.current = null;
-      }, 650);
+        if (isInfinite) {
+          const shift = computeNormalizationShift(
+            effectiveDomIndex,
+            items.length,
+            copiesPerSide,
+            getCycleStride()
+          );
+          if (shift !== 0) instantShiftBy(shift);
+        }
+        return;
+      }
+
+      requestedScrollLeftRef.current = targetLeft;
+      pendingTargetRef.current = effectiveDomIndex;
+      track.scrollTo({ left: targetLeft, behavior: "smooth" });
+
+      pendingClearTimerRef.current = setTimeout(() => {
+        if (pendingTargetRef.current === null) return;
+        const settledDom = pendingTargetRef.current;
+        requestedScrollLeftRef.current = null;
+        pendingTargetRef.current = null;
+        if (isInfinite) {
+          const shift = computeNormalizationShift(
+            settledDom,
+            items.length,
+            copiesPerSide,
+            getCycleStride()
+          );
+          if (shift !== 0) instantShiftBy(shift);
+        }
+        syncBoundaryButtons();
+      }, 750);
     },
-    [align, getSlides]
+    [
+      copiesPerSide,
+      getCycleStride,
+      getTargetScrollLeft,
+      instantShiftBy,
+      isInfinite,
+      items.length,
+      syncBoundaryButtons,
+    ]
   );
 
-  // Align initial active slide cleanly on mount without triggering selection drift
+  // Align initial active slide (or re-align when slide IDs or buffer copy count change)
   useEffect(() => {
-    if (!trackRef.current || hasMountedRef.current) return;
-    hasMountedRef.current = true;
-    suppressInitialSyncRef.current = true;
+    const track = trackRef.current;
+    if (!track || items.length === 0) return;
 
-    const initialIdx =
+    const prev = alignedStateRef.current;
+    const signatureChanged = !prev || prev.signature !== itemsSignature;
+    const copiesChanged = !prev || prev.copies !== copiesPerSide;
+    if (!signatureChanged && !copiesChanged) return;
+
+    suppressInitialSyncRef.current = true;
+    const targetLogical =
       controlledIndex !== undefined &&
       controlledIndex >= 0 &&
       controlledIndex < items.length
         ? controlledIndex
-        : 0;
+        : Math.min(activeSlide, items.length - 1);
 
-    if (initialIdx > 0 || align === "center") {
-      scrollToDomIndex(initialIdx, true);
+    const targetDomIndex = isInfinite
+      ? toCanonicalDomIndex(targetLogical, items.length, copiesPerSide)
+      : targetLogical;
+
+    alignedStateRef.current = {
+      signature: itemsSignature,
+      copies: copiesPerSide,
+    };
+
+    if (isInfinite || targetDomIndex > 0 || align === "center") {
+      scrollToDomIndex(targetDomIndex, true);
     }
     syncBoundaryButtons();
 
@@ -192,6 +404,7 @@ export function BookCarousel({
       raf2 = requestAnimationFrame(() => {
         suppressInitialSyncRef.current = false;
         syncBoundaryButtons();
+        syncResponsiveCopies();
       });
     });
 
@@ -199,7 +412,33 @@ export function BookCarousel({
       cancelAnimationFrame(raf1);
       cancelAnimationFrame(raf2);
     };
-  }, [align, controlledIndex, items.length, scrollToDomIndex, syncBoundaryButtons]);
+  }, [
+    activeSlide,
+    align,
+    controlledIndex,
+    copiesPerSide,
+    isInfinite,
+    items.length,
+    itemsSignature,
+    scrollToDomIndex,
+    syncBoundaryButtons,
+    syncResponsiveCopies,
+  ]);
+
+  // Keep clone slide links/buttons out of Tab order and accessibility tree while preserving clicks
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track || !isInfinite) return;
+
+    const cloneFocusables = track.querySelectorAll<HTMLElement>(
+      '[data-carousel-clone="true"] a, [data-carousel-clone="true"] button, [data-carousel-clone="true"] input, [data-carousel-clone="true"] select, [data-carousel-clone="true"] textarea, [data-carousel-clone="true"] [tabindex]'
+    );
+    cloneFocusables.forEach((el) => {
+      if (el.getAttribute("tabindex") !== "-1") {
+        el.setAttribute("tabindex", "-1");
+      }
+    });
+  }, [renderedSlides, isInfinite]);
 
   // WAAPI fallback for scroll-driven spotlight scale when view-timeline isn't supported
   useEffect(() => {
@@ -249,50 +488,107 @@ export function BookCarousel({
       track.removeEventListener("scroll", tick);
       animations.forEach((anim) => anim.cancel());
     };
-  }, [align, items.length, variant]);
-
-  const commitActiveIndex = useCallback(
-    (nextIndex: number) => {
-      setUncontrolledSlide(nextIndex);
-      lastControlledRef.current = nextIndex;
-      onActiveIndexChange?.(nextIndex);
-      if (hasUserInteractedRef.current) {
-        setStatusMessage(
-          `Slide ${nextIndex + 1} of ${items.length}: ${items[nextIndex]?.label || ""}`
-        );
-      }
-    },
-    [items, onActiveIndexChange]
-  );
+  }, [align, renderedSlides.length, variant]);
 
   const stepDirection = useCallback(
     (dir: -1 | 1) => {
       if (items.length === 0) return;
       hasUserInteractedRef.current = true;
+      isCompensatingScrollRef.current = false;
 
-      const baseIndex =
+      const baseDomIndex =
         pendingTargetRef.current !== null ? pendingTargetRef.current : getNearestDomIndex();
-      const nextIndex = loop
-        ? (baseIndex + dir + items.length) % items.length
-        : Math.max(0, Math.min(items.length - 1, baseIndex + dir));
 
-      commitActiveIndex(nextIndex);
-      scrollToDomIndex(nextIndex, false);
+      const step = resolveCarouselStep({
+        baseDomIndex,
+        direction: dir,
+        itemCount: items.length,
+        copiesPerSide,
+        isInfinite,
+        loop,
+      });
+
+      commitActiveIndex(step.logicalIndex);
+
+      if (step.requiresCanonicalReset) {
+        const shift = computeNormalizationShift(
+          step.resetFromDomIndex,
+          items.length,
+          copiesPerSide,
+          getCycleStride()
+        );
+        if (shift !== 0) {
+          instantShiftBy(shift);
+          requestAnimationFrame(() => {
+            scrollToDomIndex(step.targetDomIndex, false);
+          });
+          return;
+        }
+      }
+
+      scrollToDomIndex(step.targetDomIndex, false);
     },
-    [commitActiveIndex, getNearestDomIndex, items.length, loop, scrollToDomIndex]
+    [
+      commitActiveIndex,
+      copiesPerSide,
+      getCycleStride,
+      getNearestDomIndex,
+      instantShiftBy,
+      isInfinite,
+      items.length,
+      loop,
+      scrollToDomIndex,
+    ]
   );
 
-  const goToDomIndex = useCallback(
-    (targetDomIndex: number) => {
-      if (targetDomIndex < 0 || targetDomIndex >= items.length) return;
+  const goToLogicalIndex = useCallback(
+    (targetLogicalIndex: number) => {
+      if (targetLogicalIndex < 0 || targetLogicalIndex >= items.length) return;
       hasUserInteractedRef.current = true;
-      commitActiveIndex(targetDomIndex);
-      scrollToDomIndex(targetDomIndex, false);
+      isCompensatingScrollRef.current = false;
+
+      commitActiveIndex(targetLogicalIndex);
+
+      if (isInfinite) {
+        const currentDom =
+          pendingTargetRef.current !== null ? pendingTargetRef.current : getNearestDomIndex();
+        const shift = computeNormalizationShift(
+          currentDom,
+          items.length,
+          copiesPerSide,
+          getCycleStride()
+        );
+        const canonicalTarget = toCanonicalDomIndex(
+          targetLogicalIndex,
+          items.length,
+          copiesPerSide
+        );
+        if (shift !== 0) {
+          instantShiftBy(shift);
+          requestAnimationFrame(() => {
+            scrollToDomIndex(canonicalTarget, false);
+          });
+          return;
+        }
+        scrollToDomIndex(canonicalTarget, false);
+        return;
+      }
+
+      scrollToDomIndex(targetLogicalIndex, false);
     },
-    [commitActiveIndex, items.length, scrollToDomIndex]
+    [
+      commitActiveIndex,
+      copiesPerSide,
+      getCycleStride,
+      getNearestDomIndex,
+      instantShiftBy,
+      isInfinite,
+      items.length,
+      scrollToDomIndex,
+    ]
   );
 
-  // Sync external controlledIndex updates (e.g., Specimen buttons or card click) to scroll position
+  // Sync external controlledIndex updates (e.g., Specimen buttons or visible card click)
   useEffect(() => {
     if (
       controlledIndex === undefined ||
@@ -304,8 +600,16 @@ export function BookCarousel({
     }
     lastControlledRef.current = controlledIndex;
     hasUserInteractedRef.current = true;
-    scrollToDomIndex(controlledIndex, false);
-  }, [controlledIndex, items.length, scrollToDomIndex]);
+    isCompensatingScrollRef.current = false;
+
+    const currentDom =
+      pendingTargetRef.current !== null ? pendingTargetRef.current : getNearestDomIndex();
+    const targetDomIndex = isInfinite
+      ? findNearestCopyDomIndex(currentDom, controlledIndex, items.length, copiesPerSide)
+      : controlledIndex;
+
+    scrollToDomIndex(targetDomIndex, false);
+  }, [controlledIndex, copiesPerSide, getNearestDomIndex, isInfinite, items.length, scrollToDomIndex]);
 
   const handleSettled = useCallback(() => {
     const track = trackRef.current;
@@ -326,33 +630,85 @@ export function BookCarousel({
       pendingClearTimerRef.current = null;
     }
 
-    const nearest = expectedTarget !== null ? expectedTarget : getNearestDomIndex();
+    const nearestDom = expectedTarget !== null ? expectedTarget : getNearestDomIndex();
+    const nearestLogical = toLogicalIndex(nearestDom, items.length);
+
+    if (isInfinite && !dragStateRef.current.active) {
+      const shift = computeNormalizationShift(
+        nearestDom,
+        items.length,
+        copiesPerSide,
+        getCycleStride()
+      );
+      if (shift !== 0) {
+        instantShiftBy(shift);
+      }
+    }
+
     syncBoundaryButtons();
-    if (nearest !== activeSlide) {
-      commitActiveIndex(nearest);
-    } else if (hasUserInteractedRef.current) {
+    if (nearestLogical !== activeSlide) {
+      commitActiveIndex(nearestLogical);
+    } else if (hasUserInteractedRef.current && lastAnnouncedRef.current !== nearestLogical) {
+      lastAnnouncedRef.current = nearestLogical;
       setStatusMessage(
-        `Slide ${nearest + 1} of ${items.length}: ${items[nearest]?.label || ""}`
+        `Slide ${nearestLogical + 1} of ${items.length}: ${items[nearestLogical]?.label || ""}`
       );
     }
-  }, [activeSlide, commitActiveIndex, getNearestDomIndex, items, syncBoundaryButtons]);
+  }, [
+    activeSlide,
+    commitActiveIndex,
+    copiesPerSide,
+    getCycleStride,
+    getNearestDomIndex,
+    instantShiftBy,
+    isInfinite,
+    items,
+    syncBoundaryButtons,
+  ]);
 
   useEffect(() => {
     const track = trackRef.current;
     if (!track) return;
 
     const onScroll = () => {
-      if (suppressInitialSyncRef.current) return;
+      if (suppressInitialSyncRef.current || isCompensatingScrollRef.current) return;
       syncBoundaryButtons();
+
+      if (
+        isInfinite &&
+        pendingTargetRef.current === null &&
+        !dragStateRef.current.active
+      ) {
+        const stride = getCycleStride();
+        const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+        const safetyEdge = Math.min(stride * 0.45, track.clientWidth * 0.35);
+        if (
+          stride > 0 &&
+          safetyEdge > 0 &&
+          (track.scrollLeft < safetyEdge || track.scrollLeft > maxScroll - safetyEdge)
+        ) {
+          const nearestDom = getNearestDomIndex();
+          const shift = computeNormalizationShift(
+            nearestDom,
+            items.length,
+            copiesPerSide,
+            stride
+          );
+          if (shift !== 0) {
+            instantShiftBy(shift);
+          }
+        }
+      }
+
       if (pendingTargetRef.current === null && rafRef.current === null) {
         rafRef.current = requestAnimationFrame(() => {
           rafRef.current = null;
           if (pendingTargetRef.current !== null || suppressInitialSyncRef.current) return;
-          const nearest = getNearestDomIndex();
-          setUncontrolledSlide(nearest);
-          if (controlledIndex !== undefined && nearest !== lastControlledRef.current) {
-            lastControlledRef.current = nearest;
-            onActiveIndexChange?.(nearest);
+          const nearestLogical = toLogicalIndex(getNearestDomIndex(), items.length);
+          setUncontrolledSlide(nearestLogical);
+          if (controlledIndex !== undefined && nearestLogical !== lastControlledRef.current) {
+            lastControlledRef.current = nearestLogical;
+            onActiveIndexChange?.(nearestLogical);
           }
         });
       }
@@ -375,6 +731,7 @@ export function BookCarousel({
 
     const resizeObserver = new ResizeObserver(() => {
       syncBoundaryButtons();
+      syncResponsiveCopies();
     });
     resizeObserver.observe(track);
 
@@ -384,13 +741,26 @@ export function BookCarousel({
         track.removeEventListener("scrollend", onScrollEnd);
       }
       if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+      if (dragSettleTimerRef.current) clearTimeout(dragSettleTimerRef.current);
       if (pendingClearTimerRef.current) clearTimeout(pendingClearTimerRef.current);
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       resizeObserver.disconnect();
     };
-  }, [controlledIndex, getNearestDomIndex, handleSettled, onActiveIndexChange, syncBoundaryButtons]);
+  }, [
+    controlledIndex,
+    copiesPerSide,
+    getCycleStride,
+    getNearestDomIndex,
+    handleSettled,
+    instantShiftBy,
+    isInfinite,
+    items.length,
+    onActiveIndexChange,
+    syncBoundaryButtons,
+    syncResponsiveCopies,
+  ]);
 
-  // Desktop mouse drag-to-scroll without blocking card navigation or button clicks
+  // Desktop mouse drag-to-scroll with seamless infinite wrap-around
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     const track = trackRef.current;
     if (!track || e.button !== 0) return;
@@ -400,6 +770,10 @@ export function BookCarousel({
       )
     ) {
       return;
+    }
+    if (dragSettleTimerRef.current) {
+      clearTimeout(dragSettleTimerRef.current);
+      dragSettleTimerRef.current = null;
     }
     dragStateRef.current = {
       active: true,
@@ -418,11 +792,29 @@ export function BookCarousel({
       hasUserInteractedRef.current = true;
       pendingTargetRef.current = null;
       requestedScrollLeftRef.current = null;
+      isCompensatingScrollRef.current = false;
       setIsDragging(true);
     }
-    if (dragStateRef.current.moved) {
-      track.scrollLeft = dragStateRef.current.scrollLeft - dx;
+    if (!dragStateRef.current.moved) return;
+
+    let nextLeft = dragStateRef.current.scrollLeft - dx;
+    if (isInfinite) {
+      const stride = getCycleStride();
+      const canonicalBandStart = getTargetScrollLeft(copiesPerSide * items.length);
+      if (stride > 0 && canonicalBandStart !== null) {
+        const minSafe = canonicalBandStart - stride * 0.5;
+        const maxSafe = canonicalBandStart + stride * 1.5;
+        while (nextLeft < minSafe) {
+          nextLeft += stride;
+          dragStateRef.current.scrollLeft += stride;
+        }
+        while (nextLeft >= maxSafe) {
+          nextLeft -= stride;
+          dragStateRef.current.scrollLeft -= stride;
+        }
+      }
     }
+    track.scrollLeft = nextLeft;
   };
 
   const handleMouseUpOrLeave = () => {
@@ -436,6 +828,15 @@ export function BookCarousel({
       requestAnimationFrame(() => {
         suppressNextClickRef.current = false;
       });
+      if (dragSettleTimerRef.current) {
+        clearTimeout(dragSettleTimerRef.current);
+      }
+      dragSettleTimerRef.current = setTimeout(() => {
+        dragSettleTimerRef.current = null;
+        if (!dragStateRef.current.active && pendingTargetRef.current === null) {
+          handleSettled();
+        }
+      }, 150);
     }
   };
 
@@ -503,6 +904,7 @@ export function BookCarousel({
         data-variant={variant}
         data-align={align}
         data-loop={loop ? "true" : "false"}
+        data-infinite={isInfinite ? "true" : "false"}
         data-dragging={isDragging ? "true" : "false"}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
@@ -528,12 +930,19 @@ export function BookCarousel({
         }}
         className="pt-carousel-track cursor-grab focus-visible:outline-2 focus-visible:outline-[var(--pt-accent)] rounded-2xl"
       >
-        {items.map((item, idx) => (
+        {renderedSlides.map((slide) => (
           <div
-            key={item.id}
-            role="group"
-            aria-roledescription="slide"
-            aria-label={`${idx + 1} of ${items.length}: ${item.label}`}
+            key={slide.key}
+            role={slide.isCanonical ? "group" : undefined}
+            aria-roledescription={slide.isCanonical ? "slide" : undefined}
+            aria-label={
+              slide.isCanonical
+                ? `${slide.logicalIndex + 1} of ${items.length}: ${slide.item.label}`
+                : undefined
+            }
+            aria-hidden={slide.isCanonical ? undefined : true}
+            data-carousel-copy={slide.copyIndex}
+            data-carousel-clone={slide.isCanonical ? undefined : "true"}
             className={cn(
               "pt-carousel-slide shrink-0",
               slideClassName ||
@@ -542,7 +951,7 @@ export function BookCarousel({
                   : "w-[68%] sm:w-[205px] md:w-[220px]")
             )}
           >
-            <div className="pt-carousel-slide-depth">{item.content}</div>
+            <div className="pt-carousel-slide-depth">{slide.item.content}</div>
           </div>
         ))}
       </div>
@@ -564,7 +973,7 @@ export function BookCarousel({
                 type="button"
                 aria-label={`Go to ${marker.label}`}
                 aria-current={isActive ? "true" : undefined}
-                onClick={() => goToDomIndex(marker.index)}
+                onClick={() => goToLogicalIndex(marker.index)}
                 className="group inline-flex h-7 min-w-7 items-center justify-center px-1 cursor-pointer"
               >
                 <span
