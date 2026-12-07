@@ -30,36 +30,59 @@ function ReadBook({ bookId }: { bookId: string }) {
     async (signal: AbortSignal) => {
       try {
         const supabase = createClient();
-        let {
-          data: { user },
-        } = await supabase.auth.getUser();
+        let user = null;
+        try {
+          const { data } = await supabase.auth.getUser();
+          user = data.user;
+        } catch {
+          // Offline or transient auth endpoint failure: fall back to cached session below
+        }
         if (!user) {
-          const {
-            data: { session },
-          } = await supabase.auth.getSession();
-          user = session?.user ?? null;
+          try {
+            const {
+              data: { session },
+            } = await supabase.auth.getSession();
+            user = session?.user ?? null;
+          } catch {
+            user = null;
+          }
         }
         if (signal.aborted) return;
-        if (!user) {
-          router.replace("/");
-          return;
-        }
 
         if (!signal.aborted) setLoadingStatus("Checking offline cache...");
-        const [cached, localPosition, userBookRes] = await Promise.all([
-          getCachedEpub(bookId),
-          getLocalReadingPosition(bookId),
-          supabase
-            .from("user_books")
-            .select("current_cfi, progress_percentage, last_read_at")
-            .eq("user_id", user.id)
-            .eq("book_id", bookId)
-            .abortSignal(signal)
-            .single(),
+        const [cached, localPosition] = await Promise.all([
+          getCachedEpub(bookId).catch(() => null),
+          getLocalReadingPosition(bookId).catch(() => null),
         ]);
         if (signal.aborted) return;
 
-        const userBook = userBookRes?.data;
+        if (!user && !cached) {
+          router.replace("/login");
+          return;
+        }
+
+        let userBook: {
+          current_cfi: string | null;
+          progress_percentage: number | string | null;
+          last_read_at: string | null;
+        } | null = null;
+
+        if (user) {
+          try {
+            const { data } = await supabase
+              .from("user_books")
+              .select("current_cfi, progress_percentage, last_read_at")
+              .eq("user_id", user.id)
+              .eq("book_id", bookId)
+              .abortSignal(signal)
+              .maybeSingle();
+            userBook = data ?? null;
+          } catch {
+            // Offline: proceed with localPosition and cached EPUB cleanly
+            userBook = null;
+          }
+        }
+        if (signal.aborted) return;
 
         if (userBook && localPosition) {
           const resolved = resolveConflict(
@@ -89,22 +112,29 @@ function ReadBook({ bookId }: { bookId: string }) {
         if (cached) {
           setLoadingStatus("Loading cached edition...");
           arrayBuffer = cached;
-          try {
-            const { data: meta } = await supabase
-              .from("books")
-              .select("title, author")
-              .eq("id", bookId)
-              .eq("user_id", user.id)
-              .abortSignal(signal)
-              .maybeSingle();
-            if (meta && !signal.aborted) {
-              setBookTitle(meta.title || "");
-              setBookAuthor(meta.author || null);
+          if (user) {
+            try {
+              const { data: meta } = await supabase
+                .from("books")
+                .select("title, author")
+                .eq("id", bookId)
+                .eq("user_id", user.id)
+                .abortSignal(signal)
+                .maybeSingle();
+              if (meta && !signal.aborted) {
+                setBookTitle(meta.title || "");
+                setBookAuthor(meta.author || null);
+              }
+            } catch {
+              // Offline: proceed with cached binary cleanly
             }
-          } catch {
-            // Offline: proceed with cached binary cleanly
           }
         } else {
+          if (!user) {
+            setError("Sign in to download this book for the first time.");
+            setLoading(false);
+            return;
+          }
           setLoadingStatus("Fetching book metadata...");
           const { data: book, error: bookError } = await supabase
             .from("books")

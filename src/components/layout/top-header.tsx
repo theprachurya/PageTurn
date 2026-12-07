@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Search, Upload, User } from "lucide-react";
+import { BarChart3, Search, Settings, Upload } from "lucide-react";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { appEvents } from "@/lib/app-events";
 import { cn } from "@/lib/utils";
@@ -15,13 +15,14 @@ export interface TopHeaderProps {
 }
 
 export function TopHeader({
-  userInitial = null,
-  userLabel = null,
   onOpenSearch,
   onOpenUpload,
 }: TopHeaderProps) {
   const pathname = usePathname();
-  const isProfileActive = pathname === "/profile" || Boolean(pathname?.startsWith("/profile/"));
+  const isChronicleActive =
+    pathname === "/chronicle" || Boolean(pathname?.startsWith("/chronicle/"));
+  const isSettingsActive =
+    pathname === "/settings" || Boolean(pathname?.startsWith("/settings/"));
 
   return (
     <div
@@ -84,27 +85,39 @@ export function TopHeader({
           </button>
 
           <Link
-            href="/profile"
-            aria-label="Profile"
-            aria-current={isProfileActive ? "page" : undefined}
-            title={userLabel ? `Profile (${userLabel})` : "Profile"}
-            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--r-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] forced-colors:focus-visible:outline-[Highlight]"
+            href="/chronicle"
+            aria-label="The Chronicle"
+            aria-current={isChronicleActive ? "page" : undefined}
+            title="The Chronicle"
+            className={cn(
+              "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--r-2)]",
+              "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]",
+              "transition-colors duration-[var(--dur-1)] motion-reduce:transition-none",
+              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] forced-colors:focus-visible:outline-[Highlight]",
+              isChronicleActive
+                ? "bg-[var(--accent-soft)] text-[var(--accent-primary)] forced-colors:border forced-colors:border-[Highlight] forced-colors:text-[Highlight]"
+                : undefined
+            )}
           >
-            <span
-              className={cn(
-                "flex h-8 w-8 items-center justify-center rounded-full border font-editorial text-sm font-semibold",
-                "transition-colors duration-[var(--dur-1)] motion-reduce:transition-none",
-                isProfileActive
-                  ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)] forced-colors:border-[Highlight] forced-colors:text-[Highlight]"
-                  : "border-[var(--hairline-strong)] bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
-              )}
-            >
-              {userInitial ? (
-                <span aria-hidden="true">{userInitial}</span>
-              ) : (
-                <User className="size-4" aria-hidden="true" />
-              )}
-            </span>
+            <BarChart3 aria-hidden="true" className="size-[18px]" />
+          </Link>
+
+          <Link
+            href="/settings"
+            aria-label="Settings"
+            aria-current={isSettingsActive ? "page" : undefined}
+            title="Settings"
+            className={cn(
+              "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--r-2)]",
+              "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]",
+              "transition-colors duration-[var(--dur-1)] motion-reduce:transition-none",
+              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] forced-colors:focus-visible:outline-[Highlight]",
+              isSettingsActive
+                ? "bg-[var(--accent-soft)] text-[var(--accent-primary)] forced-colors:border forced-colors:border-[Highlight] forced-colors:text-[Highlight]"
+                : undefined
+            )}
+          >
+            <Settings aria-hidden="true" className="size-[18px]" />
           </Link>
         </div>
       </div>

@@ -222,6 +222,7 @@
   --r-1: 4px;
   --r-2: 10px;
   --r-3: 18px;
+  --r-full: 9999px;
 
   /* D4 Motion */
   --dur-1: 120ms;
