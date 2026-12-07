@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatAnnotationsMarkdown } from "@/lib/export-markdown";
+import { ensureOpenDyslexicLoaded } from "@/lib/fonts/opendyslexic";
 import {
   ReaderToolbar,
   type NavItem,
@@ -394,8 +395,8 @@ export function EpubReader({
     const themes = {
       light: {
         body: {
-          background: "#ffffff",
-          color: "#18181b",
+          background: "#FAF8F5",
+          color: "#1A1918",
           padding: "2rem 5% !important",
           "overflow-x": "hidden !important",
         },
@@ -438,8 +439,43 @@ export function EpubReader({
     const fontFamilies = {
       serif: "'Newsreader', Georgia, 'Times New Roman', serif",
       "sans-serif": "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
-      dyslexic: "OpenDyslexic, 'Comic Sans MS', sans-serif",
+      dyslexic: "'OpenDyslexic', 'Plus Jakarta Sans', sans-serif",
     };
+
+    if (s.fontFamily === "dyslexic") {
+      ensureOpenDyslexicLoaded();
+      try {
+        const rawContents = (
+          rendition as unknown as {
+            getContents?: () => Array<{ document?: Document }> | { document?: Document };
+          }
+        ).getContents?.();
+        const list = Array.isArray(rawContents) ? rawContents : rawContents ? [rawContents] : [];
+        for (const item of list) {
+          if (item?.document) {
+            ensureOpenDyslexicLoaded(item.document);
+          }
+        }
+      } catch {
+        // Ignore if rendition has not mounted iframe contents yet
+      }
+    }
+
+    try {
+      const rawContents = (
+        rendition as unknown as {
+          getContents?: () => Array<{ document?: Document }> | { document?: Document };
+        }
+      ).getContents?.();
+      const list = Array.isArray(rawContents) ? rawContents : rawContents ? [rawContents] : [];
+      for (const item of list) {
+        if (item?.document?.documentElement) {
+          item.document.documentElement.dataset.readerTheme = s.theme;
+        }
+      }
+    } catch {
+      // Ignore if rendition has not mounted iframe contents yet
+    }
 
     Object.entries(themes).forEach(([name, styles]) => {
       rendition.themes.register(name, styles);
@@ -599,6 +635,12 @@ export function EpubReader({
         hooks: { content: { register: (fn: (contents: { document: Document }) => void) => void } };
       }
     ).hooks.content.register((contents: { document: Document }) => {
+      if (contents.document.documentElement) {
+        contents.document.documentElement.dataset.readerTheme = settingsRef.current.theme;
+      }
+      if (settingsRef.current.fontFamily === "dyslexic") {
+        ensureOpenDyslexicLoaded(contents.document);
+      }
       const style = contents.document.createElement("style");
       style.innerHTML = `
         ::-webkit-scrollbar { width: 6px; }
@@ -607,6 +649,7 @@ export function EpubReader({
         ::-webkit-scrollbar-thumb:hover { background: rgba(178, 67, 39, 0.55); }
         ::selection { background: rgba(178, 67, 39, 0.25); }
         .epub-highlight { fill-opacity: 0.35 !important; mix-blend-mode: multiply; }
+        html[data-reader-theme="dark"] .epub-highlight { fill-opacity: 0.42 !important; mix-blend-mode: screen; }
       `;
       contents.document.head.appendChild(style);
     });
@@ -1407,7 +1450,7 @@ export function EpubReader({
   };
 
   const bgColors = {
-    light: "bg-[#f2ede3]",
+    light: "bg-[#F2EFE9]",
     dark: "bg-[#1C1A18]",
     sepia: "bg-[#EAE0C8]",
     eink: "bg-[#e9e9e4]",
@@ -1417,7 +1460,9 @@ export function EpubReader({
       ? ({ "--paper": "#121110", "--ink-1": "#F4F1EA" } as React.CSSProperties)
       : settings.theme === "sepia"
         ? ({ "--paper": "#F4ECD8", "--ink-1": "#3B2D22" } as React.CSSProperties)
-        : undefined;
+        : settings.theme === "eink"
+          ? ({ "--paper": "#f7f7f5", "--ink-1": "#09090b" } as React.CSSProperties)
+          : ({ "--paper": "#FAF8F5", "--ink-1": "#1A1918" } as React.CSSProperties);
   const widthClasses = {
     narrow: "max-w-2xl",
     balanced: "max-w-4xl",
@@ -1431,6 +1476,7 @@ export function EpubReader({
     setMarkingFinished(true);
     try {
       await updateReadingStatus(bookId, "completed");
+      appEvents.notifyProgressUpdated();
       setShowFinishPrompt(false);
       setFinishPromptDismissed(true);
       toast.success("Book marked as completed!");

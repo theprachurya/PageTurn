@@ -884,7 +884,7 @@ export default function ChroniclePage() {
                             Dossier
                           </Button>
                         </Link>
-                        <Link href={`/studio?bookId=${session.book_id}`}>
+                        <Link href={`/studio?book=${session.book_id}`}>
                           <Button variant="standard" size="sm">
                             Studio
                           </Button>

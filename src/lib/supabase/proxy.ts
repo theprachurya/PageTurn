@@ -57,7 +57,10 @@ export async function updateSession(request: NextRequest) {
 
   if (!user && isProtectedRoute) {
     const url = request.nextUrl.clone();
-    url.pathname = "/";
+    const intendedPath = `${request.nextUrl.pathname}${request.nextUrl.search}`;
+    url.pathname = "/login";
+    url.search = "";
+    url.searchParams.set("next", intendedPath);
     return NextResponse.redirect(url);
   }
 

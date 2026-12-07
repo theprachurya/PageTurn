@@ -333,6 +333,15 @@ function AuthUrlErrorNotice() {
   );
 }
 
+function getSafeNextPath(): string {
+  if (typeof window === "undefined") return "/shelf";
+  const raw = new URLSearchParams(window.location.search).get("next");
+  if (raw && raw.startsWith("/") && !raw.startsWith("//") && !raw.startsWith("/\\")) {
+    return raw;
+  }
+  return "/shelf";
+}
+
 export function EditorialAuthForm({ mode }: { mode: AuthMode }) {
   const router = useRouter();
   const configured = isSupabaseConfigured();
@@ -360,10 +369,15 @@ export function EditorialAuthForm({ mode }: { mode: AuthMode }) {
     setOauthLoading(true);
     try {
       const supabase = createClient();
+      const nextPath = getSafeNextPath();
+      const callbackUrl =
+        nextPath !== "/shelf"
+          ? `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`
+          : `${window.location.origin}/auth/callback`;
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
+          redirectTo: callbackUrl,
         },
       });
       if (error) {
@@ -430,7 +444,7 @@ export function EditorialAuthForm({ mode }: { mode: AuthMode }) {
         }
 
         if (data.session) {
-          router.push("/shelf");
+          router.push(getSafeNextPath());
           router.refresh();
           return;
         }
@@ -448,7 +462,7 @@ export function EditorialAuthForm({ mode }: { mode: AuthMode }) {
           return;
         }
 
-        router.push("/shelf");
+        router.push(getSafeNextPath());
         router.refresh();
       }
     } catch (err) {

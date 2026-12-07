@@ -133,7 +133,7 @@ function StudioSkeleton() {
 
 function StudioWorkspace() {
   const searchParams = useSearchParams();
-  const requestedBookId = searchParams.get("book");
+  const requestedBookId = searchParams.get("book") ?? searchParams.get("bookId");
 
   const [rawBooks, setRawBooks] = useState<RawStudioBook[]>([]);
   const [dossiers, setDossiers] = useState<Record<string, BookDossierRecord>>({});
