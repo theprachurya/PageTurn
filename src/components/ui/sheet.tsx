@@ -262,7 +262,3 @@ export function Sheet({
     </dialog>
   );
 }
-
-export const Drawer = Sheet;
-export type DrawerProps = SheetProps;
-export type DrawerVariant = SheetVariant;

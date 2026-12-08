@@ -32,35 +32,38 @@ export function ToastContainer() {
             key={item.id}
             role="status"
             className={cn(
-              "pt-glass pointer-events-auto flex items-start gap-3 p-3.5 rounded-2xl text-[var(--pt-ink)] transition-all",
-              isSignal && "border-[var(--pt-accent)]",
-              isError && "border-red-500/50",
-              isSuccess && "border-[var(--pt-sage)]"
+              "pt-toast-enter pointer-events-auto flex items-start gap-3 rounded-[var(--r-2)] border p-3.5 shadow-[0_14px_34px_-18px_var(--shadow-color)]",
+              "bg-[color-mix(in_oklab,var(--bg-surface)_95%,transparent)] backdrop-blur-md text-[var(--text-primary)]",
+              "[@media(prefers-reduced-transparency:reduce)]:bg-[var(--bg-surface)] transition-colors",
+              isSignal && "border-[var(--accent-primary)]",
+              isError && "border-[color-mix(in_oklab,var(--danger)_60%,var(--border-subtle))]",
+              isSuccess && "border-[var(--accent-sage)]",
+              !isSignal && !isError && !isSuccess && "border-[var(--border-subtle)]"
             )}
           >
             <div className="mt-0.5 shrink-0">
-              {isSignal && <Zap className="w-4 h-4 text-[var(--pt-accent)]" />}
-              {isSuccess && <CheckCircle2 className="w-4 h-4 text-[var(--pt-sage)]" />}
-              {isError && <AlertTriangle className="w-4 h-4 text-red-500" />}
+              {isSignal && <Zap className="w-4 h-4 text-[var(--accent-primary)]" />}
+              {isSuccess && <CheckCircle2 className="w-4 h-4 text-[var(--accent-sage)]" />}
+              {isError && <AlertTriangle className="w-4 h-4 text-[var(--danger)]" />}
               {!isSignal && !isSuccess && !isError && (
-                <Info className="w-4 h-4 text-[var(--pt-ink-muted)]" />
+                <Info className="w-4 h-4 text-[var(--text-secondary)]" />
               )}
             </div>
 
             <div className="flex-1 min-w-0">
               {item.title && (
-                <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--pt-ink-subtle)] font-medium mb-0.5">
+                <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--text-tertiary)] font-medium mb-0.5">
                   {item.title}
                 </p>
               )}
-              <p className="text-xs text-[var(--pt-ink)] leading-snug">{item.message}</p>
+              <p className="text-xs text-[var(--text-primary)] leading-snug">{item.message}</p>
             </div>
 
             <button
               type="button"
               onClick={() => toast.dismiss(item.id)}
               aria-label="Dismiss notification"
-              className="p-1 -mr-1 -mt-1 text-[var(--pt-ink-subtle)] hover:text-[var(--pt-ink)] rounded-md transition-colors cursor-pointer"
+              className="p-1 -mr-1 -mt-1 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] rounded-md transition-colors cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>

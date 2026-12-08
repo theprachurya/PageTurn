@@ -11,7 +11,7 @@ import {
   removeBookFromShelf,
   removeTagFromBook,
 } from "@/app/actions/library.actions";
-import type { BookShelf, BookTag } from "@/components/books/book-card";
+import type { BookShelf, BookTag } from "@/types/library";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ModalDialog } from "@/components/ui/modal-dialog";

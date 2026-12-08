@@ -50,5 +50,13 @@ next-env.d.ts
 !img/**
 !public/*.png
 
-# local design docs
+# local scratch, design drafts & audit artifacts
 /DESIGN_VISION.md
+/PAGETURN_AUDIT_PATCH_GUIDE.md
+/repomix-output.xml
+/docs/superpowers/
+/docs/redesign/logs/
+*.log
+.tmp/
+playwright-report/
+test-results/

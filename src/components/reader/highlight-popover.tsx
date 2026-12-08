@@ -81,7 +81,7 @@ export function HighlightPopover({
   return (
     <div
       style={style}
-      className="pt-glass w-[272px] rounded-2xl p-3.5 text-[var(--pt-ink)]"
+      className="pt-toast-enter w-[272px] rounded-[var(--r-3)] border border-[var(--border-subtle)] bg-[color-mix(in_oklab,var(--bg-surface)_96%,transparent)] p-3.5 text-[var(--text-primary)] shadow-[0_14px_34px_-18px_var(--shadow-color)] backdrop-blur-md"
     >
       <div className="flex items-center justify-between mb-3">
         <div className="flex gap-2">
@@ -93,7 +93,7 @@ export function HighlightPopover({
               className={cn(
                 "w-6 h-6 rounded-full border-2 transition-transform cursor-pointer",
                 color === c
-                  ? "scale-110 border-[var(--pt-ink)]"
+                  ? "scale-110 border-[var(--text-primary)]"
                   : "border-black/15 hover:scale-105"
               )}
               style={{ backgroundColor: HIGHLIGHT_COLORS[c] }}
@@ -105,7 +105,7 @@ export function HighlightPopover({
           type="button"
           onClick={onClose}
           aria-label="Close highlight popover"
-          className="p-1 rounded-full hover:bg-[var(--pt-surface-raised)] text-[var(--pt-ink-muted)] cursor-pointer"
+          className="p-1 rounded-full hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)] cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
@@ -118,14 +118,14 @@ export function HighlightPopover({
             placeholder="Write a margin note..."
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            className="w-full h-20 p-2.5 text-xs bg-[var(--pt-bg)] border border-[var(--pt-border)] rounded-xl focus:outline-none focus:border-[var(--pt-accent)] resize-none text-[var(--pt-ink)] placeholder:text-[var(--pt-ink-subtle)]"
+            className="w-full h-20 p-2.5 text-xs bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-xl focus:outline-none focus:border-[var(--accent-primary)] resize-none text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)]"
           />
         </div>
       ) : (
         <button
           type="button"
           onClick={() => setIsEditingNote(true)}
-          className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs text-[var(--pt-ink-muted)] hover:bg-[var(--pt-surface-raised)] hover:text-[var(--pt-ink)] rounded-xl transition-colors mb-2.5 cursor-pointer"
+          className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] rounded-xl transition-colors mb-2.5 cursor-pointer"
         >
           <MessageSquare className="w-3.5 h-3.5" />
           <span>Add Note</span>
@@ -136,7 +136,7 @@ export function HighlightPopover({
         <button
           type="button"
           onClick={() => onSave(color, note)}
-          className="flex-1 flex items-center justify-center gap-1.5 bg-[var(--pt-accent)] hover:bg-[var(--pt-accent-hover)] text-[var(--pt-accent-ink)] py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer"
+          className="flex-1 flex items-center justify-center gap-1.5 bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-ink)] py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer"
         >
           <Check className="w-3.5 h-3.5" />
           <span>{isExisting ? "Update" : "Save"}</span>
@@ -147,7 +147,7 @@ export function HighlightPopover({
             onClick={() => void handleCopyQuote()}
             title="Copy quote with citation"
             aria-label="Copy quote with citation"
-            className="px-3 py-1.5 rounded-full bg-[var(--pt-surface-raised)] border border-[var(--pt-border)] hover:border-[var(--pt-border-strong)] text-[var(--pt-ink)] text-xs transition-colors cursor-pointer flex items-center gap-1"
+            className="px-3 py-1.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] hover:border-[var(--hairline-strong)] text-[var(--text-primary)] text-xs transition-colors cursor-pointer flex items-center gap-1"
           >
             <Copy className="w-3 h-3" />
             <span>{copied ? "Copied" : "Cite"}</span>
@@ -157,7 +157,7 @@ export function HighlightPopover({
           <button
             type="button"
             onClick={onDelete}
-            className="px-3 py-1.5 text-xs font-medium text-[var(--pt-danger)] hover:bg-red-500/10 rounded-full transition-colors cursor-pointer"
+            className="px-3 py-1.5 text-xs font-medium text-[var(--danger)] hover:bg-red-500/10 rounded-full transition-colors cursor-pointer"
           >
             Delete
           </button>

@@ -1,15 +1,16 @@
 "use client";
 
-import { useId, useMemo, useState, type FormEvent } from "react";
-import { Eye, EyeOff, MessageSquareQuote, Sparkles, Star, Trash2 } from "lucide-react";
+import { useId, useState, type FormEvent } from "react";
+import { Eye, EyeOff, MessageSquareQuote, Star, Trash2 } from "lucide-react";
 import { StarRating } from "@/components/book/book-dossier-hero";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input, Textarea } from "@/components/ui/input";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { Switch } from "@/components/ui/switch";
-import { getSeededCommunityNotes, type BookReviewEntry } from "@/lib/book-dossier";
+import type { BookReviewEntry } from "@/lib/book-dossier";
 import { cn } from "@/lib/utils";
 
 export interface BookReviewDraft {
@@ -86,17 +87,6 @@ export function BookReviewsSection({
 
   const effectiveDraftRating = draftRating ?? (defaultRating && defaultRating > 0 ? defaultRating : 5);
 
-  const communityNotes = useMemo(() => getSeededCommunityNotes(bookTitle), [bookTitle]);
-  const communityIdSet = useMemo(
-    () => new Set(communityNotes.map((entry) => entry.id)),
-    [communityNotes]
-  );
-
-  const combinedReviews = useMemo(
-    () => [...reviews, ...communityNotes],
-    [communityNotes, reviews]
-  );
-
   const toggleSpoiler = (reviewId: string) => {
     setRevealedIds((prev) => {
       const next = new Set(prev);
@@ -155,11 +145,11 @@ export function BookReviewsSection({
               Reflections &amp; Reviews
             </CardTitle>
             <span className="font-mono text-[length:var(--step--1)] text-[var(--text-secondary)] tabular-nums">
-              {reviews.length} personal, {communityNotes.length} circle
+              {reviews.length} {reviews.length === 1 ? "entry" : "entries"}
             </span>
           </div>
           <CardDescription>
-            Record your reading takeaways with optional spoiler protection alongside community notes.
+            Record your reading reflections on {bookTitle || "this volume"} with optional spoiler protection.
           </CardDescription>
         </CardHeader>
 
@@ -251,13 +241,19 @@ export function BookReviewsSection({
             </div>
           </form>
 
-          {/* Combined Reflections Feed */}
-          <div className="space-y-3.5">
-            {combinedReviews.map((review) => {
-              const isOwn = Boolean(review.isOwn) || !communityIdSet.has(review.id);
-              const isRevealed = revealedIds.has(review.id);
-              const isBlurred = Boolean(review.hasSpoiler && !isRevealed);
-              const bodyElementId = `reflection-body-${review.id}`;
+          {/* Personal Reflections Feed */}
+          {reviews.length === 0 ? (
+            <EmptyState
+              sentence="No reflections written for this volume yet."
+              description="Use the form above to record your reading notes with optional spoiler blur."
+            />
+          ) : (
+            <div className="space-y-3.5">
+              {reviews.map((review) => {
+                const isOwn = review.isOwn !== false;
+                const isRevealed = revealedIds.has(review.id);
+                const isBlurred = Boolean(review.hasSpoiler && !isRevealed);
+                const bodyElementId = `reflection-body-${review.id}`;
 
               return (
                 <article
@@ -273,15 +269,9 @@ export function BookReviewsSection({
                         <span className="font-mono text-[11px] text-[var(--ink-3)]">
                           {review.authorHandle}
                         </span>
-                        {isOwn ? (
-                          <Badge tone="accent" size="sm">
-                            Your Reflection
-                          </Badge>
-                        ) : (
-                          <Badge tone="sage" size="sm" icon={<Sparkles className="size-3" />}>
-                            Reader Circle
-                          </Badge>
-                        )}
+                        <Badge tone="accent" size="sm">
+                          Your Reflection
+                        </Badge>
                         {review.chapterLabel ? (
                           <Badge tone="outline" size="sm">
                             {review.chapterLabel}
@@ -356,7 +346,8 @@ export function BookReviewsSection({
                 </article>
               );
             })}
-          </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 

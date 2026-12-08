@@ -10,8 +10,10 @@ import {
   addClubThread,
   addThreadComment,
   createBookClub,
+  deleteBookClub,
   getClubMilestoneProgress,
   getClubsState,
+  hydrateClubsState,
   isCommentSpoilerProtected,
   resetClubsState,
   subscribeClubsState,
@@ -73,66 +75,120 @@ describe("Clubs Store (The Salon)", () => {
     }
   });
 
-  it("seeds 3 literary clubs with threads, spoiler comments, and circle activity", () => {
+  it("starts with an empty clubs list and empty activity feed with zero placeholders", () => {
     const state = getClubsState();
-    assert.equal(state.clubs.length, 3);
-    assert.ok(state.activities.length >= 4);
-
-    const hasSpoilerComment = state.clubs.some((club) =>
-      club.threads.some((thread) =>
-        thread.comments.some((comment) => comment.hasSpoiler)
-      )
-    );
-    assert.equal(hasSpoilerComment, true);
-    assert.equal(
-      state.activities.some((item) => Boolean(item.hasSpoiler)),
-      true
-    );
+    assert.equal(state.clubs.length, 0);
+    assert.equal(state.activities.length, 0);
   });
 
-  it("returns a stable seeded snapshot before a signed-in scope is available", () => {
+  it("returns a stable empty snapshot before a signed-in scope is available", () => {
     setLocalUserScope(null);
     const first = getClubsState();
     const second = getClubsState();
 
     assert.equal(first, second);
-    assert.equal(first.clubs.length, 3);
+    assert.equal(first.clubs.length, 0);
+    assert.equal(first.activities.length, 0);
   });
 
-  it("toggles club membership and updates member count in localStorage", () => {
-    const initial = getClubsState();
-    const unjoined = initial.clubs.find((club) => !club.joined);
-    assert.ok(unjoined);
+  it("strips legacy placeholder clubs and fake friends from stored localStorage", () => {
+    const storageKey = getUserScopedStorageKey(CLUBS_STORAGE_KEY);
+    assert.ok(storageKey);
 
-    const joinedState = toggleClubMembership(unjoined.id);
-    const updatedAfterJoin = joinedState.clubs.find((club) => club.id === unjoined.id);
-    assert.ok(updatedAfterJoin);
-    assert.equal(updatedAfterJoin.joined, true);
-    assert.equal(updatedAfterJoin.memberCount, unjoined.memberCount + 1);
+    mockStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        clubs: [
+          {
+            id: "club-slow-fiction",
+            name: "Placeholder Club",
+            tagline: "Seeded",
+            bookTitle: "Fake",
+            bookAuthor: "Clara Vance",
+            memberCount: 10,
+            joined: true,
+            userCurrentChapter: 2,
+            totalChapters: 10,
+            nextMeetingLabel: "Sun",
+            milestones: [],
+            threads: [],
+          },
+          {
+            id: "user-created-club",
+            name: "Frankenstein Close Read",
+            tagline: "Genuine buddy read",
+            bookTitle: "Frankenstein",
+            bookAuthor: "Mary Shelley",
+            memberCount: 2,
+            joined: true,
+            userCurrentChapter: 1,
+            totalChapters: 24,
+            nextMeetingLabel: "Fri",
+            milestones: [],
+            threads: [],
+          },
+        ],
+        activities: [
+          {
+            id: "act-1",
+            friendName: "Clara Vance",
+            friendHandle: "@claravance",
+            actionType: "finished",
+            bookTitle: "Piranesi",
+            bookAuthor: "Susanna Clarke",
+            createdAt: "2026-01-01T00:00:00.000Z",
+          },
+        ],
+      })
+    );
+
+    const migrated = getClubsState();
+    assert.equal(migrated.clubs.length, 1);
+    assert.equal(migrated.clubs[0].id, "user-created-club");
+    assert.equal(migrated.activities.length, 0);
+  });
+
+  it("toggles club membership cleanly down to 0 members and persists in localStorage", () => {
+    const created = createBookClub({
+      name: "Walden Reading Circle",
+      bookTitle: "Walden",
+      bookAuthor: "Henry David Thoreau",
+      totalChapters: 18,
+    });
+    assert.equal(created.joined, true);
+    assert.equal(created.memberCount, 1);
+
+    const leftState = toggleClubMembership(created.id);
+    const updatedAfterLeave = leftState.clubs.find((club) => club.id === created.id);
+    assert.ok(updatedAfterLeave);
+    assert.equal(updatedAfterLeave.joined, false);
+    assert.equal(updatedAfterLeave.memberCount, 0);
 
     const storageKey = getUserScopedStorageKey(CLUBS_STORAGE_KEY);
     assert.ok(storageKey);
     const persistedRaw = mockStorage.getItem(storageKey);
     assert.ok(persistedRaw);
-    const persisted = JSON.parse(persistedRaw) as typeof joinedState;
+    const persisted = JSON.parse(persistedRaw) as typeof leftState;
     assert.equal(
-      persisted.clubs.find((club) => club.id === unjoined.id)?.joined,
-      true
+      persisted.clubs.find((club) => club.id === created.id)?.joined,
+      false
     );
 
-    const leftState = toggleClubMembership(unjoined.id);
-    const updatedAfterLeave = leftState.clubs.find((club) => club.id === unjoined.id);
-    assert.ok(updatedAfterLeave);
-    assert.equal(updatedAfterLeave.joined, false);
-    assert.equal(updatedAfterLeave.memberCount, unjoined.memberCount);
+    const rejoinedState = toggleClubMembership(created.id);
+    const updatedAfterRejoin = rejoinedState.clubs.find((club) => club.id === created.id);
+    assert.ok(updatedAfterRejoin);
+    assert.equal(updatedAfterRejoin.joined, true);
+    assert.equal(updatedAfterRejoin.memberCount, 1);
   });
 
   it("toggles synchronized milestones and updates progress counts", () => {
-    const initial = getClubsState();
-    const club = initial.clubs[0];
-    const targetMilestone = club.milestones.find(
-      (ms) => !ms.completedByMemberIds.includes(CURRENT_MEMBER_ID)
-    );
+    const club = createBookClub({
+      name: "Persuasion Autumn Circle",
+      bookTitle: "Persuasion",
+      bookAuthor: "Jane Austen",
+      totalChapters: 24,
+    });
+    const targetMilestone = club.milestones[0];
     assert.ok(targetMilestone);
 
     const beforeProgress = getClubMilestoneProgress(club);
@@ -158,7 +214,12 @@ describe("Clubs Store (The Salon)", () => {
   });
 
   it("clamps chapter checkpoint updates and enforces spoiler protection rules", () => {
-    const club = getClubsState().clubs[0];
+    const club = createBookClub({
+      name: "Meditations Weekly",
+      bookTitle: "Meditations",
+      bookAuthor: "Marcus Aurelius",
+      totalChapters: 12,
+    });
 
     const clampedHigh = updateClubProgressChapter(club.id, 999);
     assert.equal(
@@ -186,12 +247,12 @@ describe("Clubs Store (The Salon)", () => {
     );
   });
 
-  it("creates a new buddy read club with generated milestones and optional Vault link", () => {
+  it("creates and deletes buddy read clubs cleanly", () => {
     const created = createBookClub({
       name: "Autumn Essays Circle",
       tagline: "Slow weekend notes",
-      bookTitle: "Invisible Cities",
-      bookAuthor: "Italo Calvino",
+      bookTitle: "The Dead",
+      bookAuthor: "James Joyce",
       linkedBookId: "vault-book-42",
       totalChapters: 9,
       nextMeetingLabel: "Saturday, 17:00 UTC",
@@ -205,11 +266,19 @@ describe("Clubs Store (The Salon)", () => {
 
     const state = getClubsState();
     assert.equal(state.clubs[0].id, created.id);
-    assert.equal(state.clubs.length, 4);
+    assert.equal(state.clubs.length, 1);
+
+    const afterDelete = deleteBookClub(created.id);
+    assert.equal(afterDelete.clubs.length, 0);
   });
 
   it("adds threads and spoiler-tagged comments and rejects blank submissions", () => {
-    const club = getClubsState().clubs[0];
+    const club = createBookClub({
+      name: "Frankenstein Study",
+      bookTitle: "Frankenstein",
+      bookAuthor: "Mary Shelley",
+      totalChapters: 24,
+    });
 
     const rejectedThread = addClubThread(club.id, {
       title: "   ",
@@ -218,12 +287,12 @@ describe("Clubs Store (The Salon)", () => {
     assert.equal(rejectedThread, null);
 
     const createdThread = addClubThread(club.id, {
-      title: "Motifs of silk and decay",
+      title: "Walton frame narrative",
       chapterNumber: 5,
       pageNumber: 118,
-      authorName: "Ada Reader",
-      authorHandle: "@adareads",
-      initialBody: "Opening thoughts on chapter five.",
+      authorName: "Reader One",
+      authorHandle: "@readerone",
+      initialBody: "Opening thoughts on the arctic letters.",
       hasSpoiler: false,
     });
     assert.ok(createdThread);
@@ -237,12 +306,12 @@ describe("Clubs Store (The Salon)", () => {
     assert.equal(rejectedComment, null);
 
     const spoilerComment = addThreadComment(club.id, createdThread.id, {
-      authorName: "Ada Reader",
-      authorHandle: "@adareads",
+      authorName: "Reader One",
+      authorHandle: "@readerone",
       chapterNumber: 8,
       pageNumber: 221,
       hasSpoiler: true,
-      body: "Major callback to the opening station scene.",
+      body: "Major callback to the opening letter sequence.",
     });
     assert.ok(spoilerComment);
     assert.equal(spoilerComment.hasSpoiler, true);
@@ -254,39 +323,49 @@ describe("Clubs Store (The Salon)", () => {
     assert.equal(latestThread?.comments.length, 2);
   });
 
-  it("likes and unlikes friend activity items and notifies subscribers", () => {
+  it("hydrates remote clubs and toggles activity likes with subscriber notifications", () => {
     let notificationCount = 0;
     const unsubscribe = subscribeClubsState(() => {
       notificationCount += 1;
     });
 
-    const target = getClubsState().activities.find((item) => !item.likedByMe);
+    hydrateClubsState({
+      clubs: [],
+      activities: [
+        {
+          id: "real-act-1",
+          friendName: "Aarav",
+          friendHandle: "@aarav",
+          actionType: "finished",
+          bookTitle: "Frankenstein",
+          bookAuthor: "Mary Shelley",
+          createdAt: new Date().toISOString(),
+          likedByMe: false,
+        },
+      ],
+    });
+
+    const target = getClubsState().activities[0];
     assert.ok(target);
 
     const likedState = toggleActivityLike(target.id);
-    assert.equal(
-      likedState.activities.find((item) => item.id === target.id)?.likedByMe,
-      true
-    );
-    assert.equal(notificationCount, 1);
+    assert.equal(likedState.activities[0].likedByMe, true);
+    assert.equal(notificationCount, 2);
 
     const unlikedState = toggleActivityLike(target.id);
-    assert.equal(
-      unlikedState.activities.find((item) => item.id === target.id)?.likedByMe,
-      false
-    );
-    assert.equal(notificationCount, 2);
+    assert.equal(unlikedState.activities[0].likedByMe, false);
+    assert.equal(notificationCount, 3);
 
     unsubscribe();
     toggleActivityLike(target.id);
-    assert.equal(notificationCount, 2);
+    assert.equal(notificationCount, 3);
   });
 
   it("keeps local club changes separate for each signed-in user", () => {
     const club = createBookClub({
       name: "Reader One Circle",
-      bookTitle: "Invisible Cities",
-      bookAuthor: "Italo Calvino",
+      bookTitle: "Persuasion",
+      bookAuthor: "Jane Austen",
       totalChapters: 9,
     });
 
@@ -294,8 +373,8 @@ describe("Clubs Store (The Salon)", () => {
     assert.equal(getClubsState().clubs.some((entry) => entry.id === club.id), false);
     const secondClub = createBookClub({
       name: "Reader Two Circle",
-      bookTitle: "The Snow Leopard",
-      bookAuthor: "Peter Matthiessen",
+      bookTitle: "Walden",
+      bookAuthor: "Henry David Thoreau",
       totalChapters: 12,
     });
 

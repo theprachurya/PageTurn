@@ -66,6 +66,10 @@ export function saveStoredYearlyGoal(goal: number): number {
   return safe;
 }
 
+export function hydrateStoredYearlyGoal(goal: number): number {
+  return saveStoredYearlyGoal(goal);
+}
+
 export function subscribeStoredYearlyGoal(onStoreChange: () => void): () => void {
   if (typeof window === "undefined") return () => {};
 

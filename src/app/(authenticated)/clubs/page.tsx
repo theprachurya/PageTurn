@@ -9,6 +9,17 @@ import {
   type FormEvent,
 } from "react";
 import { BookPlus, Plus, Search, Users } from "lucide-react";
+import {
+  addCloudClubThread,
+  addCloudThreadComment,
+  createCloudClub,
+  fetchCloudClubsState,
+  joinClubByInviteCodeAction,
+  toggleCloudActivityLike,
+  toggleCloudClubMembership,
+  toggleCloudMilestone,
+  updateCloudClubChapter,
+} from "@/app/actions/social.actions";
 import { ClubCard } from "@/components/clubs/club-card";
 import { FriendsActivityFeed } from "@/components/clubs/friends-activity-feed";
 import { SpoilerThreadPanel } from "@/components/clubs/spoiler-thread-panel";
@@ -16,18 +27,19 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Select } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Input, Select } from "@/components/ui/input";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { Pill } from "@/components/ui/pill";
 import { SkeletonBlock, SkeletonCover, SkeletonLine } from "@/components/ui/skeleton";
 import { Tabs, type TabOption } from "@/components/ui/tabs";
 import {
+  CURRENT_MEMBER_ID,
   addClubThread,
   addThreadComment,
   createBookClub,
   getClubsState,
   getServerClubsState,
+  hydrateClubsState,
   subscribeClubsState,
   toggleActivityLike,
   toggleClubMembership,
@@ -124,6 +136,10 @@ export default function ClubsPage() {
   const [draftTotalChapters, setDraftTotalChapters] = useState("12");
   const [draftNextMeeting, setDraftNextMeeting] = useState("Thursday, 19:00 UTC");
   const [createError, setCreateError] = useState<string | null>(null);
+  const [inviteModalOpen, setInviteModalOpen] = useState(false);
+  const [inviteCodeInput, setInviteCodeInput] = useState("");
+  const [inviteError, setInviteError] = useState<string | null>(null);
+  const [joiningInvite, setJoiningInvite] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -143,16 +159,19 @@ export default function ClubsPage() {
 
         setReaderIdentity(deriveReaderIdentity(user));
 
-        const { data } = await supabase
-          .from("user_books")
-          .select("book_id, books (id, title, author, cover_url)")
-          .eq("user_id", user.id)
-          .order("last_read_at", { ascending: false, nullsFirst: false });
+        const [booksRes, cloudRes] = await Promise.all([
+          supabase
+            .from("user_books")
+            .select("book_id, books (id, title, author, cover_url)")
+            .eq("user_id", user.id)
+            .order("last_read_at", { ascending: false, nullsFirst: false }),
+          fetchCloudClubsState().catch(() => ({ supported: false, state: null })),
+        ]);
 
         if (cancelled) return;
 
         const mapped: VaultBookOption[] = [];
-        for (const row of (data as unknown as UserBookRelationRow[] | null) ?? []) {
+        for (const row of (booksRes.data as unknown as UserBookRelationRow[] | null) ?? []) {
           const book = unwrapRelation(row.books);
           if (!book?.title) continue;
           mapped.push({
@@ -163,6 +182,10 @@ export default function ClubsPage() {
           });
         }
         setVaultBooks(mapped);
+
+        if (cloudRes.supported && cloudRes.state) {
+          hydrateClubsState(cloudRes.state);
+        }
       } catch {
         if (!cancelled) {
           setVaultBooks([]);
@@ -258,6 +281,7 @@ export default function ClubsPage() {
     const target = clubsState.clubs.find((club) => club.id === clubId);
     const willJoin = target ? !target.joined : true;
     toggleClubMembership(clubId);
+    void toggleCloudClubMembership(clubId, willJoin).catch(() => {});
     if (target) {
       toast.show(
         willJoin ? `Joined ${target.name}.` : `Left ${target.name}.`,
@@ -268,15 +292,21 @@ export default function ClubsPage() {
 
   const handleUpdateChapter = (clubId: string, chapter: number) => {
     updateClubProgressChapter(clubId, chapter);
+    void updateCloudClubChapter(clubId, chapter).catch(() => {});
   };
 
   const handleToggleMilestone = (clubId: string, milestoneId: string) => {
+    const targetClub = clubsState.clubs.find((c) => c.id === clubId);
+    const ms = targetClub?.milestones.find((m) => m.id === milestoneId);
+    const nextDone = ms ? !ms.completedByMemberIds.includes(CURRENT_MEMBER_ID) : true;
     toggleClubMilestone(clubId, milestoneId);
+    void toggleCloudMilestone(milestoneId, nextDone).catch(() => {});
   };
 
   const handleAddThread = (clubId: string, input: AddClubThreadInput) => {
     const created = addClubThread(clubId, input);
     if (created) {
+      void addCloudClubThread(clubId, input).catch(() => {});
       toast.success("Thread opened in the salon.");
     }
   };
@@ -288,12 +318,16 @@ export default function ClubsPage() {
   ) => {
     const created = addThreadComment(clubId, threadId, input);
     if (created) {
+      void addCloudThreadComment(threadId, input).catch(() => {});
       toast.success("Comment posted.");
     }
   };
 
   const handleToggleActivityLike = (activityId: string) => {
+    const item = clubsState.activities.find((a) => a.id === activityId);
+    const nextLiked = item ? !item.likedByMe : true;
     toggleActivityLike(activityId);
+    void toggleCloudActivityLike(activityId, nextLiked).catch(() => {});
   };
 
   const resetCreateForm = () => {
@@ -364,6 +398,65 @@ export default function ClubsPage() {
     setCreateModalOpen(false);
     resetCreateForm();
     toast.success(`"${created.name}" is now open in The Salon.`);
+
+    void createCloudClub({
+      name: cleanName,
+      tagline: draftTagline.trim() || undefined,
+      bookTitle: cleanTitle,
+      bookAuthor: cleanAuthor,
+      linkedBookId: linkedVaultBook?.book_id,
+      totalChapters: parsedChapters,
+      nextMeetingLabel: draftNextMeeting.trim() || "Thursday, 19:00 UTC",
+      authorName: readerIdentity.name,
+      authorHandle: readerIdentity.handle,
+    })
+      .then(async (res) => {
+        if (res.supported && res.clubId) {
+          const synced = await fetchCloudClubsState().catch(() => null);
+          if (synced?.supported && synced.state) {
+            hydrateClubsState(synced.state);
+            setSelectedClubId(res.clubId);
+          }
+        }
+      })
+      .catch(() => {});
+  };
+
+  const handleJoinInviteSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    const cleanCode = inviteCodeInput.trim().toUpperCase();
+    if (!cleanCode) {
+      setInviteError("Enter an invite code such as PT-A8K2M4.");
+      return;
+    }
+
+    setJoiningInvite(true);
+    setInviteError(null);
+    try {
+      const res = await joinClubByInviteCodeAction(cleanCode);
+      if (!res.supported) {
+        setInviteError("Invite joining requires the v2 Supabase schema migration.");
+        return;
+      }
+      if (!res.clubId) {
+        setInviteError("No reading club matches that invite code.");
+        return;
+      }
+      const synced = await fetchCloudClubsState();
+      if (synced.supported && synced.state) {
+        hydrateClubsState(synced.state);
+      }
+      setSelectedClubId(res.clubId);
+      setClubFilter("all");
+      setMobileTab("discussion");
+      setInviteModalOpen(false);
+      setInviteCodeInput("");
+      toast.success("Joined buddy read by invite code.");
+    } catch (err) {
+      setInviteError(err instanceof Error ? err.message : "Could not join club.");
+    } finally {
+      setJoiningInvite(false);
+    }
   };
 
   const hasActiveClubFilters = clubFilter !== "all" || Boolean(searchQuery.trim());
@@ -487,18 +580,33 @@ export default function ClubsPage() {
           </div>
         </div>
 
-        <Button
-          type="button"
-          variant="strong"
-          size="md"
-          icon={<BookPlus />}
-          onClick={() => {
-            resetCreateForm();
-            setCreateModalOpen(true);
-          }}
-        >
-          Start a Buddy Read
-        </Button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Button
+            type="button"
+            variant="standard"
+            size="md"
+            icon={<Users />}
+            onClick={() => {
+              setInviteError(null);
+              setInviteCodeInput("");
+              setInviteModalOpen(true);
+            }}
+          >
+            Join with Code
+          </Button>
+          <Button
+            type="button"
+            variant="strong"
+            size="md"
+            icon={<BookPlus />}
+            onClick={() => {
+              resetCreateForm();
+              setCreateModalOpen(true);
+            }}
+          >
+            Start a Buddy Read
+          </Button>
+        </div>
       </div>
 
       {loading ? (
@@ -751,6 +859,45 @@ export default function ClubsPage() {
             </Button>
             <Button type="submit" variant="strong" size="md" icon={<BookPlus />}>
               Launch Buddy Read
+            </Button>
+          </div>
+        </form>
+      </ModalDialog>
+
+      <ModalDialog
+        open={inviteModalOpen}
+        onClose={() => {
+          if (!joiningInvite) setInviteModalOpen(false);
+        }}
+        title="Join a Reading Club"
+        description="Enter a buddy read invite code shared by another reader."
+        size="sm"
+        preventClose={joiningInvite}
+      >
+        <form onSubmit={(event) => void handleJoinInviteSubmit(event)} className="space-y-4">
+          <Input
+            label="Invite Code"
+            required
+            placeholder="e.g. PT-A8K2M4"
+            value={inviteCodeInput}
+            onChange={(event) => {
+              setInviteCodeInput(event.target.value);
+              if (inviteError) setInviteError(null);
+            }}
+            error={inviteError ?? undefined}
+          />
+          <div className="flex justify-end gap-2.5 border-t border-[var(--border-subtle)] pt-3">
+            <Button
+              type="button"
+              variant="quiet"
+              size="md"
+              disabled={joiningInvite}
+              onClick={() => setInviteModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" variant="strong" size="md" loading={joiningInvite}>
+              Join Club
             </Button>
           </div>
         </form>

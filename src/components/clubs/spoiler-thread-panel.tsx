@@ -282,8 +282,13 @@ export function SpoilerThreadPanel({
 
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <Badge tone="neutral" size="sm" icon={<Users />}>
-                {club.memberCount} readers
+                {club.memberCount} {club.memberCount === 1 ? "reader" : "readers"}
               </Badge>
+              {club.inviteCode ? (
+                <Badge tone="outline" size="sm">
+                  Invite: {club.inviteCode}
+                </Badge>
+              ) : null}
               <Badge tone="outline" size="sm" icon={<Calendar />}>
                 {club.nextMeetingLabel}
               </Badge>

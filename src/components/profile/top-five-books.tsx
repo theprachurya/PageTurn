@@ -21,6 +21,9 @@ import { Input } from "@/components/ui/input";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import type { BookDossierRecord } from "@/lib/book-dossier";
 import {
+  saveCloudTopFiveBooks,
+} from "@/app/actions/profile.actions";
+import {
   MAX_PINNED_BOOKS,
   movePinnedBook,
   setTopFiveBookIds,
@@ -141,13 +144,15 @@ export function TopFiveBooks({
   };
 
   const handleSaveTopFive = () => {
-    setTopFiveBookIds(draftIds);
+    const updated = setTopFiveBookIds(draftIds);
+    void saveCloudTopFiveBooks(updated.pinnedBookIds).catch(() => {});
     setCurateOpen(false);
     toast.success("All-Time Top 5 updated");
   };
 
   const handleUnpin = (book: ProfileVaultBook) => {
-    unpinBookFromTopFive(book.bookId);
+    const updated = unpinBookFromTopFive(book.bookId);
+    void saveCloudTopFiveBooks(updated.pinnedBookIds).catch(() => {});
     toast.success(`Removed "${book.title}" from Top 5`);
   };
 
@@ -260,7 +265,10 @@ export function TopFiveBooks({
                       <button
                         type="button"
                         disabled={index === 0}
-                        onClick={() => movePinnedBook(book.bookId, -1)}
+                        onClick={() => {
+                          const updated = movePinnedBook(book.bookId, -1);
+                          void saveCloudTopFiveBooks(updated.pinnedBookIds).catch(() => {});
+                        }}
                         aria-label={`Move ${book.title} up to slot ${index}`}
                         title="Move earlier"
                         className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-[var(--r-1)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--hairline-strong)] disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
@@ -270,7 +278,10 @@ export function TopFiveBooks({
                       <button
                         type="button"
                         disabled={index === pinnedBooks.length - 1}
-                        onClick={() => movePinnedBook(book.bookId, 1)}
+                        onClick={() => {
+                          const updated = movePinnedBook(book.bookId, 1);
+                          void saveCloudTopFiveBooks(updated.pinnedBookIds).catch(() => {});
+                        }}
                         aria-label={`Move ${book.title} down to slot ${index + 2}`}
                         title="Move later"
                         className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-[var(--r-1)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--hairline-strong)] disabled:opacity-40 disabled:pointer-events-none cursor-pointer"

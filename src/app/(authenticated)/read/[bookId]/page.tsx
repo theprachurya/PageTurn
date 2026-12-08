@@ -198,14 +198,14 @@ function ReadBook({ bookId }: { bookId: string }) {
 
   if (loading) {
     return (
-      <div className="fixed inset-0 flex items-center justify-center bg-[var(--pt-bg)] text-[var(--pt-ink)] p-6">
-        <div className="pt-surface rounded-3xl px-8 py-7 text-center space-y-4 max-w-xs w-full">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--pt-accent-soft)] text-[var(--pt-accent)] animate-pulse">
+      <div className="fixed inset-0 flex items-center justify-center bg-[var(--bg-canvas)] text-[var(--text-primary)] p-6">
+        <div className="rounded-[var(--r-4)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-8 py-7 text-center space-y-4 max-w-xs w-full shadow-[0_14px_34px_-18px_var(--shadow-color)]">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-[var(--r-3)] bg-[var(--accent-soft)] text-[var(--accent-primary)] motion-safe:animate-pulse">
             <BookOpen className="h-5 w-5" />
           </div>
           <div>
             <p className="font-editorial text-lg font-medium">Preparing Page</p>
-            <p className="text-xs text-[var(--pt-ink-muted)] mt-1">{loadingStatus}</p>
+            <p className="text-xs text-[var(--text-secondary)] mt-1">{loadingStatus}</p>
           </div>
         </div>
       </div>
@@ -214,14 +214,14 @@ function ReadBook({ bookId }: { bookId: string }) {
 
   if (error) {
     return (
-      <div className="fixed inset-0 flex items-center justify-center bg-[var(--pt-bg)] text-[var(--pt-ink)] p-6">
-        <div className="pt-surface rounded-3xl p-8 text-center max-w-sm w-full space-y-4">
+      <div className="fixed inset-0 flex items-center justify-center bg-[var(--bg-canvas)] text-[var(--text-primary)] p-6">
+        <div className="rounded-[var(--r-4)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center max-w-sm w-full space-y-4 shadow-[0_14px_34px_-18px_var(--shadow-color)]">
           <h1 className="font-editorial text-2xl font-medium">Unable to open book</h1>
-          <p className="text-sm text-[var(--pt-ink-muted)]">{error}</p>
+          <p className="text-sm text-[var(--text-secondary)]">{error}</p>
           <button
             type="button"
             onClick={() => router.push("/shelf")}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--pt-accent)] hover:bg-[var(--pt-accent-hover)] text-[var(--pt-accent-ink)] text-xs font-semibold transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-ink)] text-xs font-semibold transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Shelf</span>

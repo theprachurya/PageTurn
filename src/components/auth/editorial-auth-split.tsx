@@ -12,7 +12,6 @@ import {
   CloudOff,
   Eye,
   EyeOff,
-  Highlighter,
   Lock,
   Mail,
 } from "lucide-react";
@@ -45,20 +44,15 @@ const DEFAULT_QUOTE: EditorialAuthQuote = {
   source: "Walden",
 };
 
-const READING_PRINCIPLES = [
+const STUDIO_SPECS = [
   {
     title: "Offline EPUB Vault",
     detail: "Cache full volumes locally in IndexedDB and keep reading without a signal.",
     icon: CloudOff,
   },
   {
-    title: "Cross-Book Marginalia",
-    detail: "Collect color-and-shape highlights, margin notes, and clean Markdown citations.",
-    icon: Highlighter,
-  },
-  {
-    title: "Calm Reading Rhythm",
-    detail: "Focused study sessions and exact CFI page sync across every device.",
+    title: "Portable Marginalia",
+    detail: "Collect color-and-shape highlights, notes, and clean Markdown citations.",
     icon: BookOpen,
   },
 ] as const;
@@ -241,8 +235,8 @@ export function EditorialAuthSplit({
             </p>
           </Card>
 
-          <ul className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3" aria-label="Reading studio principles">
-            {READING_PRINCIPLES.map((item) => {
+          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-stagger" aria-label="Reading studio specifications">
+            {STUDIO_SPECS.map((item) => {
               const Icon = item.icon;
               return (
                 <li

@@ -17,7 +17,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { BookCarousel, type CarouselSlideItem } from "@/components/books/book-carousel";
 import { BookCover } from "@/components/books/book-cover";
-import { ProgressRing } from "@/components/books/progress-ring";
+import { ProgressRing } from "@/components/ui/progress-ring";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { cn } from "@/lib/utils";
 
@@ -36,78 +36,78 @@ interface SpecimenVolume {
 
 const SPECIMEN_VOLUMES: SpecimenVolume[] = [
   {
-    id: "atelier-paper",
-    title: "Notes on Paper & Proportion",
-    author: "Henrik Lind",
-    chapter: "Section II: Margins",
-    progress: 42,
-    page: 74,
-    pagesTotal: 176,
-    note: "Compare classic 2:3 proportion ratios for wide spreads.",
-    quote: "White space is not absence; it is the hinge on which attention turns.",
+    id: "frankenstein",
+    title: "Frankenstein",
+    author: "Mary Shelley",
+    chapter: "Volume I, Chapter IV",
+    progress: 34,
+    page: 64,
+    pagesTotal: 188,
+    note: "Cross-reference Prometheus epigraph against Walton's opening letters.",
+    quote: "Learn from me, if not by my precepts, at least by my example, how dangerous is the acquirement of knowledge.",
     body: [
-      "Open a well-printed octavo and notice where the thumb rests. Good margins keep your fingers off the prose while giving the eye a calm threshold before each return.",
-      "White space is not absence; it is the hinge on which attention turns. Tightening every corner only makes the reader tire sooner.",
+      "Winter, spring, and summer passed away during my labours; but I did not watch the blossom or the expanding leaves, sights which before always yielded me supreme delight.",
+      "I had worked hard for nearly two years, for the sole purpose of infusing life into an inanimate body. For this I had deprived myself of rest and health.",
     ],
   },
   {
-    id: "cartography-north",
-    title: "An Atlas of Forgotten Passes",
-    author: "Mina Sato",
-    chapter: "Chapter VII: Granite Ridge",
-    progress: 81,
-    page: 214,
-    pagesTotal: 264,
-    note: "Exported to Markdown study archive for autumn fieldwork.",
-    quote: "Every route looks flat on linen until snow fills the contours.",
+    id: "meditations",
+    title: "Meditations",
+    author: "Marcus Aurelius",
+    chapter: "Book IV, Section III",
+    progress: 52,
+    page: 102,
+    pagesTotal: 196,
+    note: "Highlighted passage on inward retreats; exported to commonplace Markdown.",
+    quote: "Nowhere can a person find a quieter or more untroubled retreat than in their own soul.",
     body: [
-      "Surveyors carried brass dividers in wool pouches so cold would not warp the joints. At dawn, shadow lines revealed every ridge that noon light flattened.",
-      "Every route looks flat on linen until snow fills the contours. Only someone who walked the valley twice understood why the older trail curved south.",
+      "Men seek retreats for themselves, houses in the country, sea-shores, and mountains; and thou too art wont to desire such things very much.",
+      "Yet this is altogether a mark of the most common sort of men, for it is in thy power whenever thou shalt choose to retire into thyself.",
     ],
   },
   {
-    id: "letters-winter",
-    title: "Letters From a Quiet Harbor",
-    author: "Clara Vance",
-    chapter: "Chapter IV: Tide Tables",
-    progress: 64,
-    page: 118,
-    pagesTotal: 184,
-    note: "Parallel passage on coastal fog and early instrument logs.",
-    quote: "Nothing hurried ever wrote a sentence worth keeping past dusk.",
+    id: "persuasion",
+    title: "Persuasion",
+    author: "Jane Austen",
+    chapter: "Chapter X",
+    progress: 68,
+    page: 148,
+    pagesTotal: 218,
+    note: "Autumn walks near Winthrop; cadence shifts noticeably between chapters IX and X.",
+    quote: "There was nothing to be done, but to wait with quiet patience for the evening's end.",
     body: [
-      "The lantern stayed lit past midnight while the harbor settled into low water. Every ledger along the quay carried salt along its margins, yet the handwriting remained steady.",
-      "Nothing hurried ever wrote a sentence worth keeping past dusk. We measured time not by bells, but by how long ink took to dry in damp air.",
+      "Her pleasure in the walk must arise from the exercise and the day, from the view of the last smiles of the year upon the tawny leaves and withered hedges.",
+      "Anne found amusement enough in repeating to herself some few of the thousand poetical descriptions extant of autumn.",
     ],
   },
   {
-    id: "sound-wood",
-    title: "Resonance in Spruce & Maple",
-    author: "Julian Mercer",
-    chapter: "Chapter III: Seasoning",
-    progress: 29,
-    page: 52,
-    pagesTotal: 180,
-    note: "Check acoustic density benchmarks against Chapter I.",
-    quote: "Patience enters the instrument years before the first string is wound.",
+    id: "dubliners",
+    title: "Dubliners",
+    author: "James Joyce",
+    chapter: "The Dead",
+    progress: 89,
+    page: 192,
+    pagesTotal: 216,
+    note: "Snow motif recurs across closing paragraphs before Gabriel looks west.",
+    quote: "His soul swooned slowly as he heard the snow falling faintly through the universe.",
     body: [
-      "In the drying loft above the workshop, boards waited through six winters with cedar spacers between each cut. No kiln could hurry the resin into stillness.",
-      "Patience enters the instrument years before the first string is wound. Tap the grain lightly with a knuckle and you hear whether the tree grew in wind or shelter.",
+      "A few light taps upon the pane made him turn to the window. It had begun to snow again.",
+      "He watched sleepily the flakes, silver and dark, falling obliquely against the lamplight. The time had come for him to set out on his journey westward.",
     ],
   },
   {
-    id: "night-observatory",
-    title: "Chronicles of the Glass Dome",
-    author: "Nadia Al-Mansoor",
-    chapter: "Chapter IX: Meridian",
+    id: "walden",
+    title: "Walden",
+    author: "Henry David Thoreau",
+    chapter: "Where I Lived, and What I Lived For",
     progress: 100,
-    page: 240,
-    pagesTotal: 240,
-    note: "Completed volume with 14 annotated passages synced offline.",
-    quote: "Even glass remembers the warmth of the hand that polished its curve.",
+    page: 254,
+    pagesTotal: 254,
+    note: "Completed edition with 14 highlights archived offline in IndexedDB.",
+    quote: "I went to the woods because I wished to live deliberately, to front only the essential facts of life.",
     body: [
-      "Long before motorized mounts, observers tracked faint stars with counterweights and brass gears oiled against frost. A single notebook captured forty nights of drift.",
-      "Even glass remembers the warmth of the hand that polished its curve. When clouds rolled over the dome, they returned to their marginalia by lamplight.",
+      "Morning is when I am awake and there is a dawn in me. Moral reform is the effort to throw off sleep.",
+      "We must learn to reawaken and keep ourselves awake, not by mechanical aids, but by an infinite expectation of the dawn.",
     ],
   },
 ];
@@ -302,19 +302,19 @@ export default function LandingPage() {
             </span>
           </Link>
 
-          <nav aria-label="Account actions" className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          <nav aria-label="Account actions" className="flex flex-wrap items-center gap-1.5 sm:gap-2.5">
             <ThemeToggle variant="compact" />
 
             <Link
               href="/login"
-              className="inline-flex min-h-11 items-center justify-center rounded-[var(--r-2)] px-3.5 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] transition-colors"
+              className="inline-flex min-h-10 sm:min-h-11 items-center justify-center rounded-[var(--r-2)] px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] transition-colors"
             >
               Sign In
             </Link>
 
             <Link
               href="/register"
-              className="inline-flex min-h-11 items-center justify-center rounded-[var(--r-2)] border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
+              className="hidden sm:inline-flex min-h-11 items-center justify-center rounded-[var(--r-2)] border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
             >
               Create Account
             </Link>
@@ -323,10 +323,10 @@ export default function LandingPage() {
               type="button"
               onClick={handleSignIn}
               disabled={signingIn}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-ink)] px-5 py-2.5 text-sm font-semibold transition-all cursor-pointer disabled:opacity-60"
+              className="inline-flex min-h-10 sm:min-h-11 items-center gap-1.5 sm:gap-2 rounded-full bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-ink)] px-3.5 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold transition-all cursor-pointer disabled:opacity-60"
             >
               <span>{signingIn ? "Connecting..." : "Open Library"}</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
             </button>
           </nav>
         </div>
@@ -348,12 +348,12 @@ export default function LandingPage() {
             </p>
 
             <div className="space-y-3 pt-1">
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
                 <button
                   type="button"
                   onClick={handleSignIn}
                   disabled={signingIn}
-                  className="inline-flex min-h-11 items-center gap-2.5 rounded-full bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-ink)] px-6 py-3 text-sm font-semibold shadow-sm transition-all cursor-pointer disabled:opacity-60"
+                  className="inline-flex w-full sm:w-auto min-h-11 items-center justify-center gap-2.5 rounded-full bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-ink)] px-6 py-3 text-sm font-semibold shadow-sm transition-all cursor-pointer disabled:opacity-60"
                 >
                   <span>{signingIn ? "Signing in with Google..." : "Continue with Google"}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -361,7 +361,7 @@ export default function LandingPage() {
 
                 <a
                   href="#specimen-carousel"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--hairline-strong)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] text-[var(--text-primary)] px-5 py-3 text-sm font-medium transition-colors"
+                  className="inline-flex w-full sm:w-auto min-h-11 items-center justify-center gap-2 rounded-full border border-[var(--hairline-strong)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] text-[var(--text-primary)] px-5 py-3 text-sm font-medium transition-colors"
                 >
                   Explore the Shelf
                 </a>
@@ -393,18 +393,22 @@ export default function LandingPage() {
               </p>
             ) : null}
 
-            <div className="grid grid-cols-3 gap-3 sm:gap-4 pt-4 border-t border-[var(--border-subtle)] max-w-md">
-              <div>
-                <p className="font-editorial text-xl sm:text-2xl font-medium text-[var(--text-primary)]">4</p>
-                <p className="text-xs text-[var(--text-secondary)]">Reader Surfaces</p>
+            <div className="pt-4 border-t border-[var(--border-subtle)] max-w-lg grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2.5 pt-stagger">
+              <div className="flex items-baseline justify-between gap-2 border-b border-[var(--border-subtle)]/60 pb-2">
+                <span className="text-xs text-[var(--text-secondary)]">Reading Canvases</span>
+                <span className="font-mono text-xs font-medium text-[var(--text-primary)] tabular-nums">4 stocks</span>
               </div>
-              <div>
-                <p className="font-editorial text-xl sm:text-2xl font-medium text-[var(--text-primary)]">Offline</p>
-                <p className="text-xs text-[var(--text-secondary)]">IndexedDB Vault</p>
+              <div className="flex items-baseline justify-between gap-2 border-b border-[var(--border-subtle)]/60 pb-2">
+                <span className="text-xs text-[var(--text-secondary)]">Local Storage</span>
+                <span className="font-mono text-xs font-medium text-[var(--text-primary)]">IndexedDB Vault</span>
               </div>
-              <div>
-                <p className="font-editorial text-xl sm:text-2xl font-medium text-[var(--text-primary)]">Markdown</p>
-                <p className="text-xs text-[var(--text-secondary)]">Portable Notes</p>
+              <div className="flex items-baseline justify-between gap-2 pb-1">
+                <span className="text-xs text-[var(--text-secondary)]">Annotations</span>
+                <span className="font-mono text-xs font-medium text-[var(--text-primary)]">Markdown Export</span>
+              </div>
+              <div className="flex items-baseline justify-between gap-2 pb-1">
+                <span className="text-xs text-[var(--text-secondary)]">Position Sync</span>
+                <span className="font-mono text-xs font-medium text-[var(--text-primary)]">EPUB CFI</span>
               </div>
             </div>
           </div>

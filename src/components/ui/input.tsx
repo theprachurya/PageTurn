@@ -5,8 +5,10 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
   type Ref,
+  type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
+import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type InputSurface = "surface" | "subtle";
@@ -32,6 +34,21 @@ export interface TextareaProps
   extends TextareaHTMLAttributes<HTMLTextAreaElement>,
     SharedFieldProps {
   ref?: Ref<HTMLTextAreaElement>;
+}
+
+export interface SelectOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+}
+
+export interface SelectProps
+  extends Omit<SelectHTMLAttributes<HTMLSelectElement>, "children">,
+    SharedFieldProps {
+  options: readonly SelectOption[];
+  placeholder?: string;
+  description?: string;
+  ref?: Ref<HTMLSelectElement>;
 }
 
 function mergeDescribedBy(
@@ -256,6 +273,82 @@ export function Textarea({
         )}
       />
       <FieldMessages fieldId={fieldId} hint={hint} error={error} />
+    </div>
+  );
+}
+
+export function Select({
+  label,
+  options,
+  placeholder,
+  description,
+  hint,
+  error,
+  surface = "surface",
+  containerClassName,
+  labelClassName,
+  className,
+  id,
+  required,
+  disabled,
+  "aria-describedby": ariaDescribedBy,
+  "aria-invalid": ariaInvalid,
+  ref,
+  ...selectProps
+}: SelectProps) {
+  const generatedId = useId();
+  const selectId = id ?? generatedId;
+  const effectiveHint = hint ?? description;
+  const describedBy = mergeDescribedBy(
+    ariaDescribedBy,
+    effectiveHint ? `${selectId}-hint` : undefined,
+    error ? `${selectId}-error` : undefined
+  );
+
+  return (
+    <div className={cn("grid min-w-0 gap-1.5", containerClassName)}>
+      {label ? (
+        <FieldLabel
+          htmlFor={selectId}
+          label={label}
+          required={required}
+          disabled={disabled}
+          className={labelClassName}
+        />
+      ) : null}
+      <div className="relative min-w-0">
+        <select
+          {...selectProps}
+          ref={ref}
+          id={selectId}
+          required={required}
+          disabled={disabled}
+          aria-invalid={error ? true : ariaInvalid}
+          aria-describedby={describedBy}
+          className={cn(
+            "min-h-11 appearance-none py-2 pl-3.5 pr-10 [@media(pointer:coarse)]:min-h-12",
+            ControlSurfaceClasses(surface, Boolean(error)),
+            "forced-colors:appearance-auto",
+            className
+          )}
+        >
+          {placeholder ? (
+            <option value="" disabled={required}>
+              {placeholder}
+            </option>
+          ) : null}
+          {options.map((option) => (
+            <option key={option.value} value={option.value} disabled={option.disabled}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          aria-hidden="true"
+          className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[var(--text-secondary,var(--ink-2))] forced-colors:hidden"
+        />
+      </div>
+      <FieldMessages fieldId={selectId} hint={effectiveHint} error={error} />
     </div>
   );
 }

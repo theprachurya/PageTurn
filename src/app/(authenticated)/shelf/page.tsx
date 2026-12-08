@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { RefreshCw, Timer, Upload } from "lucide-react";
 import type { BookStatus } from "@/app/actions/library.actions";
-import type { BookTag } from "@/components/books/book-card";
+import type { BookTag } from "@/types/library";
 import {
   CurrentlyReadingHero,
   type SalonBook,

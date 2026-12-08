@@ -95,7 +95,7 @@ export function FriendsActivityFeed({
             <p className="pt-small-caps text-[length:var(--step--1)] font-medium text-[var(--ink-3)]">
               Reading Circle
             </p>
-            <CardTitle as="h2">Friends Activity</CardTitle>
+            <CardTitle as="h2">Circle Activity</CardTitle>
           </div>
           <Badge tone="neutral" size="sm">
             {filteredActivities.length}
@@ -103,7 +103,7 @@ export function FriendsActivityFeed({
         </div>
 
         <CardDescription>
-          Recent finishes, salon milestones, marginalia, and spoiler-guarded reviews from readers you follow.
+          Recent finishes, club milestones, marginalia, and spoiler-guarded notes from your reading clubs.
         </CardDescription>
 
         <div className="flex flex-wrap items-center gap-2 pt-1" role="group" aria-label="Filter circle activity">
@@ -120,7 +120,12 @@ export function FriendsActivityFeed({
       </CardHeader>
 
       <CardContent className="pt-4 space-y-3.5">
-        {filteredActivities.length === 0 ? (
+        {activities.length === 0 ? (
+          <EmptyState
+            sentence="No club or friend activity yet."
+            description="Create a reading club or join with an invite code to share progress and notes."
+          />
+        ) : filteredActivities.length === 0 ? (
           <EmptyState
             sentence="No circle activity matches this filter right now."
             action={

@@ -7,6 +7,20 @@ export const CLUBS_STORAGE_KEY = "pageturn-clubs-v1";
 export const CLUBS_UPDATED_EVENT = "pageturn:clubs-updated";
 export const CURRENT_MEMBER_ID = "me";
 
+const LEGACY_SEEDED_CLUB_IDS = new Set([
+  "club-slow-fiction",
+  "club-classic-essays",
+  "club-translated-novella",
+]);
+
+const LEGACY_SEEDED_ACTIVITY_IDS = new Set([
+  "act-1",
+  "act-2",
+  "act-3",
+  "act-4",
+  "act-5",
+]);
+
 export interface ClubMilestone {
   id: string;
   label: string;
@@ -48,6 +62,9 @@ export interface BookClub {
   coverUrl?: string;
   memberCount: number;
   joined: boolean;
+  isOwner?: boolean;
+  isPublic?: boolean;
+  inviteCode?: string;
   userCurrentChapter: number;
   totalChapters: number;
   nextMeetingLabel: string;
@@ -84,6 +101,9 @@ export interface CreateBookClubInput {
   coverUrl?: string;
   totalChapters: number;
   nextMeetingLabel?: string;
+  inviteCode?: string;
+  id?: string;
+  isPublic?: boolean;
   milestones?: Array<{
     label: string;
     chapterRange: string;
@@ -92,6 +112,7 @@ export interface CreateBookClubInput {
 }
 
 export interface AddClubThreadInput {
+  id?: string;
   title: string;
   chapterNumber: number;
   pageNumber?: number;
@@ -102,6 +123,7 @@ export interface AddClubThreadInput {
 }
 
 export interface AddThreadCommentInput {
+  id?: string;
   authorName?: string;
   authorHandle?: string;
   chapterNumber: number;
@@ -111,345 +133,29 @@ export interface AddThreadCommentInput {
   isOwn?: boolean;
 }
 
-const SEEDED_CLUBS: BookClub[] = [
-  {
-    id: "club-slow-fiction",
-    name: "Quiet Hours Slow Fiction",
-    tagline:
-      "Unhurried close reading of contemporary literary fiction, two chapters each Sunday evening.",
-    bookTitle: "The Rings of Saturn",
-    bookAuthor: "W. G. Sebald",
-    memberCount: 18,
-    joined: true,
-    userCurrentChapter: 4,
-    totalChapters: 10,
-    nextMeetingLabel: "Sunday, 18:00 UTC",
-    milestones: [
-      {
-        id: "ms-saturn-1",
-        label: "Opening Pilgrimage",
-        chapterRange: "Chapters 1-3",
-        targetDate: "Oct 12",
-        completedByMemberIds: [CURRENT_MEMBER_ID, "clara", "marcus", "sora"],
-      },
-      {
-        id: "ms-saturn-2",
-        label: "Coastal Echoes and Silk",
-        chapterRange: "Chapters 4-6",
-        targetDate: "Oct 19",
-        completedByMemberIds: ["clara", "sora"],
-      },
-      {
-        id: "ms-saturn-3",
-        label: "The Weaver's Archive",
-        chapterRange: "Chapters 7-10",
-        targetDate: "Oct 26",
-        completedByMemberIds: [],
-      },
-    ],
-    threads: [
-      {
-        id: "thread-saturn-rembrandt",
-        clubId: "club-slow-fiction",
-        title: "Rembrandt's anatomy lesson and the gaze of the observer",
-        chapterNumber: 2,
-        pageNumber: 38,
-        authorName: "Clara Vance",
-        createdAt: "2026-10-08T14:20:00.000Z",
-        comments: [
-          {
-            id: "cmt-saturn-1",
-            authorName: "Clara Vance",
-            authorHandle: "@claravance",
-            chapterNumber: 2,
-            pageNumber: 34,
-            hasSpoiler: false,
-            body: "Notice how Sebald shifts from walking the Suffolk coast straight into seventeenth-century Amsterdam without a seam. The archival stillness makes every museum detail feel personal.",
-            createdAt: "2026-10-08T14:24:00.000Z",
-          },
-          {
-            id: "cmt-saturn-2",
-            authorName: "Marcus Chen",
-            authorHandle: "@mchen",
-            chapterNumber: 3,
-            pageNumber: 61,
-            hasSpoiler: false,
-            body: "Read this section aloud once to hear the cadence. The long sentences do not hurry you; they let the marsh mist settle before moving onward.",
-            createdAt: "2026-10-09T09:10:00.000Z",
-          },
-          {
-            id: "cmt-saturn-3",
-            authorName: "Sora Takahashi",
-            authorHandle: "@sora_reads",
-            chapterNumber: 6,
-            pageNumber: 152,
-            hasSpoiler: true,
-            body: "Wait until Chapter 6 when the silk weavers of Norwich return through the nineteenth-century pattern books. That callback completely reframes the Rembrandt passage.",
-            createdAt: "2026-10-10T18:45:00.000Z",
-          },
-        ],
-      },
-      {
-        id: "thread-saturn-orfordness",
-        clubId: "club-slow-fiction",
-        title: "Later chapters: memory, ruins, and the Orfordness crossing",
-        chapterNumber: 8,
-        pageNumber: 214,
-        authorName: "Julian Mercer",
-        createdAt: "2026-10-11T11:05:00.000Z",
-        comments: [
-          {
-            id: "cmt-saturn-4",
-            authorName: "Julian Mercer",
-            authorHandle: "@jmercer",
-            chapterNumber: 7,
-            pageNumber: 192,
-            hasSpoiler: false,
-            body: "By the seventh chapter the archival photographs act less as evidence and more like fading postcards left inside a borrowed book.",
-            createdAt: "2026-10-11T11:12:00.000Z",
-          },
-          {
-            id: "cmt-saturn-5",
-            authorName: "Clara Vance",
-            authorHandle: "@claravance",
-            chapterNumber: 10,
-            pageNumber: 288,
-            hasSpoiler: true,
-            body: "The final pages on mourning silk and Sir Thomas Browne close the loop so quietly that I sat with the volume shut for ten minutes.",
-            createdAt: "2026-10-12T16:40:00.000Z",
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "club-classic-essays",
-    name: "The Essayist's Table",
-    tagline:
-      "Weekly salons on classic essays, sharp prose rhythms, and personal notebook craft.",
-    bookTitle: "Slouching Towards Bethlehem",
-    bookAuthor: "Joan Didion",
-    memberCount: 24,
-    joined: true,
-    userCurrentChapter: 2,
-    totalChapters: 8,
-    nextMeetingLabel: "Wednesday, 19:30 UTC",
-    milestones: [
-      {
-        id: "ms-didion-1",
-        label: "Life Styles in the Golden Land",
-        chapterRange: "Essays 1-3",
-        targetDate: "Oct 15",
-        completedByMemberIds: [CURRENT_MEMBER_ID, "elena"],
-      },
-      {
-        id: "ms-didion-2",
-        label: "Personals and Notebooks",
-        chapterRange: "Essays 4-6",
-        targetDate: "Oct 22",
-        completedByMemberIds: ["elena"],
-      },
-      {
-        id: "ms-didion-3",
-        label: "Seven Places of the Mind",
-        chapterRange: "Essays 7-8",
-        targetDate: "Oct 29",
-        completedByMemberIds: [],
-      },
-    ],
-    threads: [
-      {
-        id: "thread-didion-notebook",
-        clubId: "club-classic-essays",
-        title: "On keeping a notebook versus keeping a diary",
-        chapterNumber: 1,
-        pageNumber: 14,
-        authorName: "Elena Rostova",
-        createdAt: "2026-10-09T17:30:00.000Z",
-        comments: [
-          {
-            id: "cmt-didion-1",
-            authorName: "Elena Rostova",
-            authorHandle: "@erostova",
-            chapterNumber: 1,
-            pageNumber: 18,
-            hasSpoiler: false,
-            body: "Her distinction between objective record and remembered feeling explains why old margins mean something entirely different five years later.",
-            createdAt: "2026-10-09T17:35:00.000Z",
-          },
-          {
-            id: "cmt-didion-2",
-            authorName: "Marcus Chen",
-            authorHandle: "@mchen",
-            chapterNumber: 5,
-            pageNumber: 132,
-            hasSpoiler: true,
-            body: "In 'On Self-Respect', that closing definition about accepting responsibility for one's own life lands even harder right after the Haight-Ashbury reporting.",
-            createdAt: "2026-10-10T20:15:00.000Z",
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "club-translated-novella",
-    name: "Translated Novellas Folio",
-    tagline:
-      "Compact works in translation savored across ten quiet autumn evenings.",
-    bookTitle: "The Housekeeper and the Professor",
-    bookAuthor: "Yoko Ogawa",
-    memberCount: 15,
-    joined: false,
-    userCurrentChapter: 0,
-    totalChapters: 11,
-    nextMeetingLabel: "Friday, 20:00 UTC",
-    milestones: [
-      {
-        id: "ms-ogawa-1",
-        label: "Eighty Minutes of Memory",
-        chapterRange: "Chapters 1-4",
-        targetDate: "Oct 17",
-        completedByMemberIds: ["sora"],
-      },
-      {
-        id: "ms-ogawa-2",
-        label: "Prime Numbers and Baseball",
-        chapterRange: "Chapters 5-8",
-        targetDate: "Oct 24",
-        completedByMemberIds: [],
-      },
-      {
-        id: "ms-ogawa-3",
-        label: "Euler's Identity",
-        chapterRange: "Chapters 9-11",
-        targetDate: "Oct 31",
-        completedByMemberIds: [],
-      },
-    ],
-    threads: [
-      {
-        id: "thread-ogawa-hospitality",
-        clubId: "club-translated-novella",
-        title: "Amicable numbers and quiet hospitality",
-        chapterNumber: 2,
-        pageNumber: 29,
-        authorName: "Sora Takahashi",
-        createdAt: "2026-10-07T12:00:00.000Z",
-        comments: [
-          {
-            id: "cmt-ogawa-1",
-            authorName: "Sora Takahashi",
-            authorHandle: "@sora_reads",
-            chapterNumber: 2,
-            pageNumber: 27,
-            hasSpoiler: false,
-            body: "Ogawa uses mathematics as an emotional vocabulary. Even the shoe-size exchange on the doorstep feels tender rather than eccentric.",
-            createdAt: "2026-10-07T12:08:00.000Z",
-          },
-          {
-            id: "cmt-ogawa-2",
-            authorName: "Elena Rostova",
-            authorHandle: "@erostova",
-            chapterNumber: 10,
-            pageNumber: 164,
-            hasSpoiler: true,
-            body: "The baseball card revelation in Chapter 10 moved me more than any plot twist I have read all year.",
-            createdAt: "2026-10-10T21:10:00.000Z",
-          },
-        ],
-      },
-    ],
-  },
-];
-
-const SEEDED_ACTIVITIES: FriendActivityItem[] = [
-  {
-    id: "act-1",
-    friendName: "Clara Vance",
-    friendHandle: "@claravance",
-    actionType: "milestone",
-    bookTitle: "The Rings of Saturn",
-    bookAuthor: "W. G. Sebald",
-    chapterLabel: "Chapters 4-6",
-    excerpt: "Checked off Coastal Echoes and Silk ahead of Sunday's salon.",
-    createdAt: "2026-10-12T15:20:00.000Z",
-    likedByMe: false,
-  },
-  {
-    id: "act-2",
-    friendName: "Marcus Chen",
-    friendHandle: "@mchen",
-    actionType: "reviewed",
-    bookTitle: "Piranesi",
-    bookAuthor: "Susanna Clarke",
-    rating: 5,
-    hasSpoiler: true,
-    chapterLabel: "Part VI",
-    excerpt:
-      "Once you realize the House's tides align with the missing journal entries, every earlier statue carries a second meaning.",
-    createdAt: "2026-10-11T19:45:00.000Z",
-    likedByMe: false,
-  },
-  {
-    id: "act-3",
-    friendName: "Sora Takahashi",
-    friendHandle: "@sora_reads",
-    actionType: "finished",
-    bookTitle: "Orbital",
-    bookAuthor: "Samantha Harvey",
-    rating: 5,
-    excerpt: "Sixteen sunrises in one quiet volume. Best read late at night in a single sitting.",
-    createdAt: "2026-10-10T22:10:00.000Z",
-    likedByMe: true,
-  },
-  {
-    id: "act-4",
-    friendName: "Elena Rostova",
-    friendHandle: "@erostova",
-    actionType: "quoted",
-    bookTitle: "Slouching Towards Bethlehem",
-    bookAuthor: "Joan Didion",
-    chapterLabel: "On Keeping a Notebook",
-    excerpt: "Remember what it was to be me: that is always the point.",
-    createdAt: "2026-10-09T18:05:00.000Z",
-    likedByMe: false,
-  },
-  {
-    id: "act-5",
-    friendName: "Julian Mercer",
-    friendHandle: "@jmercer",
-    actionType: "reviewed",
-    bookTitle: "The Remains of the Day",
-    bookAuthor: "Kazuo Ishiguro",
-    rating: 5,
-    hasSpoiler: false,
-    excerpt:
-      "Every understated apology hides a lifetime spent looking carefully in the other direction.",
-    createdAt: "2026-10-08T13:30:00.000Z",
-    likedByMe: false,
-  },
-];
-
-const SERVER_CLUBS_STATE: ClubsState = {
-  clubs: SEEDED_CLUBS,
-  activities: SEEDED_ACTIVITIES,
+const EMPTY_CLUBS_STATE: ClubsState = {
+  clubs: [],
+  activities: [],
 };
 
 const listeners = new Set<() => void>();
 let cachedRaw: string | null = null;
 let cachedState: ClubsState | null = null;
 let cachedStorageKey: string | null = null;
-let idCounter = 0;
+let idSequence = 0;
 
 function nextGeneratedId(prefix: string): string {
-  idCounter += 1;
-  return `${prefix}-${Date.now().toString(36)}-${idCounter}`;
+  idSequence += 1;
+  return `${prefix}-${Date.now().toString(36)}-${idSequence}`;
 }
 
 function getStorage(): Storage | null {
   try {
-    if (typeof globalThis !== "undefined" && "localStorage" in globalThis && globalThis.localStorage) {
-      return globalThis.localStorage;
+    if (typeof window !== "undefined" && window.localStorage) {
+      return window.localStorage;
+    }
+    if (typeof globalThis !== "undefined" && "localStorage" in globalThis) {
+      return globalThis.localStorage ?? null;
     }
   } catch {
     return null;
@@ -474,8 +180,8 @@ function cloneState(state: ClubsState): ClubsState {
   };
 }
 
-function cloneSeedState(): ClubsState {
-  return cloneState(SERVER_CLUBS_STATE);
+function createEmptyState(): ClubsState {
+  return { clubs: [], activities: [] };
 }
 
 function normalizeParsedState(rawValue: unknown): ClubsState | null {
@@ -487,8 +193,12 @@ function normalizeParsedState(rawValue: unknown): ClubsState | null {
     return null;
   }
   return cloneState({
-    clubs: candidate.clubs,
-    activities: candidate.activities,
+    clubs: candidate.clubs.filter(
+      (club) => Boolean(club && typeof club.id === "string" && !LEGACY_SEEDED_CLUB_IDS.has(club.id))
+    ),
+    activities: candidate.activities.filter(
+      (act) => Boolean(act && typeof act.id === "string" && !LEGACY_SEEDED_ACTIVITY_IDS.has(act.id))
+    ),
   });
 }
 
@@ -521,21 +231,20 @@ function persistState(nextState: ClubsState): ClubsState {
 }
 
 export function getServerClubsState(): ClubsState {
-  return SERVER_CLUBS_STATE;
+  return EMPTY_CLUBS_STATE;
 }
 
 export function getClubsState(): ClubsState {
   const storageKey = getUserScopedStorageKey(CLUBS_STORAGE_KEY);
   if (!storageKey) {
-    // Without a signed-in scope there is no storage key. Return a cached
-    // seed snapshot so useSyncExternalStore sees a stable reference.
     if (cachedStorageKey !== null || cachedState === null) {
       cachedStorageKey = null;
       cachedRaw = null;
-      cachedState = cloneSeedState();
+      cachedState = createEmptyState();
     }
     return cachedState;
   }
+
   if (cachedStorageKey !== storageKey) {
     cachedStorageKey = storageKey;
     cachedRaw = null;
@@ -551,7 +260,7 @@ export function getClubsState(): ClubsState {
           return cachedState;
         }
         cachedRaw = null;
-        cachedState = cloneSeedState();
+        cachedState = createEmptyState();
         return cachedState;
       }
 
@@ -566,18 +275,22 @@ export function getClubsState(): ClubsState {
         return cachedState;
       }
     } catch {
-      // Fall through to seeded fallback on malformed data
+      // Fall through to clean empty fallback on malformed storage
     }
   }
 
   if (cachedState === null) {
-    cachedState = cloneSeedState();
+    cachedState = createEmptyState();
   }
   return cachedState;
 }
 
+export function hydrateClubsState(nextState: ClubsState): ClubsState {
+  return persistState(nextState);
+}
+
 export function resetClubsState(): ClubsState {
-  const fresh = cloneSeedState();
+  const fresh = createEmptyState();
   cachedRaw = null;
   cachedState = fresh;
   const storageKey = getUserScopedStorageKey(CLUBS_STORAGE_KEY);
@@ -587,7 +300,7 @@ export function resetClubsState(): ClubsState {
     try {
       storage.removeItem(storageKey);
     } catch {
-      // Ignore storage removal errors
+      // Ignore storage cleanup errors
     }
   }
   notifySubscribers();
@@ -602,7 +315,7 @@ export function isCommentSpoilerProtected(
 }
 
 export function getClubMilestoneProgress(
-  club: Pick<BookClub, "milestones">,
+  club: BookClub,
   memberId: string = CURRENT_MEMBER_ID
 ): { completedCount: number; totalMilestones: number; percentage: number } {
   const totalMilestones = club.milestones.length;
@@ -612,51 +325,57 @@ export function getClubMilestoneProgress(
   const completedCount = club.milestones.filter((milestone) =>
     milestone.completedByMemberIds.includes(memberId)
   ).length;
-  const percentage = Math.round((completedCount / totalMilestones) * 100);
-  return { completedCount, totalMilestones, percentage };
+  return {
+    completedCount,
+    totalMilestones,
+    percentage: Math.round((completedCount / totalMilestones) * 100),
+  };
 }
 
 export function createDefaultMilestones(totalChapters: number): ClubMilestone[] {
-  const safeChapters = Math.max(1, Math.round(totalChapters));
-  if (safeChapters <= 2) {
+  const safeTotal = Math.max(1, Math.round(totalChapters || 12));
+  if (safeTotal <= 4) {
     return [
       {
         id: nextGeneratedId("ms"),
-        label: "Complete Volume",
-        chapterRange: safeChapters === 1 ? "Chapter 1" : "Chapters 1-2",
+        label: "First half check-in",
+        chapterRange: `Chapters 1-${Math.max(1, Math.ceil(safeTotal / 2))}`,
         targetDate: "Week 1",
+        completedByMemberIds: [],
+      },
+      {
+        id: nextGeneratedId("ms"),
+        label: "Final closing circle",
+        chapterRange: `Chapters ${Math.max(1, Math.ceil(safeTotal / 2) + 1)}-${safeTotal}`,
+        targetDate: "Week 2",
         completedByMemberIds: [],
       },
     ];
   }
 
-  const firstEnd = Math.max(1, Math.floor(safeChapters / 3));
-  const secondEnd = Math.max(firstEnd + 1, Math.floor((safeChapters * 2) / 3));
-
-  const formatRange = (start: number, end: number) =>
-    start === end ? `Chapter ${start}` : `Chapters ${start}-${end}`;
-
+  const firstEnd = Math.max(2, Math.floor(safeTotal / 3));
+  const secondEnd = Math.max(firstEnd + 2, Math.floor((safeTotal * 2) / 3));
   return [
     {
       id: nextGeneratedId("ms"),
-      label: "Opening Chapters",
-      chapterRange: formatRange(1, firstEnd),
+      label: "Opening Act",
+      chapterRange: `Chapters 1-${firstEnd}`,
       targetDate: "Week 1",
       completedByMemberIds: [],
     },
     {
       id: nextGeneratedId("ms"),
-      label: "Middle Turning",
-      chapterRange: formatRange(firstEnd + 1, Math.min(secondEnd, safeChapters)),
+      label: "Middle Movement",
+      chapterRange: `Chapters ${firstEnd + 1}-${secondEnd}`,
       targetDate: "Week 2",
       completedByMemberIds: [],
     },
-    ...(secondEnd < safeChapters
+    ...(secondEnd < safeTotal
       ? [
           {
             id: nextGeneratedId("ms"),
-            label: "Final Reading",
-            chapterRange: formatRange(secondEnd + 1, safeChapters),
+            label: "Closing Pages",
+            chapterRange: `Chapters ${secondEnd + 1}-${safeTotal}`,
             targetDate: "Week 3",
             completedByMemberIds: [],
           },
@@ -672,7 +391,7 @@ export function toggleClubMembership(clubId: string): ClubsState {
     const nextJoined = !club.joined;
     const nextMemberCount = nextJoined
       ? club.memberCount + 1
-      : Math.max(1, club.memberCount - 1);
+      : Math.max(0, club.memberCount - 1);
     return {
       ...club,
       joined: nextJoined,
@@ -735,18 +454,18 @@ export function toggleClubMilestone(
 }
 
 export function createBookClub(input: CreateBookClubInput): BookClub {
-  const current = getClubsState();
-  const safeTotalChapters = Math.max(
-    1,
-    Math.min(500, Number.isFinite(input.totalChapters) ? Math.round(input.totalChapters) : 12)
-  );
-  const clubId = nextGeneratedId("club");
+  const cleanName = input.name.trim();
+  const cleanTitle = input.bookTitle.trim();
+  if (!cleanName || !cleanTitle) {
+    throw new Error("Club name and book title are required.");
+  }
 
+  const safeTotalChapters = Math.max(1, Math.min(200, Math.round(input.totalChapters || 12)));
   const milestones: ClubMilestone[] =
     input.milestones && input.milestones.length > 0
       ? input.milestones.map((ms) => ({
           id: nextGeneratedId("ms"),
-          label: ms.label.trim() || "Reading Checkpoint",
+          label: ms.label.trim() || "Reading Milestone",
           chapterRange: ms.chapterRange.trim() || `Chapters 1-${safeTotalChapters}`,
           targetDate: ms.targetDate.trim() || "Upcoming",
           completedByMemberIds: [],
@@ -754,104 +473,110 @@ export function createBookClub(input: CreateBookClubInput): BookClub {
       : createDefaultMilestones(safeTotalChapters);
 
   const newClub: BookClub = {
-    id: clubId,
-    name: input.name.trim() || "Untitled Salon",
-    tagline:
-      input.tagline?.trim() ||
-      "Shared reading pace with chapter-gated spoiler protection.",
-    bookTitle: input.bookTitle.trim() || "Untitled Volume",
+    id: input.id || nextGeneratedId("club"),
+    name: cleanName,
+    tagline: input.tagline?.trim() || "Synchronized buddy read with chapter-gated notes.",
+    bookTitle: cleanTitle,
     bookAuthor: input.bookAuthor.trim() || "Unknown Author",
-    linkedBookId: input.linkedBookId?.trim() || undefined,
-    coverUrl: input.coverUrl?.trim() || undefined,
+    linkedBookId: input.linkedBookId,
+    coverUrl: input.coverUrl,
     memberCount: 1,
     joined: true,
+    isOwner: true,
+    isPublic: input.isPublic ?? true,
+    inviteCode: input.inviteCode,
     userCurrentChapter: 0,
     totalChapters: safeTotalChapters,
-    nextMeetingLabel: input.nextMeetingLabel?.trim() || "Thursday, 19:00 UTC",
+    nextMeetingLabel: input.nextMeetingLabel?.trim() || "Open discussion",
     milestones,
     threads: [],
   };
 
+  const current = getClubsState();
   persistState({
-    ...current,
     clubs: [newClub, ...current.clubs],
+    activities: [
+      {
+        id: nextGeneratedId("act"),
+        friendName: "You",
+        friendHandle: "reader",
+        actionType: "milestone",
+        bookTitle: cleanTitle,
+        bookAuthor: newClub.bookAuthor,
+        excerpt: `Opened buddy read: ${cleanName}`,
+        createdAt: new Date().toISOString(),
+        likedByMe: false,
+      },
+      ...current.activities,
+    ],
   });
 
   return newClub;
 }
 
-export function addClubThread(
-  clubId: string,
-  input: AddClubThreadInput
-): ClubThread | null {
-  const trimmedTitle = input.title.trim();
-  if (!trimmedTitle) return null;
+export function deleteBookClub(clubId: string): ClubsState {
+  const current = getClubsState();
+  return persistState({
+    ...current,
+    clubs: current.clubs.filter((club) => club.id !== clubId),
+  });
+}
+
+export function addClubThread(clubId: string, input: AddClubThreadInput): ClubThread | null {
+  const title = input.title.trim();
+  const initialBody = (input.initialBody ?? "").trim();
+  if (!title || !initialBody) {
+    return null;
+  }
 
   const current = getClubsState();
   const targetClub = current.clubs.find((club) => club.id === clubId);
   if (!targetClub) return null;
 
-  const clampedChapter = Math.max(
+  const safeChapter = Math.max(
     1,
-    Math.min(
-      targetClub.totalChapters,
-      Number.isFinite(input.chapterNumber) ? Math.round(input.chapterNumber) : 1
-    )
+    Math.min(targetClub.totalChapters, Math.round(input.chapterNumber || 1))
   );
-  const cleanPage =
-    input.pageNumber !== undefined &&
-    Number.isFinite(input.pageNumber) &&
-    input.pageNumber > 0
+  const safePage =
+    typeof input.pageNumber === "number" && input.pageNumber > 0
       ? Math.round(input.pageNumber)
       : undefined;
-
-  const createdAt = new Date().toISOString();
+  const nowIso = new Date().toISOString();
+  const threadId = input.id || nextGeneratedId("thread");
   const authorName = input.authorName?.trim() || "You";
-  const authorHandle = input.authorHandle?.trim() || "@reader";
-  const initialBody = input.initialBody?.trim();
+  const authorHandle = input.authorHandle?.trim() || "reader";
 
-  const comments: ClubComment[] = initialBody
-    ? [
-        {
-          id: nextGeneratedId("cmt"),
-          authorName,
-          authorHandle,
-          chapterNumber: clampedChapter,
-          pageNumber: cleanPage,
-          hasSpoiler: Boolean(input.hasSpoiler),
-          body: initialBody,
-          createdAt,
-          isOwn: true,
-        },
-      ]
-    : [];
-
-  const newThread: ClubThread = {
-    id: nextGeneratedId("thread"),
+  const createdThread: ClubThread = {
+    id: threadId,
     clubId,
-    title: trimmedTitle,
-    chapterNumber: clampedChapter,
-    pageNumber: cleanPage,
+    title,
+    chapterNumber: safeChapter,
+    pageNumber: safePage,
     authorName,
-    createdAt,
-    comments,
+    createdAt: nowIso,
+    comments: [
+      {
+        id: nextGeneratedId("comment"),
+        authorName,
+        authorHandle,
+        chapterNumber: safeChapter,
+        pageNumber: safePage,
+        hasSpoiler: Boolean(input.hasSpoiler),
+        body: initialBody,
+        createdAt: nowIso,
+        isOwn: true,
+      },
+    ],
   };
-
-  const nextClubs = current.clubs.map((club) =>
-    club.id === clubId
-      ? {
-          ...club,
-          threads: [newThread, ...club.threads],
-        }
-      : club
-  );
 
   persistState({
     ...current,
-    clubs: nextClubs,
+    clubs: current.clubs.map((club) =>
+      club.id === clubId ? { ...club, threads: [createdThread, ...club.threads] } : club
+    ),
   });
 
-  return newThread;
+  return createdThread;
 }
 
 export function addThreadComment(
@@ -859,60 +584,48 @@ export function addThreadComment(
   threadId: string,
   input: AddThreadCommentInput
 ): ClubComment | null {
-  const trimmedBody = input.body.trim();
-  if (!trimmedBody) return null;
+  const body = input.body.trim();
+  if (!body) return null;
 
   const current = getClubsState();
   const targetClub = current.clubs.find((club) => club.id === clubId);
-  if (!targetClub) return null;
+  const targetThread = targetClub?.threads.find((thread) => thread.id === threadId);
+  if (!targetClub || !targetThread) return null;
 
-  const targetThread = targetClub.threads.find((thread) => thread.id === threadId);
-  if (!targetThread) return null;
-
-  const clampedChapter = Math.max(
+  const safeChapter = Math.max(
     1,
-    Math.min(
-      targetClub.totalChapters,
-      Number.isFinite(input.chapterNumber) ? Math.round(input.chapterNumber) : 1
-    )
+    Math.min(targetClub.totalChapters, Math.round(input.chapterNumber || targetThread.chapterNumber))
   );
-  const cleanPage =
-    input.pageNumber !== undefined &&
-    Number.isFinite(input.pageNumber) &&
-    input.pageNumber > 0
+  const safePage =
+    typeof input.pageNumber === "number" && input.pageNumber > 0
       ? Math.round(input.pageNumber)
       : undefined;
 
   const newComment: ClubComment = {
-    id: nextGeneratedId("cmt"),
+    id: input.id || nextGeneratedId("comment"),
     authorName: input.authorName?.trim() || "You",
-    authorHandle: input.authorHandle?.trim() || "@reader",
-    chapterNumber: clampedChapter,
-    pageNumber: cleanPage,
+    authorHandle: input.authorHandle?.trim() || "reader",
+    chapterNumber: safeChapter,
+    pageNumber: safePage,
     hasSpoiler: Boolean(input.hasSpoiler),
-    body: trimmedBody,
+    body,
     createdAt: new Date().toISOString(),
     isOwn: input.isOwn ?? true,
   };
 
-  const nextClubs = current.clubs.map((club) => {
-    if (club.id !== clubId) return club;
-    return {
-      ...club,
-      threads: club.threads.map((thread) =>
-        thread.id === threadId
-          ? {
-              ...thread,
-              comments: [...thread.comments, newComment],
-            }
-          : thread
-      ),
-    };
-  });
-
   persistState({
     ...current,
-    clubs: nextClubs,
+    clubs: current.clubs.map((club) => {
+      if (club.id !== clubId) return club;
+      return {
+        ...club,
+        threads: club.threads.map((thread) =>
+          thread.id === threadId
+            ? { ...thread, comments: [...thread.comments, newComment] }
+            : thread
+        ),
+      };
+    }),
   });
 
   return newComment;
@@ -921,12 +634,7 @@ export function addThreadComment(
 export function toggleActivityLike(activityId: string): ClubsState {
   const current = getClubsState();
   const nextActivities = current.activities.map((item) =>
-    item.id === activityId
-      ? {
-          ...item,
-          likedByMe: !item.likedByMe,
-        }
-      : item
+    item.id === activityId ? { ...item, likedByMe: !item.likedByMe } : item
   );
 
   return persistState({
@@ -937,40 +645,31 @@ export function toggleActivityLike(activityId: string): ClubsState {
 
 export function subscribeClubsState(cb: () => void): () => void {
   listeners.add(cb);
-
-  if (typeof window === "undefined") {
-    return () => {
-      listeners.delete(cb);
+  if (typeof window !== "undefined") {
+    const onStorage = (event: StorageEvent) => {
+      if (
+        event.key === getUserScopedStorageKey(CLUBS_STORAGE_KEY) ||
+        event.key === null
+      ) {
+        cachedRaw = null;
+        cachedState = null;
+        cb();
+      }
     };
-  }
-
-  const handleStorage = (event: StorageEvent) => {
-    if (event.key === getUserScopedStorageKey(CLUBS_STORAGE_KEY) || event.key === null) {
+    const onScopeChange = () => {
       cachedRaw = null;
       cachedState = null;
       cb();
-    }
-  };
-
-  const handleScopeChange = () => {
-    cachedRaw = null;
-    cachedState = null;
-    cachedStorageKey = getUserScopedStorageKey(CLUBS_STORAGE_KEY);
-    cb();
-  };
-
-  const handleCustomEvent = () => {
-    cb();
-  };
-
-  window.addEventListener("storage", handleStorage);
-  window.addEventListener(CLUBS_UPDATED_EVENT, handleCustomEvent);
-  window.addEventListener(LOCAL_USER_SCOPE_EVENT, handleScopeChange);
-
+    };
+    window.addEventListener("storage", onStorage);
+    window.addEventListener(LOCAL_USER_SCOPE_EVENT, onScopeChange);
+    return () => {
+      listeners.delete(cb);
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener(LOCAL_USER_SCOPE_EVENT, onScopeChange);
+    };
+  }
   return () => {
     listeners.delete(cb);
-    window.removeEventListener("storage", handleStorage);
-    window.removeEventListener(CLUBS_UPDATED_EVENT, handleCustomEvent);
-    window.removeEventListener(LOCAL_USER_SCOPE_EVENT, handleScopeChange);
   };
 }

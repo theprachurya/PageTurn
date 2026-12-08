@@ -477,7 +477,10 @@ export function FocusTimer({
 
         {/* Responsive SVG Progress Ring + Tabular Readout */}
         <div className="flex flex-col items-center justify-center">
-          <div className="relative flex size-56 sm:size-64 items-center justify-center">
+          <div
+            data-running={isRunning ? "true" : "false"}
+            className="pt-focus-pulse relative flex size-56 sm:size-64 items-center justify-center"
+          >
             <svg
               viewBox={`0 0 ${svgSize} ${svgSize}`}
               aria-hidden="true"

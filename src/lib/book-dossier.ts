@@ -133,6 +133,26 @@ export function updateBookDossier(
   return next;
 }
 
+export function hydrateBookDossier(
+  bookId: string,
+  patch: Partial<Omit<BookDossierRecord, "bookId" | "updatedAt">>
+): BookDossierRecord {
+  const map = readStorageMap();
+  const current = map[bookId] ?? {
+    bookId,
+    updatedAt: new Date().toISOString(),
+  };
+  const next: BookDossierRecord = {
+    ...current,
+    ...patch,
+    bookId,
+    updatedAt: new Date().toISOString(),
+  };
+  map[bookId] = next;
+  writeStorageMap(map);
+  return next;
+}
+
 export function resolveEffectiveStatus(
   remoteStatus: BookStatus | string | null | undefined,
   dossier?: BookDossierRecord | null
@@ -205,29 +225,4 @@ export function subscribeBookDossiers(onChange: () => void): () => void {
     window.removeEventListener(DOSSIER_EVENT, onChange);
     window.removeEventListener(LOCAL_USER_SCOPE_EVENT, onChange);
   };
-}
-
-export function getSeededCommunityNotes(bookTitle: string): BookReviewEntry[] {
-  return [
-    {
-      id: "community-1",
-      authorName: "Clara Vance",
-      authorHandle: "@claravance",
-      rating: 5,
-      body: `The pacing in ${bookTitle || "this volume"} rewards slow, attentive evenings. Notice how recurring motifs anchor the middle chapters without rushing the prose.`,
-      hasSpoiler: false,
-      chapterLabel: "Chapters 1 to 4",
-      createdAt: "2026-10-14T18:20:00.000Z",
-    },
-    {
-      id: "community-2",
-      authorName: "Julian Mercer",
-      authorHandle: "@jmercer",
-      rating: 4,
-      body: "The final chapter reframes the opening epigraph completely, revealing that the narrator withheld the decisive letter until the very last conversation.",
-      hasSpoiler: true,
-      chapterLabel: "Final Chapter",
-      createdAt: "2026-11-02T21:10:00.000Z",
-    },
-  ];
 }

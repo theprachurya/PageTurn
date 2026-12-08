@@ -11,6 +11,7 @@ import { ProgressRing } from "@/components/ui/progress-ring";
 import {
   type YearlyChallengeSummary,
 } from "@/lib/chronicle-helpers";
+import { saveCloudYearlyGoal } from "@/app/actions/profile.actions";
 import {
   saveStoredYearlyGoal,
 } from "@/lib/yearly-goal-store";
@@ -101,6 +102,7 @@ export function ReadingChallengeRing({
         .upsert({ id: user.id, daily_goal_minutes: nextDaily });
 
       if (error) throw error;
+      void saveCloudYearlyGoal(nextYearly).catch(() => {});
 
       onGoalsUpdated({
         yearlyBookGoal: nextYearly,
