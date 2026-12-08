@@ -15,12 +15,12 @@ import {
   Trash2,
 } from "lucide-react";
 import type { BookStatus } from "@/app/actions/library.actions";
-import type { BookShelf, BookTag } from "@/components/books/book-card";
+import type { BookShelf, BookTag } from "@/types/library";
 import { BookCover } from "@/components/books/book-cover";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Select } from "@/components/ui/field";
+import { Select } from "@/components/ui/input";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import {

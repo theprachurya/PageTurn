@@ -18,7 +18,7 @@ export interface MoodCuratedShelvesProps {
   books: SalonBook[];
 }
 
-type ShelfKey = "all" | "atmospheric" | "weekend" | "favorites";
+type ShelfKey = "all" | "atmospheric" | "weekend" | "classics" | "favorites";
 
 interface CuratedShelfDefinition {
   id: Exclude<ShelfKey, "all">;
@@ -68,11 +68,18 @@ const SHELF_DEFINITIONS: readonly CuratedShelfDefinition[] = [
     ],
   },
   {
+    id: "classics",
+    title: "Essays & Classics",
+    subtitle: "Philosophy, enduring fiction, and historical works worth lingering over.",
+    fallbackSubtitle: "Selected non-fiction and timeless volumes in your catalog.",
+    keywords: ["classic", "essay", "philosophy", "history", "biography", "memoir", "poetry"],
+  },
+  {
     id: "favorites",
-    title: "Community Favorites",
-    subtitle: "Highly rated editions and completed volumes in your study.",
+    title: "Personal Favorites",
+    subtitle: "Highest-rated editions and finished volumes in your library.",
     fallbackSubtitle: "Notable editions and active favorites in your library.",
-    keywords: ["favorite", "essential", "award", "bestseller", "canon", "masterpiece"],
+    keywords: ["favorite", "essential", "canon", "masterpiece", "re-read"],
   },
 ] as const;
 
@@ -80,7 +87,8 @@ const MOOD_PILLS: ReadonlyArray<{ id: ShelfKey; label: string }> = [
   { id: "all", label: "All Shelves" },
   { id: "atmospheric", label: "Atmospheric & Slow" },
   { id: "weekend", label: "Weekend Reads" },
-  { id: "favorites", label: "Community Favorites" },
+  { id: "classics", label: "Essays & Classics" },
+  { id: "favorites", label: "Personal Favorites" },
 ];
 
 function getStatusBadgeMeta(status: ExtendedBookStatus): { label: string; tone: BadgeTone } {
@@ -135,7 +143,16 @@ function scoreBookForShelf(book: SalonBook, shelfId: Exclude<ShelfKey, "all">): 
     return score;
   }
 
-  // Community Favorites
+  if (shelfId === "classics") {
+    let score = keywordHits * 2;
+    if (book.genre && /classic|philosophy|essay|history|poetry|non-?fiction/i.test(book.genre)) {
+      score += 3;
+    }
+    if (book.effectiveStatus === "dnf") score -= 5;
+    return score;
+  }
+
+  // Personal Favorites
   let score = keywordHits;
   if (book.rating >= 4) score += 4 + (book.rating === 5 ? 1 : 0);
   if (book.effectiveStatus === "completed") score += 3;

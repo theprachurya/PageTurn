@@ -21,7 +21,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { BookStatus } from "@/app/actions/library.actions";
-import type { BookShelf, BookTag } from "@/components/books/book-card";
+import type { BookShelf, BookTag } from "@/types/library";
 import { BookCover } from "@/components/books/book-cover";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";

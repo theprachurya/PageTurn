@@ -13,7 +13,7 @@ import {
   Upload,
 } from "lucide-react";
 import { updateReadingStatus, type BookStatus } from "@/app/actions/library.actions";
-import type { BookTag } from "@/components/books/book-card";
+import type { BookTag } from "@/types/library";
 import { BookCover } from "@/components/books/book-cover";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

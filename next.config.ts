@@ -7,5 +7,23 @@ const withSerwist = withSerwistInit({
 });
 
 export default withSerwist({
-  /* other Next.js config options here */
+  async redirects() {
+    return [
+      {
+        source: "/home",
+        destination: "/shelf",
+        permanent: false,
+      },
+      {
+        source: "/stats",
+        destination: "/chronicle",
+        permanent: false,
+      },
+      {
+        source: "/history",
+        destination: "/chronicle",
+        permanent: false,
+      },
+    ];
+  },
 });

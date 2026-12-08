@@ -16,7 +16,7 @@ import {
   updateReadingStatus,
   type BookStatus,
 } from "@/app/actions/library.actions";
-import type { BookShelf, BookTag } from "@/components/books/book-card";
+import type { BookShelf, BookTag } from "@/types/library";
 import {
   CustomShelvesDrawer,
   type CustomShelfRecord,
@@ -51,6 +51,7 @@ import { removeCachedEpub } from "@/lib/epub-cache";
 import { purgeBookOfflineData } from "@/lib/offline-queue";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "@/lib/toast";
+import { withViewTransition } from "@/lib/ui/view-transition";
 
 type VaultViewMode = "grid" | "shelf" | "table";
 type VaultStatusFilter = "all" | ExtendedBookStatus;
@@ -767,7 +768,7 @@ export default function LibraryPage() {
             ariaLabel="Vault view mode"
             size="sm"
             value={viewMode}
-            onValueChange={setStoredVaultView}
+            onValueChange={(nextView) => withViewTransition(() => setStoredVaultView(nextView))}
             options={VIEW_MODE_OPTIONS}
           />
         </div>

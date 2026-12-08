@@ -49,7 +49,12 @@ import {
 } from "@/lib/offline-queue";
 import { createClient } from "@/lib/supabase/client";
 import {
+  fetchCloudProfileState,
+  saveCloudYearlyGoal,
+} from "@/app/actions/profile.actions";
+import {
   getStoredYearlyGoal,
+  hydrateStoredYearlyGoal,
   saveStoredYearlyGoal,
   subscribeStoredYearlyGoal,
 } from "@/lib/yearly-goal-store";
@@ -171,18 +176,28 @@ export default function SettingsPage() {
 
         setEmail(user.email || "");
 
-        const [{ data: profile }] = await Promise.all([
+        const [{ data: profile }, cloudProfile] = await Promise.all([
           supabase
             .from("profiles")
             .select("daily_goal_minutes")
             .eq("id", user.id)
             .maybeSingle(),
+          fetchCloudProfileState().catch(
+            (): { supported: boolean; profile: null; yearlyBookGoal?: number } => ({
+              supported: false,
+              profile: null,
+            })
+          ),
           refreshOfflineTelemetry(),
         ]);
 
         if (ignore) return;
         if (profile && typeof profile.daily_goal_minutes === "number") {
           setDailyGoal(profile.daily_goal_minutes);
+        }
+        if (cloudProfile.supported && typeof cloudProfile.yearlyBookGoal === "number") {
+          const syncedGoal = hydrateStoredYearlyGoal(cloudProfile.yearlyBookGoal);
+          setYearlyGoalInput(String(syncedGoal));
         }
       } catch (err) {
         console.error("Failed to load settings:", err);
@@ -242,6 +257,7 @@ export default function SettingsPage() {
         .upsert({ id: user.id, daily_goal_minutes: dailyGoal });
 
       if (error) throw error;
+      void saveCloudYearlyGoal(savedYearly).catch(() => {});
 
       setGoalsSaved(true);
       toast.success("Reading goals updated");

@@ -342,7 +342,7 @@ export function BookMarginaliaList({
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
               <p className="pt-small-caps text-[length:var(--step--1)] font-medium text-[var(--ink-3)]">
-                Annotations &amp; Placeholders
+                Annotations &amp; Bookmarks
               </p>
               <CardTitle id={headingId} as="h2" className="text-[length:var(--step-2)]">
                 Marginalia &amp; Bookmarks

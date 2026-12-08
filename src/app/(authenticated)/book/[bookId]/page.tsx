@@ -5,6 +5,12 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, BookOpenText, Pencil } from "lucide-react";
 import {
+  createCloudBookReview,
+  deleteCloudBookReview,
+  fetchCloudBookDossier,
+  syncBookDossierMeta,
+} from "@/app/actions/dossier.actions";
+import {
   deleteBook,
   updateReadingStatus,
   type BookMetadata,
@@ -30,7 +36,7 @@ import {
   BookReviewsSection,
   type BookReviewDraft,
 } from "@/components/book/book-reviews-section";
-import type { BookShelf, BookTag } from "@/components/books/book-card";
+import type { BookShelf, BookTag } from "@/types/library";
 import { EditBookMetadataDialog } from "@/components/library/edit-book-metadata-dialog";
 import { ManageCollectionsDialog } from "@/components/library/manage-collections-dialog";
 import { Button } from "@/components/ui/button";
@@ -42,6 +48,7 @@ import { SkeletonBlock, SkeletonCover, SkeletonLine } from "@/components/ui/skel
 import { appEvents } from "@/lib/app-events";
 import {
   getBookDossier,
+  hydrateBookDossier,
   resolveEffectiveStatus,
   resolveTotalPages,
   subscribeBookDossiers,
@@ -433,7 +440,16 @@ export default function BookDossierPage() {
     });
     setLoading(false);
 
-    await loadMarginalia(bookId);
+    await Promise.all([
+      loadMarginalia(bookId),
+      fetchCloudBookDossier(bookId)
+        .then((res) => {
+          if (res.supported && res.patch) {
+            setDossier(hydrateBookDossier(bookId, res.patch));
+          }
+        })
+        .catch(() => {}),
+    ]);
   }, [bookId, loadMarginalia]);
 
   useEffect(() => {
@@ -467,6 +483,7 @@ export default function BookDossierPage() {
       if (nextStatus === "dnf") {
         const updated = updateBookDossier(book.book_id, { dnf: true });
         setDossier(updated);
+        void syncBookDossierMeta(book.book_id, { dnf: true }).catch(() => {});
         toast.success("Marked as Did Not Finish");
         return;
       }
@@ -515,6 +532,7 @@ export default function BookDossierPage() {
     if (!book) return;
     const next = updateBookDossier(book.book_id, { rating: nextRating });
     setDossier(next);
+    void syncBookDossierMeta(book.book_id, { rating: nextRating }).catch(() => {});
     toast.success(nextRating > 0 ? `Rated ${nextRating} of 5 stars` : "Rating cleared");
   };
 
@@ -664,6 +682,13 @@ export default function BookDossierPage() {
       genre: editionGenre.trim() || undefined,
     });
     setDossier(updated);
+    void syncBookDossierMeta(book.book_id, {
+      pagesTotal: parsedPages ?? null,
+      publisher: editionPublisher.trim(),
+      publishedYear: editionYear.trim(),
+      isbn: editionIsbn.trim(),
+      genre: editionGenre.trim(),
+    }).catch(() => {});
     setEditionModalOpen(false);
     toast.success("Edition metadata saved");
   };
@@ -787,6 +812,24 @@ export default function BookDossierPage() {
       reviews: [newReview, ...(dossier.reviews ?? [])],
     });
     setDossier(next);
+    void createCloudBookReview(book.book_id, {
+      rating: draft.rating,
+      chapterLabel: draft.chapterLabel,
+      body: draft.body,
+      hasSpoiler: draft.hasSpoiler,
+    })
+      .then((res) => {
+        if (res.supported && res.review) {
+          const synced = [
+            res.review,
+            ...(getBookDossier(book.book_id).reviews ?? []).filter(
+              (entry) => entry.id !== newReview.id
+            ),
+          ];
+          setDossier(hydrateBookDossier(book.book_id, { reviews: synced }));
+        }
+      })
+      .catch(() => {});
     toast.success("Reflection saved to dossier");
   };
 
@@ -795,6 +838,7 @@ export default function BookDossierPage() {
     const nextReviews = (dossier.reviews ?? []).filter((entry) => entry.id !== reviewId);
     const next = updateBookDossier(book.book_id, { reviews: nextReviews });
     setDossier(next);
+    void deleteCloudBookReview(reviewId).catch(() => {});
     toast.success("Reflection removed");
   };
 

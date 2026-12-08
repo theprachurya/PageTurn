@@ -10,6 +10,10 @@ import { Input, Textarea } from "@/components/ui/input";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { Tabs, type TabOption } from "@/components/ui/tabs";
 import { formatQuoteCitation } from "@/lib/export-markdown";
+import {
+  deleteCloudPinnedQuote,
+  saveCloudPinnedQuote,
+} from "@/app/actions/profile.actions";
 import { pinQuote, unpinQuote, type PinnedQuote } from "@/lib/profile-store";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -99,13 +103,15 @@ export function PinnedQuotes({ quotes, highlights, className }: PinnedQuotesProp
 
   const handlePinHighlight = (hl: SavedHighlightOption) => {
     if (isHighlightAlreadyPinned(hl)) return;
-    pinQuote({
+    const input = {
       text: hl.text,
       bookTitle: hl.bookTitle,
       author: hl.bookAuthor ?? "Unknown Author",
       note: hl.note ?? undefined,
       sourceHighlightId: hl.id,
-    });
+    };
+    pinQuote(input);
+    void saveCloudPinnedQuote(input).catch(() => {});
     toast.success("Passage pinned to your Study");
     setModalOpen(false);
   };
@@ -128,17 +134,19 @@ export function PinnedQuotes({ quotes, highlights, className }: PinnedQuotesProp
     }
 
     const beforeCount = quotes.length;
-    const nextState = pinQuote({
+    const input = {
       text,
       bookTitle,
       author: author || "Unknown Author",
       note: customNote.trim() || undefined,
-    });
+    };
+    const nextState = pinQuote(input);
 
     if (nextState.pinnedQuotes.length === beforeCount) {
       setFormError("That exact passage from this book is already pinned.");
       return;
     }
+    void saveCloudPinnedQuote(input).catch(() => {});
 
     toast.success("Passage pinned to your Study");
     setModalOpen(false);
@@ -167,6 +175,7 @@ export function PinnedQuotes({ quotes, highlights, className }: PinnedQuotesProp
 
   const handleUnpin = (quote: PinnedQuote) => {
     unpinQuote(quote.id);
+    void deleteCloudPinnedQuote(quote.id).catch(() => {});
     toast.success("Quote removed from Study");
   };
 

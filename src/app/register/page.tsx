@@ -17,9 +17,9 @@ export default function RegisterPage() {
       title="Create your study"
       subtitle="Build a personal EPUB library with offline storage, focus sessions, and portable Markdown notes."
       quote={{
-        text: "White space is not absence; it is the hinge on which attention turns.",
-        author: "Henrik Lind",
-        source: "Notes on Paper & Proportion",
+        text: "A good book is the precious lifeblood of a master spirit, embalmed and treasured up on purpose to a life beyond life.",
+        author: "John Milton",
+        source: "Areopagitica (1644)",
       }}
     >
       <EditorialAuthForm mode="register" />

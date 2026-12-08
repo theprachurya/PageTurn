@@ -312,6 +312,20 @@ export function resetProfileState(): ReaderProfileState {
   return fresh;
 }
 
+export function hydrateProfileState(
+  patch: Partial<ReaderProfileState>
+): ReaderProfileState {
+  const current = getProfileState();
+  return persistState({
+    ...current,
+    ...patch,
+    pinnedBookIds: patch.pinnedBookIds
+      ? sanitizeBookIds(patch.pinnedBookIds)
+      : current.pinnedBookIds,
+    pinnedQuotes: patch.pinnedQuotes ?? current.pinnedQuotes,
+  });
+}
+
 export function updateProfileIdentity(
   patch: Partial<ProfileIdentity>
 ): ReaderProfileState {

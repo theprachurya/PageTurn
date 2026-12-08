@@ -21,6 +21,10 @@ import {
   Settings,
   TrendingUp,
 } from "lucide-react";
+import {
+  fetchCloudProfileState,
+  saveCloudProfileIdentity,
+} from "@/app/actions/profile.actions";
 import { getStats, type StatsData } from "@/app/actions/stats.actions";
 import {
   PinnedQuotes,
@@ -49,6 +53,7 @@ import { formatHoursMinutes } from "@/lib/chronicle-helpers";
 import {
   getProfileState,
   getServerProfileState,
+  hydrateProfileState,
   subscribeProfileState,
   updateProfileIdentity,
 } from "@/lib/profile-store";
@@ -312,8 +317,14 @@ export default function ProfilePage() {
   }, []);
 
   const refreshStudyData = useCallback(async () => {
-    const payload = await fetchStudyPayload();
+    const [payload, cloudProfile] = await Promise.all([
+      fetchStudyPayload(),
+      fetchCloudProfileState().catch(() => ({ supported: false, profile: null })),
+    ]);
     applyStudyPayload(payload);
+    if (cloudProfile.supported && cloudProfile.profile) {
+      hydrateProfileState(cloudProfile.profile);
+    }
   }, [applyStudyPayload]);
 
   useEffect(() => {
@@ -321,9 +332,15 @@ export default function ProfilePage() {
 
     async function run() {
       try {
-        const payload = await fetchStudyPayload();
+        const [payload, cloudProfile] = await Promise.all([
+          fetchStudyPayload(),
+          fetchCloudProfileState().catch(() => ({ supported: false, profile: null })),
+        ]);
         if (!cancelled) {
           applyStudyPayload(payload);
+          if (cloudProfile.supported && cloudProfile.profile) {
+            hydrateProfileState(cloudProfile.profile);
+          }
         }
       } catch (err) {
         console.error("Failed to load Reader's Study profile:", err);
@@ -374,12 +391,18 @@ export default function ProfilePage() {
 
   const handleSaveIdentity = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    updateProfileIdentity({
+    const updated = updateProfileIdentity({
       displayName: draftName,
       handle: draftHandle,
       favoriteGenre: draftGenre,
       bio: draftBio,
     });
+    void saveCloudProfileIdentity({
+      displayName: updated.displayName,
+      handle: updated.handle,
+      favoriteGenre: updated.favoriteGenre,
+      bio: updated.bio,
+    }).catch(() => {});
     setEditingIdentity(false);
     toast.success("Study identity updated");
   };
