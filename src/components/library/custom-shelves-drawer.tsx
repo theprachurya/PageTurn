@@ -147,13 +147,15 @@ export function CustomShelvesDrawer({
     <Sheet
       open={open}
       onClose={onClose}
-      variant="side"
+      variant="responsive"
+      snapPoints={[0.55, 0.92]}
+      initialSnapPoint={0.92}
       title="Custom Shelves"
       description="Create named shelves, filter The Vault, and toggle volumes in or out."
     >
       <div className="space-y-6 py-3">
         <form onSubmit={handleCreateShelf} className="space-y-2">
-          <div className="flex items-end gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-end gap-2">
             <Input
               label="New Shelf"
               surface="subtle"
@@ -161,7 +163,7 @@ export function CustomShelvesDrawer({
               value={newShelfName}
               onChange={(e) => setNewShelfName(e.target.value)}
               disabled={creating}
-              containerClassName="flex-1"
+              containerClassName="min-w-0 flex-1"
             />
             <Button
               type="submit"
@@ -170,6 +172,7 @@ export function CustomShelvesDrawer({
               loading={creating}
               disabled={!newShelfName.trim()}
               icon={<Plus />}
+              className="w-full sm:w-auto shrink-0"
             >
               Create
             </Button>
@@ -257,8 +260,8 @@ export function CustomShelvesDrawer({
                     </div>
 
                     {isConfirming && (
-                      <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] px-3 py-2.5 bg-[var(--bg-surface)] rounded-b-[var(--r-2)]">
-                        <p className="text-xs text-[var(--text-secondary)]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] px-3 py-2.5 bg-[var(--bg-surface)] rounded-b-[var(--r-2)]">
+                        <p className="min-w-0 flex-1 text-xs text-[var(--text-secondary)]">
                           Remove &ldquo;{shelf.name}&rdquo;? Books stay in The Vault.
                         </p>
                         <div className="flex items-center gap-1.5 shrink-0">
@@ -290,9 +293,9 @@ export function CustomShelvesDrawer({
 
         {selectedShelf && books.length > 0 && (
           <div className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h3 className="font-editorial text-[length:var(--step-1)] font-medium text-[var(--text-primary)]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <h3 className="font-editorial text-[length:var(--step-1)] font-medium text-[var(--text-primary)] truncate">
                   Volumes in {selectedShelf.name}
                 </h3>
                 <p className="text-xs text-[var(--text-secondary)]">
@@ -304,7 +307,7 @@ export function CustomShelvesDrawer({
                   aria-label="Choose shelf to organize"
                   value={selectedShelf.id}
                   onChange={(e) => setFocusedShelfId(e.target.value)}
-                  className="rounded-[var(--r-1)] border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
+                  className="w-full sm:w-auto max-w-full rounded-[var(--r-1)] border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-2.5 py-2 sm:py-1.5 text-[length:max(1rem,var(--step--1))] sm:text-xs text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
                 >
                   {shelves.map((s) => (
                     <option key={s.id} value={s.id}>

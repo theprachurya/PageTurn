@@ -171,7 +171,7 @@ export function Sheet({
         "pt-dialog fixed !m-0 !w-screen !max-w-none !overflow-hidden overscroll-contain !p-0",
         "!bottom-0 !left-0 !right-0 !top-auto !h-[var(--sheet-height)] !max-h-[90dvh]",
         "!rounded-t-[var(--r-3)] border border-[var(--border-subtle,var(--hairline))] bg-[var(--bg-surface,var(--surface))] text-[var(--text-primary,var(--ink-1))]",
-        "flex flex-col shadow-[0_-18px_48px_-30px_var(--shadow-color)]",
+        "open:flex open:flex-col shadow-[0_-18px_48px_-30px_var(--shadow-color)]",
         "transition-[height,border-radius,opacity,transform] duration-[var(--dur-2)] [transition-timing-function:var(--ease-paper)] motion-reduce:transition-none",
         "focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[var(--accent-primary,var(--accent))]",
         "forced-colors:border-[ButtonBorder] forced-colors:shadow-none",

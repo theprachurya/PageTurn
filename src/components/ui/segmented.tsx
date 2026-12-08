@@ -133,7 +133,7 @@ export function Segmented<T extends string>({
               "forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-[Highlight]",
               "disabled:pointer-events-none disabled:opacity-45",
               size === "sm"
-                ? "min-h-8 px-2.5 py-1 text-[length:var(--step--1)] [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:px-3"
+                ? "min-h-8 px-2 sm:px-2.5 py-1 text-[length:var(--step--1)] [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:px-2 sm:[@media(pointer:coarse)]:px-3"
                 : "min-h-9 px-3.5 py-1.5 text-[length:var(--step-0)] [@media(pointer:coarse)]:min-h-11",
               isSelected
                 ? "border-[var(--hairline-strong)] bg-[var(--surface)] text-[var(--ink-1)] shadow-[0_1px_2px_var(--shadow-color)] forced-colors:border-[Highlight] forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]"

@@ -256,11 +256,11 @@ function SelectedVolumeDeskCard({
       aria-label={`Selected volume: ${book.title}`}
       className="pt-fade-up border-[var(--hairline-strong)]"
     >
-      <div className="flex flex-col sm:flex-row gap-5 sm:gap-6 items-start">
+      <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 items-start">
         <Link
           href={`/book/${book.book_id}`}
           aria-label={`Open dossier for ${book.title}`}
-          className="w-28 sm:w-32 shrink-0 rounded-[var(--r-2)] shadow-[0_16px_28px_-14px_var(--shadow-color)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+          className="w-24 sm:w-32 shrink-0 rounded-[var(--r-2)] shadow-[0_16px_28px_-14px_var(--shadow-color)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
         >
           <BookCover
             title={book.title}
@@ -352,27 +352,27 @@ function SelectedVolumeDeskCard({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 pt-1">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 pt-1">
             <Link
               href={`/read/${book.book_id}`}
               className={cn(
-                "inline-flex min-h-10 items-center justify-center gap-2 rounded-[var(--r-2)] border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-4 py-2",
+                "inline-flex min-h-10 items-center justify-center gap-2 rounded-[var(--r-2)] border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 sm:px-4 py-2",
                 "[@media(pointer:coarse)]:min-h-11",
-                "text-sm font-semibold text-[var(--accent-ink)] hover:bg-[var(--accent-hover)] hover:border-[var(--accent-hover)] transition-colors",
+                "text-xs sm:text-sm font-semibold text-[var(--accent-ink)] hover:bg-[var(--accent-hover)] hover:border-[var(--accent-hover)] transition-colors",
                 "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]",
                 "forced-colors:border-[ButtonBorder] forced-colors:bg-[Highlight] forced-colors:text-[HighlightText]"
               )}
             >
-              <BookOpen className="size-4" aria-hidden="true" />
+              <BookOpen className="size-4 shrink-0" aria-hidden="true" />
               <span>Open Reader</span>
             </Link>
 
             <Link
               href={`/book/${book.book_id}`}
               className={cn(
-                "inline-flex min-h-10 items-center justify-center rounded-[var(--r-2)] border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-4 py-2",
+                "inline-flex min-h-10 items-center justify-center rounded-[var(--r-2)] border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-3 sm:px-4 py-2",
                 "[@media(pointer:coarse)]:min-h-11",
-                "text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors",
+                "text-xs sm:text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors",
                 "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]",
                 "forced-colors:border-[ButtonBorder]"
               )}

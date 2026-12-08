@@ -56,14 +56,14 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${newsreader.variable} ${jakartaSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${newsreader.variable} ${jakartaSans.variable} ${jetbrainsMono.variable} min-h-full antialiased`}
       suppressHydrationWarning
     >
       <head>
         <meta name="color-scheme" content="light dark" />
         <script dangerouslySetInnerHTML={{ __html: COLOR_SCHEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-full flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[var(--accent-primary)] selection:text-[var(--accent-ink)]">
+      <body className="min-h-dvh flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] selection:bg-[var(--accent-primary)] selection:text-[var(--accent-ink)]">
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>

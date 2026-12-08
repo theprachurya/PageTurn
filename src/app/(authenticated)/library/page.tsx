@@ -681,7 +681,7 @@ export default function LibraryPage() {
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-6 lg:py-10 space-y-6"
+      className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-5 sm:py-6 lg:py-10 space-y-5 sm:space-y-6"
     >
       <DropVeil
         active={isDraggingFile}
@@ -695,7 +695,7 @@ export default function LibraryPage() {
           <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink-3)]">
             The Vault
           </p>
-          <h1 className="font-editorial text-[length:var(--step-4)] font-medium leading-[1.1] tracking-tight text-[var(--text-primary)]">
+          <h1 className="font-editorial text-[length:var(--step-4)] font-medium leading-[1.1] tracking-tight text-[var(--text-primary)] break-words">
             {activeShelf ? activeShelf.name : "Personal Library"}
           </h1>
           <p className="font-mono text-xs text-[var(--text-secondary)] tabular-nums">
@@ -707,17 +707,17 @@ export default function LibraryPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5 w-full sm:w-auto">
           <Button
             variant="standard"
             size="md"
             icon={<Folder />}
             onClick={() => setShelvesDrawerOpen(true)}
-            className="flex-1 sm:flex-initial justify-center"
+            className="min-w-0 w-full sm:w-auto justify-center px-3 sm:px-4 text-[length:var(--step--1)] sm:text-[length:var(--step-0)]"
           >
-            <span>Custom Shelves</span>
+            <span className="truncate">Custom Shelves</span>
             {shelves.length > 0 && (
-              <span className="ml-0.5 rounded-full bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-secondary)] tabular-nums">
+              <span className="ml-0.5 shrink-0 rounded-full bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-secondary)] tabular-nums">
                 {shelves.length}
               </span>
             )}
@@ -729,9 +729,9 @@ export default function LibraryPage() {
             icon={<Upload />}
             loading={importingDrop}
             onClick={() => appEvents.openUploader()}
-            className="flex-1 sm:flex-initial justify-center"
+            className="min-w-0 w-full sm:w-auto justify-center px-3 sm:px-4 text-[length:var(--step--1)] sm:text-[length:var(--step-0)]"
           >
-            {importingDrop ? "Importing..." : "Import EPUB"}
+            <span className="truncate">{importingDrop ? "Importing..." : "Import EPUB"}</span>
           </Button>
         </div>
       </div>
@@ -759,35 +759,39 @@ export default function LibraryPage() {
                   <X className="size-4" aria-hidden="true" />
                 </button>
               ) : (
-                <Kbd aria-hidden="true">/</Kbd>
+                <Kbd className="hidden sm:inline-flex" aria-hidden="true">
+                  /
+                </Kbd>
               )
             }
           />
         </div>
 
-        <div className="flex items-center justify-between md:justify-end gap-3">
+        <div className="flex w-full md:w-auto items-center justify-between md:justify-end gap-3">
           <Segmented
             ariaLabel="Vault view mode"
             size="sm"
             value={viewMode}
             onValueChange={(nextView) => withViewTransition(() => setStoredVaultView(nextView))}
             options={VIEW_MODE_OPTIONS}
+            className="w-full md:w-auto grid grid-cols-3 md:inline-flex"
           />
         </div>
       </div>
 
       {/* Status Tabs, Genre/Tag Pills & Active Shelf Filter */}
-      <div className="space-y-3">
+      <div className="space-y-2.5 sm:space-y-3">
         <div
           role="group"
           aria-label="Filter by reading status"
-          className="flex flex-wrap items-center gap-1.5"
+          className="flex items-center gap-1.5 overflow-x-auto overscroll-x-contain pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:pb-0 sm:flex-wrap sm:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {statusTabItems.map((tab) => (
             <Pill
               key={tab.id}
               active={statusFilter === tab.id}
               onClick={() => setStatusFilter(tab.id)}
+              className="shrink-0 whitespace-nowrap"
             >
               <span>{tab.label}</span>
               <span className="ml-1.5 font-mono text-[11px] opacity-75 tabular-nums">
@@ -798,13 +802,14 @@ export default function LibraryPage() {
         </div>
 
         {(distinctGenres.length > 0 || allUserTags.length > 0 || activeShelf) && (
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto overscroll-x-contain pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:pb-0 sm:flex-wrap sm:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {activeShelf && (
               <Pill
                 active
                 icon={<Folder />}
                 onRemove={() => setActiveShelfId(null)}
                 removeLabel={`Clear shelf filter ${activeShelf.name}`}
+                className="shrink-0 whitespace-nowrap"
               >
                 Shelf: {activeShelf.name}
               </Pill>
@@ -817,6 +822,7 @@ export default function LibraryPage() {
                   key={`genre:${genre}`}
                   active={isActive}
                   onClick={() => setActiveGenre(isActive ? null : genre)}
+                  className="shrink-0 whitespace-nowrap"
                 >
                   {genre}
                 </Pill>
@@ -830,6 +836,7 @@ export default function LibraryPage() {
                   key={`tag:${tag.id}`}
                   active={isActive}
                   onClick={() => setActiveTagId(isActive ? null : tag.id)}
+                  className="shrink-0 whitespace-nowrap"
                   icon={
                     <span
                       className="size-2 rounded-full"
@@ -843,7 +850,7 @@ export default function LibraryPage() {
             })}
 
             {hasActiveFilters && (
-              <Button variant="quiet" size="sm" onClick={resetAllFilters}>
+              <Button variant="quiet" size="sm" onClick={resetAllFilters} className="shrink-0">
                 Clear all
               </Button>
             )}
@@ -855,7 +862,7 @@ export default function LibraryPage() {
       {loading ? (
         <div
           aria-label="Loading volumes"
-          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5"
+          className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-5"
         >
           {Array.from({ length: 10 }).map((_, index) => (
             <div key={index} className="space-y-2.5">

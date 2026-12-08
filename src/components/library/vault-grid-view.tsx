@@ -249,13 +249,13 @@ function VaultBookCard({
     <Card
       variant="surface"
       className={cn(
-        "pt-book-card-container group relative flex flex-col overflow-hidden p-3 sm:p-3.5",
+        "pt-book-card-container group relative flex flex-row min-[480px]:flex-col gap-3.5 min-[480px]:gap-0 overflow-hidden p-3 min-[480px]:p-3.5",
         "transition-[border-color,box-shadow,transform] duration-[var(--dur-2)] [transition-timing-function:var(--ease-paper)]",
         "hover:border-[var(--hairline-strong)] hover:shadow-[0_18px_36px_-22px_var(--shadow-color)]",
         "motion-reduce:transition-none"
       )}
     >
-      <div className="relative">
+      <div className="relative w-24 shrink-0 min-[480px]:w-full">
         <Link
           href={`/book/${book.book_id}`}
           aria-label={`Open dossier for ${book.title}`}
@@ -271,128 +271,128 @@ function VaultBookCard({
             />
           </div>
         </Link>
-
-        <button
-          ref={triggerRef}
-          id={triggerId}
-          type="button"
-          aria-label={`Options for ${book.title}`}
-          aria-haspopup="menu"
-          aria-expanded={menuOpen}
-          aria-controls={menuOpen ? menuId : undefined}
-          onClick={() => {
-            if (menuOpen) closeMenu(false);
-            else openMenu(false);
-          }}
-          onKeyDown={handleTriggerKeyDown}
-          className={cn(
-            "absolute top-2 right-2 z-30 inline-flex h-8 w-8 items-center justify-center rounded-full",
-            "[@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10",
-            "border border-[var(--border-subtle)] bg-[color-mix(in_oklab,var(--bg-surface)_92%,transparent)]",
-            "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]",
-            "shadow-xs backdrop-blur-sm transition-opacity cursor-pointer",
-            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]",
-            "forced-colors:bg-[Canvas] forced-colors:border-[ButtonBorder] forced-colors:focus-visible:outline-[Highlight]",
-            menuOpen
-              ? "opacity-100"
-              : "opacity-95 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 focus-visible:opacity-100"
-          )}
-        >
-          <MoreVertical className="size-4" aria-hidden="true" />
-        </button>
-
-        {menuOpen && (
-          <div
-            ref={menuRef}
-            id={menuId}
-            role="menu"
-            aria-labelledby={triggerId}
-            onKeyDown={handleMenuKeyDown}
-            style={floatingStyle}
-            className={cn(
-              "fixed z-[80] w-52 overflow-y-auto overscroll-contain rounded-[var(--r-2)]",
-              "border border-[var(--hairline-strong)] bg-[var(--bg-surface)] py-1.5 text-[var(--text-primary)]",
-              "shadow-[0_18px_40px_-18px_var(--shadow-color)]",
-              "forced-colors:border-[ButtonBorder] forced-colors:bg-[Canvas]"
-            )}
-          >
-            <div className="px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--ink-3)] border-b border-[var(--border-subtle)] mb-1">
-              Reading Status
-            </div>
-            {STATUS_MENU_OPTIONS.map((item) => {
-              const Icon = item.icon;
-              const isActive = book.effectiveStatus === item.status;
-              return (
-                <button
-                  key={item.status}
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    closeMenu(true);
-                    onUpdateStatus(book.book_id, item.status);
-                  }}
-                  className={cn(
-                    "flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition-colors cursor-pointer",
-                    "focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent-primary)]",
-                    isActive
-                      ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent-primary)]"
-                      : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-                  )}
-                >
-                  <Icon className="size-3.5 shrink-0" aria-hidden="true" />
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-
-            <hr aria-hidden="true" className="my-1 border-[var(--border-subtle)]" />
-
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                closeMenu(false);
-                onEditDetails(book);
-              }}
-              className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent-primary)] transition-colors cursor-pointer"
-            >
-              <Pencil className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>Edit Details</span>
-            </button>
-
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                closeMenu(false);
-                onManageCollections(book);
-              }}
-              className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent-primary)] transition-colors cursor-pointer"
-            >
-              <Folder className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>Tags &amp; Shelves</span>
-            </button>
-
-            <hr aria-hidden="true" className="my-1 border-[var(--border-subtle)]" />
-
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                closeMenu(false);
-                onDeleteBook(book);
-              }}
-              className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-[var(--danger)] hover:bg-[color-mix(in_oklab,var(--danger)_10%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--danger)] transition-colors cursor-pointer"
-            >
-              <Trash2 className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>Remove Book</span>
-            </button>
-          </div>
-        )}
       </div>
 
-      <div className="mt-3 flex flex-1 flex-col gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-1.5">
+      <button
+        ref={triggerRef}
+        id={triggerId}
+        type="button"
+        aria-label={`Options for ${book.title}`}
+        aria-haspopup="menu"
+        aria-expanded={menuOpen}
+        aria-controls={menuOpen ? menuId : undefined}
+        onClick={() => {
+          if (menuOpen) closeMenu(false);
+          else openMenu(false);
+        }}
+        onKeyDown={handleTriggerKeyDown}
+        className={cn(
+          "absolute top-2.5 right-2.5 min-[480px]:top-5 min-[480px]:right-5 z-30 inline-flex h-8 w-8 items-center justify-center rounded-full",
+          "[@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10",
+          "border border-[var(--border-subtle)] bg-[color-mix(in_oklab,var(--bg-surface)_92%,transparent)]",
+          "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]",
+          "shadow-xs backdrop-blur-sm transition-opacity cursor-pointer",
+          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]",
+          "forced-colors:bg-[Canvas] forced-colors:border-[ButtonBorder] forced-colors:focus-visible:outline-[Highlight]",
+          menuOpen
+            ? "opacity-100"
+            : "opacity-95 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 focus-visible:opacity-100"
+        )}
+      >
+        <MoreVertical className="size-4" aria-hidden="true" />
+      </button>
+
+      {menuOpen && (
+        <div
+          ref={menuRef}
+          id={menuId}
+          role="menu"
+          aria-labelledby={triggerId}
+          onKeyDown={handleMenuKeyDown}
+          style={floatingStyle}
+          className={cn(
+            "fixed z-[80] w-52 overflow-y-auto overscroll-contain rounded-[var(--r-2)]",
+            "border border-[var(--hairline-strong)] bg-[var(--bg-surface)] py-1.5 text-[var(--text-primary)]",
+            "shadow-[0_18px_40px_-18px_var(--shadow-color)]",
+            "forced-colors:border-[ButtonBorder] forced-colors:bg-[Canvas]"
+          )}
+        >
+          <div className="px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--ink-3)] border-b border-[var(--border-subtle)] mb-1">
+            Reading Status
+          </div>
+          {STATUS_MENU_OPTIONS.map((item) => {
+            const Icon = item.icon;
+            const isActive = book.effectiveStatus === item.status;
+            return (
+              <button
+                key={item.status}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  closeMenu(true);
+                  onUpdateStatus(book.book_id, item.status);
+                }}
+                className={cn(
+                  "flex w-full items-center gap-2 px-3 py-2 text-left text-xs [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:text-sm transition-colors cursor-pointer",
+                  "focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent-primary)]",
+                  isActive
+                    ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent-primary)]"
+                    : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                )}
+              >
+                <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+
+          <hr aria-hidden="true" className="my-1 border-[var(--border-subtle)]" />
+
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              closeMenu(false);
+              onEditDetails(book);
+            }}
+            className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent-primary)] transition-colors cursor-pointer"
+          >
+            <Pencil className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>Edit Details</span>
+          </button>
+
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              closeMenu(false);
+              onManageCollections(book);
+            }}
+            className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent-primary)] transition-colors cursor-pointer"
+          >
+            <Folder className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>Tags &amp; Shelves</span>
+          </button>
+
+          <hr aria-hidden="true" className="my-1 border-[var(--border-subtle)]" />
+
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              closeMenu(false);
+              onDeleteBook(book);
+            }}
+            className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:text-sm text-[var(--danger)] hover:bg-[color-mix(in_oklab,var(--danger)_10%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--danger)] transition-colors cursor-pointer"
+          >
+            <Trash2 className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>Remove Book</span>
+          </button>
+        </div>
+      )}
+
+      <div className="min-w-0 flex-1 min-[480px]:mt-3 flex flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 pr-11 min-[480px]:pr-0">
           <Badge tone={statusMeta.tone} size="sm">
             {statusMeta.label}
           </Badge>
@@ -529,7 +529,7 @@ export function VaultGridView({
   onDeleteBook,
 }: VaultGridViewProps) {
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5">
+    <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-5">
       {books.map((book) => (
         <VaultBookCard
           key={book.id}

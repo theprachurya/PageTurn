@@ -140,7 +140,7 @@ export function VaultTableView({ books }: VaultTableViewProps) {
               id={`${captionId}-mobile-sort`}
               value={sortColumn}
               onChange={(event) => handleSort(event.target.value as VaultSortColumn)}
-              className="min-h-9 min-w-0 rounded-[var(--r-1)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)]"
+              className="min-h-9 [@media(pointer:coarse)]:min-h-11 min-w-0 max-w-full rounded-[var(--r-1)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1 text-[length:max(1rem,var(--step--1))] sm:text-xs font-medium text-[var(--text-primary)]"
             >
               <option value="date">Recent</option>
               <option value="title">Title</option>
@@ -155,7 +155,7 @@ export function VaultTableView({ books }: VaultTableViewProps) {
               setSortDirection((prev) => (prev === "ascending" ? "descending" : "ascending"))
             }
             aria-label={`Sort direction: ${sortDirection}`}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--r-1)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-primary)] cursor-pointer"
+            className="inline-flex min-h-9 [@media(pointer:coarse)]:min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--r-1)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-primary)] cursor-pointer"
           >
             {sortDirection === "ascending" ? (
               <ArrowUp className="size-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
