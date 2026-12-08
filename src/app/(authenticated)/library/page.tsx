@@ -707,12 +707,13 @@ export default function LibraryPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
           <Button
             variant="standard"
             size="md"
             icon={<Folder />}
             onClick={() => setShelvesDrawerOpen(true)}
+            className="flex-1 sm:flex-initial justify-center"
           >
             <span>Custom Shelves</span>
             {shelves.length > 0 && (
@@ -728,6 +729,7 @@ export default function LibraryPage() {
             icon={<Upload />}
             loading={importingDrop}
             onClick={() => appEvents.openUploader()}
+            className="flex-1 sm:flex-initial justify-center"
           >
             {importingDrop ? "Importing..." : "Import EPUB"}
           </Button>

@@ -580,7 +580,7 @@ export default function ClubsPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
           <Button
             type="button"
             variant="standard"
@@ -591,6 +591,7 @@ export default function ClubsPage() {
               setInviteCodeInput("");
               setInviteModalOpen(true);
             }}
+            className="flex-1 sm:flex-initial justify-center"
           >
             Join with Code
           </Button>
@@ -603,6 +604,7 @@ export default function ClubsPage() {
               resetCreateForm();
               setCreateModalOpen(true);
             }}
+            className="flex-1 sm:flex-initial justify-center"
           >
             Start a Buddy Read
           </Button>

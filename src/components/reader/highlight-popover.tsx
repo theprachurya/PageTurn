@@ -81,7 +81,7 @@ export function HighlightPopover({
   return (
     <div
       style={style}
-      className="pt-toast-enter w-[272px] rounded-[var(--r-3)] border border-[var(--border-subtle)] bg-[color-mix(in_oklab,var(--bg-surface)_96%,transparent)] p-3.5 text-[var(--text-primary)] shadow-[0_14px_34px_-18px_var(--shadow-color)] backdrop-blur-md"
+      className="pt-toast-enter w-[min(272px,calc(100vw-1.5rem))] rounded-[var(--r-3)] border border-[var(--border-subtle)] bg-[color-mix(in_oklab,var(--bg-surface)_96%,transparent)] p-3.5 text-[var(--text-primary)] shadow-[0_14px_34px_-18px_var(--shadow-color)] backdrop-blur-md"
     >
       <div className="flex items-center justify-between mb-3">
         <div className="flex gap-2">

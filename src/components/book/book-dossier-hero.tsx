@@ -482,7 +482,7 @@ export function BookDossierHero({
                 onChange={(event) => setDraftInput(event.target.value)}
                 aria-label={progressUnit === "page" ? "Set current page" : "Set progress percentage"}
                 className={cn(
-                  "min-h-9 w-24 flex-1 rounded-[var(--r-1)] border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-3 py-1.5",
+                  "min-h-10 min-w-0 w-20 sm:w-24 flex-1 rounded-[var(--r-1)] border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-3 py-1.5",
                   "font-mono text-[length:var(--step--1)] text-[var(--text-primary)] tabular-nums",
                   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] focus-visible:border-[var(--accent-primary)]"
                 )}

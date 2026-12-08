@@ -35,10 +35,10 @@ export function TopHeader({
         "forced-colors:bg-[Canvas] forced-colors:border-[ButtonBorder]"
       )}
     >
-      <div className="mx-auto flex h-14 w-full max-w-full items-center justify-between gap-2 px-3 sm:px-5">
+      <div className="mx-auto flex h-14 w-full max-w-full items-center justify-between gap-1.5 px-2.5 sm:px-5">
         <Link
           href="/shelf"
-          className="inline-flex min-h-11 min-w-0 items-center gap-2.5 rounded-[var(--r-2)] pr-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] forced-colors:focus-visible:outline-[Highlight]"
+          className="inline-flex min-h-10 sm:min-h-11 min-w-0 items-center gap-2 rounded-[var(--r-2)] pr-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] forced-colors:focus-visible:outline-[Highlight]"
         >
           <span
             aria-hidden="true"
@@ -58,7 +58,7 @@ export function TopHeader({
             aria-label="Search books and commands"
             title="Search (Cmd+K)"
             className={cn(
-              "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--r-2)] cursor-pointer select-none",
+              "inline-flex min-h-10 min-w-10 sm:min-h-11 sm:min-w-11 shrink-0 items-center justify-center rounded-[var(--r-2)] cursor-pointer select-none",
               "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]",
               "transition-colors duration-[var(--dur-1)] motion-reduce:transition-none",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] forced-colors:focus-visible:outline-[Highlight]"
@@ -75,7 +75,7 @@ export function TopHeader({
             aria-label="Import EPUB"
             title="Import EPUB (U)"
             className={cn(
-              "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--r-2)] cursor-pointer select-none",
+              "inline-flex min-h-10 min-w-10 sm:min-h-11 sm:min-w-11 shrink-0 items-center justify-center rounded-[var(--r-2)] cursor-pointer select-none",
               "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]",
               "transition-colors duration-[var(--dur-1)] motion-reduce:transition-none",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] forced-colors:focus-visible:outline-[Highlight]"
@@ -90,7 +90,7 @@ export function TopHeader({
             aria-current={isChronicleActive ? "page" : undefined}
             title="The Chronicle"
             className={cn(
-              "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--r-2)]",
+              "inline-flex min-h-10 min-w-10 sm:min-h-11 sm:min-w-11 shrink-0 items-center justify-center rounded-[var(--r-2)]",
               "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]",
               "transition-colors duration-[var(--dur-1)] motion-reduce:transition-none",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] forced-colors:focus-visible:outline-[Highlight]",
@@ -108,7 +108,7 @@ export function TopHeader({
             aria-current={isSettingsActive ? "page" : undefined}
             title="Settings"
             className={cn(
-              "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--r-2)]",
+              "inline-flex min-h-10 min-w-10 sm:min-h-11 sm:min-w-11 shrink-0 items-center justify-center rounded-[var(--r-2)]",
               "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]",
               "transition-colors duration-[var(--dur-1)] motion-reduce:transition-none",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] forced-colors:focus-visible:outline-[Highlight]",

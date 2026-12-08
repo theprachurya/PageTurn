@@ -585,7 +585,7 @@ export default function SettingsPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
               <span className="text-xs text-[var(--text-secondary)]">
                 {goalsSaved ? "Changes saved to your study." : "Save to update both daily and annual targets."}
               </span>
@@ -594,6 +594,7 @@ export default function SettingsPage() {
                 variant="strong"
                 loading={savingGoals}
                 icon={goalsSaved ? <Check /> : <Save />}
+                className="w-full sm:w-auto"
               >
                 {goalsSaved ? "Saved" : "Save Goals"}
               </Button>
@@ -641,12 +642,13 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2.5">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2.5">
             <Button
               variant="standard"
               loading={syncingNow}
               icon={<RefreshCw />}
               onClick={handleSyncNow}
+              className="w-full sm:w-auto"
             >
               {syncingNow ? "Syncing..." : "Sync Pending Now"}
             </Button>
@@ -656,6 +658,7 @@ export default function SettingsPage() {
               disabled={clearingCache || cachedBooksCount === 0}
               icon={<Trash2 />}
               onClick={() => setClearCacheDialogOpen(true)}
+              className="w-full sm:w-auto"
             >
               Clear Local Cache
             </Button>
@@ -676,12 +679,13 @@ export default function SettingsPage() {
         </CardHeader>
 
         <CardContent>
-          <div className="flex flex-wrap gap-2.5">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2.5">
             <Button
               variant="standard"
               loading={exportingJson}
               icon={<Download />}
               onClick={handleExportJson}
+              className="w-full sm:w-auto"
             >
               {exportingJson ? "Exporting..." : "Export JSON Backup"}
             </Button>
@@ -691,6 +695,7 @@ export default function SettingsPage() {
               loading={exportingMarkdown}
               icon={<FileText />}
               onClick={handleExportMarkdown}
+              className="w-full sm:w-auto"
             >
               {exportingMarkdown ? "Exporting..." : "Export Notes (Markdown)"}
             </Button>

@@ -452,7 +452,7 @@ export function ReaderToolbar({
       {showSidebar && (
         <aside
           aria-label="Book index and annotations"
-          className="pointer-events-auto absolute inset-y-3 left-3 w-[min(90vw,370px)] pt-glass rounded-3xl z-50 flex flex-col overflow-hidden"
+          className="pointer-events-auto absolute inset-y-3 inset-x-3 sm:inset-x-auto sm:left-3 sm:w-[min(90vw,370px)] pt-glass rounded-3xl z-50 flex flex-col overflow-hidden"
         >
           <div className="p-4 border-b border-[var(--pt-border)] space-y-3">
             <div className="flex items-center justify-between">
@@ -696,8 +696,8 @@ export function ReaderToolbar({
 
       {/* Floating Bottom Typography & Surface Instrument */}
       {showTypographyDrawer && (
-        <div className="pointer-events-auto absolute bottom-4 left-1/2 -translate-x-1/2 z-50 w-full max-w-xl px-4">
-          <div className="pt-glass rounded-3xl p-5 space-y-4 max-h-[calc(100dvh-5.5rem)] overflow-y-auto">
+        <div className="pointer-events-auto absolute bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-50 w-full max-w-xl px-3 sm:px-4">
+          <div className="pt-glass rounded-3xl p-4 sm:p-5 space-y-4 max-h-[calc(100dvh-5.5rem)] overflow-y-auto overscroll-contain">
             <div className="flex items-center justify-between pb-2.5 border-b border-[var(--pt-border)]">
               <span className="font-editorial text-base font-medium">Typography & Surface</span>
               <button
@@ -711,7 +711,7 @@ export function ReaderToolbar({
             </div>
 
             {/* 4 Surface Swatches */}
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {SURFACE_OPTIONS.map((theme) => {
                 const active = settings.theme === theme.value;
                 return (

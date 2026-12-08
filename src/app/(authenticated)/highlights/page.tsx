@@ -520,7 +520,7 @@ export default function HighlightsPage() {
           icon={<Download className="size-4" />}
           onClick={handleExportFilteredMarkdown}
           disabled={filteredHighlights.length === 0}
-          className="shrink-0 self-start sm:self-auto"
+          className="shrink-0 w-full sm:w-auto"
         >
           Export Markdown ({filteredHighlights.length})
         </Button>

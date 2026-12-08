@@ -21,9 +21,9 @@ PageTurn treats digital books like physical print volumes stored in a personal s
 | --- | --- |
 | ![Interactive Classics Carousel and Craft Ledger](img/02-specimen-shelf.png) | ![Midnight Study Dark Mode](img/03-landing-midnight.png) |
 
-| Sign In Atelier | Create Account Split View | Mobile Layout (390px) |
-| --- | --- | --- |
-| ![Editorial Login Screen](img/04-login-atelier.png) | ![Editorial Registration Screen](img/05-register-atelier.png) | ![Responsive Mobile Layout](img/06-mobile-responsive.png) |
+| Sign In Atelier | Create Account Split View | Mobile Landing (390px) | Mobile Sign In (390px) |
+| --- | --- | --- | --- |
+| ![Editorial Login Screen](img/04-login-atelier.png) | ![Editorial Registration Screen](img/05-register-atelier.png) | ![Responsive Mobile Layout](img/06-mobile-responsive.png) | ![Responsive Mobile Login](img/07-mobile-login.png) |
 
 ## Architecture & Directory Structure
 

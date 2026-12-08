@@ -121,17 +121,140 @@ export function VaultTableView({ books }: VaultTableViewProps) {
   };
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <p role="status" aria-live="polite" className="sr-only">
         {announcement}
       </p>
 
+      {/* Mobile Compact Sort Controls & Ledger Cards */}
+      <div className="md:hidden space-y-3">
+        <div className="flex items-center justify-between gap-2 rounded-[var(--r-2)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <label
+              htmlFor={`${captionId}-mobile-sort`}
+              className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--text-secondary)] shrink-0"
+            >
+              Sort
+            </label>
+            <select
+              id={`${captionId}-mobile-sort`}
+              value={sortColumn}
+              onChange={(event) => handleSort(event.target.value as VaultSortColumn)}
+              className="min-h-9 min-w-0 rounded-[var(--r-1)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)]"
+            >
+              <option value="date">Recent</option>
+              <option value="title">Title</option>
+              <option value="progress">Progress</option>
+              <option value="rating">Rating</option>
+              <option value="pages">Pages</option>
+            </select>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              setSortDirection((prev) => (prev === "ascending" ? "descending" : "ascending"))
+            }
+            aria-label={`Sort direction: ${sortDirection}`}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--r-1)] border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-primary)] cursor-pointer"
+          >
+            {sortDirection === "ascending" ? (
+              <ArrowUp className="size-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+            ) : (
+              <ArrowDown className="size-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+            )}
+            <span>{sortDirection === "ascending" ? "Asc" : "Desc"}</span>
+          </button>
+        </div>
+
+        <ul className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-[var(--r-3)] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+          {sortedBooks.map((book) => {
+            const statusMeta = getVaultStatusMeta(book.effectiveStatus);
+            const pct = Math.max(0, Math.min(100, Math.round(book.progress_percentage || 0)));
+
+            return (
+              <li key={book.book_id} className="p-3.5 space-y-3">
+                <div className="flex items-start gap-3">
+                  <div className="w-11 shrink-0 shadow-xs">
+                    <BookCover
+                      title={book.title}
+                      author={book.author}
+                      coverUrl={book.cover_url}
+                      size="sm"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <Badge tone={statusMeta.tone} size="sm">
+                        {statusMeta.label}
+                      </Badge>
+                      <span className="font-mono text-[11px] text-[var(--text-secondary)] tabular-nums">
+                        {book.last_read_at ? formatLastReadDate(book.last_read_at) : "Unopened"}
+                      </span>
+                    </div>
+                    <Link
+                      href={`/book/${book.book_id}`}
+                      className="block font-editorial text-[length:var(--step-1)] font-medium leading-snug text-[var(--text-primary)] hover:text-[var(--accent-primary)]"
+                    >
+                      {book.title}
+                    </Link>
+                    <p className="truncate text-xs text-[var(--text-secondary)]">
+                      {book.author || "Author unknown"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 text-xs">
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
+                    <div
+                      aria-hidden="true"
+                      className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--bg-subtle)]"
+                    >
+                      <div
+                        className={cn(
+                          "h-full rounded-full",
+                          book.effectiveStatus === "completed"
+                            ? "bg-[var(--accent-sage)]"
+                            : "bg-[var(--accent-primary)]"
+                        )}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <span className="font-mono text-[11px] font-medium text-[var(--text-primary)] tabular-nums">
+                      {pct}%
+                    </span>
+                  </div>
+                  <span className="font-mono text-[11px] text-[var(--text-secondary)] tabular-nums shrink-0">
+                    {book.pagesTotal} pp
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <Link
+                    href={`/book/${book.book_id}`}
+                    className="inline-flex min-h-10 items-center justify-center rounded-[var(--r-1)] border border-[var(--hairline-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)]"
+                  >
+                    Dossier
+                  </Link>
+                  <Link
+                    href={`/read/${book.book_id}`}
+                    className="inline-flex min-h-10 items-center justify-center rounded-[var(--r-1)] border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-ink)]"
+                  >
+                    Read
+                  </Link>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      {/* Desktop & Tablet Sortable Data Table */}
       <div
         tabIndex={0}
         role="region"
         aria-labelledby={captionId}
         className={cn(
-          "overflow-x-auto rounded-[var(--r-3)] border border-[var(--border-subtle)] bg-[var(--bg-surface)]",
+          "hidden md:block overflow-x-auto rounded-[var(--r-3)] border border-[var(--border-subtle)] bg-[var(--bg-surface)]",
           "shadow-[0_12px_32px_-22px_var(--shadow-color)]",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]",
           "forced-colors:border-[ButtonBorder]"

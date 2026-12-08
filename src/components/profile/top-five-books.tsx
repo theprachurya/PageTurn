@@ -210,7 +210,7 @@ export function TopFiveBooks({
           />
         </Card>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-5">
           {pinnedBooks.map((book, index) => {
             const slotNumber = String(index + 1).padStart(2, "0");
             const dossierRating = dossiers?.[book.bookId]?.rating ?? book.rating ?? 0;

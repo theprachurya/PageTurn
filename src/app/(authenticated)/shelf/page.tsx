@@ -422,19 +422,20 @@ export default function ShelfPage() {
             <EmptyState
               sentence="Your literary desk is open. Import a DRM-free EPUB to begin reading or enter the Focus Studio."
               action={
-                <div className="flex flex-wrap items-center justify-center gap-3">
+                <div className="flex w-full sm:w-auto flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
                   <Button
                     variant="strong"
                     size="lg"
                     icon={<Upload className="size-4" />}
                     onClick={() => appEvents.openUploader()}
+                    className="w-full sm:w-auto"
                   >
                     Import EPUB
                   </Button>
                   <Link
                     href="/studio"
                     className={cn(
-                      "inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--r-2)] px-5 py-2.5",
+                      "inline-flex w-full sm:w-auto min-h-11 items-center justify-center gap-2 rounded-[var(--r-2)] px-5 py-2.5",
                       "border border-[var(--hairline-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]",
                       "text-[length:var(--step-0)] font-medium leading-tight",
                       "hover:bg-[var(--bg-subtle)] hover:border-[var(--ink-3)] transition-colors motion-reduce:transition-none",

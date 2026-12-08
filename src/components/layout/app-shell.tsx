@@ -379,11 +379,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         id="main-content"
         tabIndex={-1}
         className={cn(
-          "flex-1 relative z-10 w-full max-w-full outline-none",
+          "flex-1 min-w-0 relative z-10 w-full max-w-full outline-none",
           !isReader &&
             "transition-[padding-left] duration-[var(--dur-2)] [transition-timing-function:var(--ease-paper)] motion-reduce:transition-none",
           !isReader && (isRailCollapsed ? "lg:pl-[4.5rem]" : "lg:pl-60"),
-          !isReader && "pb-24 lg:pb-10"
+          !isReader && "pb-[calc(5.75rem+env(safe-area-inset-bottom,0px))] lg:pb-10"
         )}
       >
         <div className={cn(!isReader && "pt-enter")}>{children}</div>

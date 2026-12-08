@@ -181,12 +181,12 @@ export function EditorialAuthSplit({
 }: EditorialAuthSplitProps) {
   return (
     <div className="min-h-[100dvh] grid grid-cols-1 lg:grid-cols-12 bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-x-clip">
-      {/* Left / Top Editorial Panel */}
+      {/* Left / Bottom Editorial Panel on Mobile */}
       <aside
         aria-label="PageTurn reading atelier"
-        className="lg:col-span-6 relative flex flex-col justify-between gap-8 border-b lg:border-b-0 lg:border-r border-[var(--border-subtle)] bg-[var(--bg-subtle)] pt-paper-grain p-6 sm:p-10 lg:p-12"
+        className="order-2 lg:order-1 lg:col-span-6 relative flex flex-col justify-between gap-8 border-t lg:border-t-0 lg:border-r border-[var(--border-subtle)] bg-[var(--bg-subtle)] pt-paper-grain p-6 sm:p-10 lg:p-12"
       >
-        <div className="flex items-center justify-between gap-4">
+        <div className="hidden lg:flex items-center justify-between gap-4">
           <Link
             href="/"
             className="inline-flex min-h-11 items-center gap-3 rounded-[var(--r-2)] pr-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
@@ -268,12 +268,30 @@ export function EditorialAuthSplit({
         </p>
       </aside>
 
-      {/* Right Form Panel */}
+      {/* Right / Primary Form Panel (First above fold on mobile) */}
       <main
         id="main-content"
-        className="lg:col-span-6 flex flex-col items-center justify-center bg-[var(--bg-canvas)] px-5 py-10 sm:px-10 lg:px-14"
+        className="order-1 lg:order-2 lg:col-span-6 flex flex-col items-center justify-center bg-[var(--bg-canvas)] px-5 py-7 sm:px-10 sm:py-10 lg:px-14"
       >
         <div className="w-full max-w-md space-y-6 pt-enter">
+          <div className="flex lg:hidden items-center justify-between gap-3 pb-4 border-b border-[var(--border-subtle)]">
+            <Link
+              href="/"
+              className="inline-flex min-h-10 items-center gap-2.5 rounded-[var(--r-2)] pr-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+            >
+              <span
+                aria-hidden="true"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--r-2)] bg-[var(--accent-primary)] text-[var(--accent-ink)] font-editorial text-base font-semibold shadow-sm"
+              >
+                P
+              </span>
+              <span className="font-editorial text-lg font-medium tracking-tight text-[var(--text-primary)]">
+                PageTurn
+              </span>
+            </Link>
+            <ThemeToggle variant="compact" />
+          </div>
+
           <div className="space-y-2">
             <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--accent-primary)]">
               {eyebrow}

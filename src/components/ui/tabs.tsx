@@ -101,12 +101,12 @@ export function Tabs<T extends string>({
       aria-labelledby={ariaLabelledBy}
       aria-orientation={orientation}
       className={cn(
-        "flex min-w-0 gap-1",
+        "flex max-w-full min-w-0 gap-1",
         variant === "pills"
           ? "inline-flex flex-wrap rounded-[var(--r-2)] border border-[var(--border-subtle,var(--hairline))] bg-[var(--bg-subtle,var(--surface-raised))] p-1"
-          : "border-b border-[var(--border-subtle,var(--hairline))]",
+          : "overflow-x-auto border-b border-[var(--border-subtle,var(--hairline))]",
         orientation === "vertical" &&
-          (variant === "pills" ? "flex-col" : "flex-col border-b-0 border-l"),
+          (variant === "pills" ? "flex-col" : "flex-col overflow-x-visible border-b-0 border-l"),
         "forced-colors:border-[ButtonBorder]",
         className
       )}
